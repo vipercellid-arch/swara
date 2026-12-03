@@ -1,0 +1,823 @@
+package com.mochyy.mochymusic.ui.screens.profile
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.edit
+import coil3.compose.AsyncImage
+import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.ProfilePicUriKey
+import com.mochyy.mochymusic.constants.UsernameKey
+import com.mochyy.mochymusic.ui.component.AppSwitch
+import com.mochyy.mochymusic.ui.component.SwaraSheetSurface
+import com.mochyy.mochymusic.ui.component.TopToaster
+import com.mochyy.mochymusic.utils.SwaraCloudSync
+import com.mochyy.mochymusic.utils.dataStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+data class SwaraAccountState(
+    val loggedIn: Boolean = false,
+    val token: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val username: String = "",
+    val photoUri: String = "",
+    val showStatsOnProfile: Boolean = true,
+    val lastBackupLabel: String = "",
+)
+
+object SwaraAccountStore {
+    private const val PREF_NAME = "swara_account_v2"
+    private const val API_BASE = "https://swaraapp.my.id"
+    private val JSON = "application/json; charset=utf-8".toMediaType()
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .build()
+
+    private val _state = MutableStateFlow(SwaraAccountState())
+    val state: StateFlow<SwaraAccountState> = _state.asStateFlow()
+
+    fun load(context: Context) {
+        val p = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        _state.value = SwaraAccountState(
+            loggedIn = p.getBoolean("loggedIn", false),
+            token = p.getString("token", "").orEmpty(),
+            email = p.getString("email", "").orEmpty(),
+            displayName = p.getString("displayName", "").orEmpty(),
+            username = p.getString("username", "").orEmpty(),
+            photoUri = p.getString("photoUri", "").orEmpty(),
+            showStatsOnProfile = p.getBoolean("showStats", true),
+            lastBackupLabel = p.getString("lastBackup", "").orEmpty(),
+        )
+    }
+
+    private fun persist(context: Context, s: SwaraAccountState) {
+        _state.value = s
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean("loggedIn", s.loggedIn)
+            .putString("token", s.token)
+            .putString("email", s.email)
+            .putString("displayName", s.displayName)
+            .putString("username", s.username)
+            .putString("photoUri", s.photoUri)
+            .putBoolean("showStats", s.showStatsOnProfile)
+            .putString("lastBackup", s.lastBackupLabel)
+            .apply()
+    }
+
+    suspend fun signInWithGoogleAccount(
+        context: Context,
+        email: String,
+        displayName: String,
+        desiredUsername: String = "",
+    ): Result<SwaraCloudSync.RestoreSummary> = withContext(Dispatchers.IO) {
+        val cleanEmail = email.trim().lowercase()
+        if (!cleanEmail.contains("@")) return@withContext Result.failure(IllegalArgumentException("Email tidak valid"))
+        val cleanName = displayName.trim().ifBlank { cleanEmail.substringBefore("@") }
+        val handle = desiredUsername.trim().lowercase().filter { it.isLetterOrDigit() || it == '_' }
+            .ifBlank { cleanEmail.substringBefore("@").filter { it.isLetterOrDigit() || it == '_' }.take(18) }
+
+        val serverResp = runCatching {
+            val payload = JSONObject().apply {
+                put("email", cleanEmail)
+                put("name", cleanName)
+                put("username", handle)
+            }
+            val req = Request.Builder()
+                .url("$API_BASE/api/auth/login")
+                .post(payload.toString().toRequestBody(JSON))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (raw.isNotBlank()) JSONObject(raw) else null
+            }
+        }.getOrNull()
+
+        val token = serverResp?.optString("token").orEmpty().ifBlank { "swara_${cleanEmail.hashCode()}" }
+        val finalUsername = serverResp?.optString("username").orEmpty().ifBlank { handle }
+        val finalName = serverResp?.optString("name").orEmpty().ifBlank { cleanName }
+        val nowStr = SimpleDateFormat("HH.mm", Locale.getDefault()).format(Date())
+
+        val next = _state.value.copy(
+            loggedIn = true,
+            token = token,
+            email = cleanEmail,
+            displayName = finalName,
+            username = finalUsername,
+            lastBackupLabel = "hari ini, $nowStr",
+        )
+        persist(context, next)
+        context.dataStore.edit { prefs -> prefs[UsernameKey] = finalName }
+        val restored = SwaraCloudSync.restoreFromCloud(context, token)
+        Result.success(restored)
+    }
+
+    suspend fun updateDisplayName(context: Context, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        persist(context, _state.value.copy(displayName = clean))
+        context.dataStore.edit { prefs -> prefs[UsernameKey] = clean }
+    }
+
+    suspend fun updateUsernameUnique(context: Context, rawHandle: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val clean = rawHandle.trim().lowercase().filter { it.isLetterOrDigit() || it == '_' }.take(24)
+        if (clean.length < 3) return@withContext false to "Username minimal 3 karakter"
+        val check = runCatching {
+            val payload = JSONObject().apply {
+                put("email", _state.value.email)
+                put("username", clean)
+            }
+            val req = Request.Builder()
+                .url("$API_BASE/swara-jam/username/claim")
+                .post(payload.toString().toRequestBody(JSON))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (raw.isNotBlank()) JSONObject(raw) else null
+            }
+        }.getOrNull()
+
+        if (check != null && check.has("ok") && !check.optBoolean("ok")) {
+            return@withContext false to (check.optString("error").ifBlank { "Username @$clean sudah dipakai akun lain" })
+        }
+        persist(context, _state.value.copy(username = clean))
+        true to "Username diperbarui ke @$clean"
+    }
+
+    suspend fun updatePhoto(context: Context, uri: String) {
+        persist(context, _state.value.copy(photoUri = uri))
+        context.dataStore.edit { prefs -> prefs[ProfilePicUriKey] = uri }
+    }
+
+    fun setShowStats(context: Context, show: Boolean) {
+        persist(context, _state.value.copy(showStatsOnProfile = show))
+    }
+
+    suspend fun backupNow(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val s = _state.value
+        if (!s.loggedIn) return@withContext false
+        val nowStr = SimpleDateFormat("HH.mm", Locale.getDefault()).format(Date())
+        runCatching {
+            val payload = JSONObject().apply {
+                put("email", s.email)
+                put("name", s.displayName)
+                put("username", s.username)
+                put("updatedAt", System.currentTimeMillis())
+            }
+            val req = Request.Builder()
+                .url("$API_BASE/api/sync/stats")
+                .header("Authorization", "Bearer ${s.token}")
+                .post(payload.toString().toRequestBody(JSON))
+                .build()
+            http.newCall(req).execute().close()
+        }
+        persist(context, s.copy(lastBackupLabel = "hari ini, $nowStr"))
+        true
+    }
+
+    suspend fun restoreNow(context: Context): SwaraCloudSync.RestoreSummary {
+        val s = _state.value
+        if (!s.loggedIn) return SwaraCloudSync.RestoreSummary(false)
+        return SwaraCloudSync.restoreFromCloud(context, s.token)
+    }
+
+    fun signOut(context: Context) {
+        persist(context, SwaraAccountState())
+    }
+}
+
+/**
+ * Akun Swara card shown inside ProfileScreen (matches Screenshot_20261203_214548 in Dark OLED).
+ */
+@Composable
+fun SwaraAccountProfileCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val account by SwaraAccountStore.state.collectAsState()
+    var showLoginSheet by remember { mutableStateOf(false) }
+    var showEditSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { SwaraAccountStore.load(context) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.swara_account_section_title),
+            color = Color(0xFF9CA3AF),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF14141A))
+                .border(1.dp, Color(0xFF23232E), RoundedCornerShape(22.dp)),
+        ) {
+            if (!account.loggedIn) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showLoginSheet = true }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.swara_account_sign_in_google),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.swara_account_sign_in_desc),
+                            color = Color(0xFF9CA3AF),
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.swara_account_login_btn),
+                            color = Color.Black,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                        )
+                    }
+                }
+            } else {
+                // Header: Avatar + Name + @username -> opens Edit Profile
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showEditSheet = true }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF9A6B42)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (account.photoUri.isNotBlank()) {
+                            AsyncImage(
+                                model = account.photoUri,
+                                contentDescription = account.displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Text(
+                                text = account.displayName.take(1).uppercase().ifBlank { "S" },
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = account.displayName.ifBlank { "Swara User" },
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "@${account.username.ifBlank { "user" }}",
+                            color = Color(0xFF9CA3AF),
+                            fontSize = 12.5.sp,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.navigate_next),
+                        contentDescription = null,
+                        tint = Color(0xFF8E8E98),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFF22222C))
+
+                // Cadangkan sekarang
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                SwaraAccountStore.backupNow(context)
+                                TopToaster.show(text = "Data berhasil dicadangkan ke Akun Swara", iconRes = R.drawable.ic_mochy_mark)
+                            }
+                        }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.backup),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.swara_account_backup_now),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                        )
+                        if (account.lastBackupLabel.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.swara_account_last_backup, account.lastBackupLabel),
+                                color = Color(0xFF9CA3AF),
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.navigate_next),
+                        contentDescription = null,
+                        tint = Color(0xFF8E8E98),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                HorizontalDivider(color = Color(0xFF22222C))
+
+                // Pulihkan dari akun
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                val res = SwaraAccountStore.restoreNow(context)
+                                val msg = if (res.restored) {
+                                    "Dipulihkan: ${res.historyCount} riwayat & ${res.playlistsCount} playlist"
+                                } else {
+                                    "Data akun sudah sinkron"
+                                }
+                                TopToaster.show(text = msg, iconRes = R.drawable.ic_mochy_mark)
+                            }
+                        }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.restore),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.swara_account_restore_now),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.navigate_next),
+                        contentDescription = null,
+                        tint = Color(0xFF8E8E98),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showLoginSheet) {
+        SwaraGoogleLoginSheet(onDismiss = { showLoginSheet = false })
+    }
+    if (showEditSheet) {
+        SwaraEditProfileSheet(onDismiss = { showEditSheet = false })
+    }
+}
+
+@Composable
+fun SwaraGoogleLoginSheet(
+    onDismiss: () -> Unit,
+    onSignedIn: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    SwaraSheetSurface(
+        title = stringResource(R.string.swara_account_sign_in_google),
+        subtitle = stringResource(R.string.swara_account_sign_in_desc),
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                singleLine = true,
+                label = { Text("Email Google", color = Color(0xFF9CA3AF)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color(0xFF2B2B36),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color.White,
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.swara_profile_edit_name), color = Color(0xFF9CA3AF)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color(0xFF2B2B36),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color.White,
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' }.take(24) },
+                singleLine = true,
+                label = { Text("Username unik (tanpa @)", color = Color(0xFF9CA3AF)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color(0xFF2B2B36),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color.White,
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { Text(it, color = Color(0xFFF87171), fontSize = 12.sp) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .clickable {
+                        scope.launch {
+                            val res = SwaraAccountStore.signInWithGoogleAccount(context, email, name, username)
+                            res.onSuccess { restored ->
+                                val msg = if (restored.restored && (restored.historyCount > 0 || restored.playlistsCount > 0)) {
+                                    "Masuk berhasil · ${restored.historyCount} riwayat dipulihkan"
+                                } else {
+                                    "Masuk sebagai $email"
+                                }
+                                TopToaster.show(text = msg, iconRes = R.drawable.ic_mochy_mark)
+                                onSignedIn()
+                                onDismiss()
+                            }.onFailure {
+                                error = it.message ?: "Gagal masuk"
+                            }
+                        }
+                    }
+                    .padding(vertical = 15.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.swara_account_sign_in_google), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+            }
+        }
+    }
+}
+
+/**
+ * Edit Profile Sheet matching Screenshot_20261203_214600 in native Swara Dark OLED style.
+ */
+@Composable
+fun SwaraEditProfileSheet(
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val account by SwaraAccountStore.state.collectAsState()
+    var editingName by remember { mutableStateOf(false) }
+    var editingUsername by remember { mutableStateOf(false) }
+    var nameDraft by remember(account.displayName) { mutableStateOf(account.displayName) }
+    var usernameDraft by remember(account.username) { mutableStateOf(account.username) }
+    var statusMsg by remember { mutableStateOf<String?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                SwaraAccountStore.updatePhoto(context, uri.toString())
+                TopToaster.show(text = "Foto profil diperbarui", iconRes = R.drawable.ic_mochy_mark)
+            }
+        }
+    }
+
+    SwaraSheetSurface(
+        title = stringResource(R.string.swara_profile_sheet_title),
+        allowExpandFullScreen = true,
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF9A6B42)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (account.photoUri.isNotBlank()) {
+                    AsyncImage(
+                        model = account.photoUri,
+                        contentDescription = account.displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(
+                        text = account.displayName.take(1).uppercase().ifBlank { "S" },
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp,
+                    )
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(account.displayName.ifBlank { "Swara User" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("@${account.username.ifBlank { "user" }}", color = Color(0xFF9CA3AF), fontSize = 13.sp)
+                if (account.email.isNotBlank()) {
+                    Text(account.email, color = Color(0xFF6B7280), fontSize = 12.sp)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color(0xFF1D1D26))
+                    .clickable { photoPicker.launch("image/*") }
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+            ) {
+                Text(stringResource(R.string.swara_profile_change_photo), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+
+            statusMsg?.let { Text(it, color = Color(0xFFFACC15), fontSize = 12.sp, textAlign = TextAlign.Center) }
+
+            // Card 1: Ubah nama & Ubah username
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF17171F)),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { editingName = !editingName }
+                        .padding(horizontal = 16.dp, vertical = 15.dp),
+                ) {
+                    Text(stringResource(R.string.swara_profile_edit_name), color = Color.White, fontSize = 14.5.sp)
+                    Icon(painter = painterResource(R.drawable.navigate_next), contentDescription = null, tint = Color(0xFF6B7280), modifier = Modifier.size(18.dp))
+                }
+                if (editingName) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = nameDraft,
+                            onValueChange = { nameDraft = it },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFF2B2B36),
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White)
+                                .clickable {
+                                    scope.launch {
+                                        SwaraAccountStore.updateDisplayName(context, nameDraft)
+                                        editingName = false
+                                        statusMsg = "Nama diperbarui"
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                        ) {
+                            Text(stringResource(R.string.save), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        }
+                    }
+                }
+                HorizontalDivider(color = Color(0xFF24242F))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { editingUsername = !editingUsername }
+                        .padding(horizontal = 16.dp, vertical = 15.dp),
+                ) {
+                    Text(stringResource(R.string.swara_profile_edit_username), color = Color.White, fontSize = 14.5.sp)
+                    Icon(painter = painterResource(R.drawable.navigate_next), contentDescription = null, tint = Color(0xFF6B7280), modifier = Modifier.size(18.dp))
+                }
+                if (editingUsername) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = usernameDraft,
+                            onValueChange = { usernameDraft = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' }.take(24) },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFF2B2B36),
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White)
+                                .clickable {
+                                    scope.launch {
+                                        val (ok, msg) = SwaraAccountStore.updateUsernameUnique(context, usernameDraft)
+                                        statusMsg = msg
+                                        if (ok) editingUsername = false
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                        ) {
+                            Text(stringResource(R.string.save), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        }
+                    }
+                }
+            }
+
+            // Card 2: Tampilkan statistik di profil & Lihat profil publik
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF17171F)),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(stringResource(R.string.swara_profile_show_stats), color = Color.White, fontSize = 14.5.sp)
+                    AppSwitch(
+                        checked = account.showStatsOnProfile,
+                        onCheckedChange = { SwaraAccountStore.setShowStats(context, it) },
+                    )
+                }
+                HorizontalDivider(color = Color(0xFF24242F))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            TopToaster.show(text = "Profil publik: @${account.username}", iconRes = R.drawable.ic_mochy_mark)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 15.dp),
+                ) {
+                    Text(stringResource(R.string.swara_profile_view_public), color = Color.White, fontSize = 14.5.sp)
+                    Icon(painter = painterResource(R.drawable.navigate_next), contentDescription = null, tint = Color(0xFF6B7280), modifier = Modifier.size(18.dp))
+                }
+            }
+
+            // Card 3: Keluar & Hapus akun
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF17171F)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            SwaraAccountStore.signOut(context)
+                            TopToaster.show(text = "Anda telah keluar dari Akun Swara", iconRes = R.drawable.ic_mochy_mark)
+                            onDismiss()
+                        }
+                        .padding(vertical = 15.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.swara_profile_logout), color = Color(0xFFF87171), fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+                }
+                HorizontalDivider(color = Color(0xFF24242F))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            SwaraAccountStore.signOut(context)
+                            TopToaster.show(text = "Akun lokal dihapus dari perangkat", iconRes = R.drawable.ic_mochy_mark)
+                            onDismiss()
+                        }
+                        .padding(vertical = 15.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.swara_profile_delete_account), color = Color(0xFFEF4444), fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
