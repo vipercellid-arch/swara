@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swara — Aplikasi Musik Gratis untuk Android, TV &amp; Windows</title>
+  <meta name="description" content="Swara adalah aplikasi musik gratis bebas iklan oleh Teves. Lirik tersinkron, Dengar Bersama live, Blend harian 50 lagu, Lab Audio 3D, hingga impor playlist dari Spotify & YouTube.">
+  <link rel="icon" href="/swara-icon.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F5F1EA;
+      --surface: #FDFBF7;
+      --ink: #151412;
+      --muted: #665F55;
+      --accent: #B83B28;
+      --line: #DFD8CB;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+
+    /* Top Nav */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(245, 241, 234, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -0.3px; }
+    .brand img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.08em; color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
+
+    /* Hero */
+    .hero { padding: 68px 0 54px; border-bottom: 1px solid var(--line); }
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 18px;
+    }
+    h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(48px, 8.5vw, 84px);
+      line-height: 0.98; letter-spacing: -0.02em; font-weight: 400;
+      margin-bottom: 24px;
+    }
+    .accent-underline {
+      position: relative; display: inline-block; font-style: italic;
+    }
+    .accent-underline::after {
+      content: ""; position: absolute; left: -2px; right: -4px; bottom: 2px; height: 5px;
+      background: var(--accent); border-radius: 99px; opacity: 0.82;
+      transform: rotate(-1.2deg);
+    }
+    .hero-lead {
+      max-width: 580px; font-size: 17px; color: var(--muted); margin-bottom: 30px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 22px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--ink); color: #FDFBF7;
+      padding: 15px 26px; border-radius: 999px;
+      font-weight: 700; font-size: 14.5px; transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: 0.92; }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      padding: 14px 20px; border-radius: 999px;
+      font-weight: 600; font-size: 13.5px; transition: border-color .15s ease;
+    }
+    .btn-ghost:hover { border-color: var(--ink); }
+    .meta-strip {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+      letter-spacing: 0.08em; color: var(--muted);
+    }
+    .handnote {
+      font-family: 'Caveat', cursive; font-size: 24px; color: var(--accent);
+      margin-top: 26px; display: inline-block; transform: rotate(-1.5deg);
+    }
+    .hero-banner {
+      margin-top: 28px; border-radius: 22px; overflow: hidden;
+      border: 1px solid var(--line); background: #0E0E12;
+    }
+    .hero-banner img { width: 100%; display: block; object-fit: cover; max-height: 440px; }
+
+    /* Sections */
+    section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+    .sec-kicker {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+    }
+    h2 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(36px, 6vw, 56px); line-height: 1.04; font-weight: 400;
+      margin-bottom: 28px;
+    }
+
+    /* Numbered Features */
+    .feat-list { display: flex; flex-direction: column; gap: 36px; }
+    .feat-item {
+      display: grid; grid-template-columns: 56px 1fr; gap: 16px;
+      padding-top: 28px; border-top: 1px solid var(--line);
+    }
+    .feat-num {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      color: var(--accent); font-weight: 500; padding-top: 4px;
+    }
+    .feat-body h3 { font-size: 21px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 8px; }
+    .feat-body p { color: var(--muted); font-size: 15px; max-width: 620px; margin-bottom: 14px; }
+    .feat-bullets {
+      list-style: none; font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px; letter-spacing: 0.05em; color: var(--ink);
+      display: flex; flex-wrap: wrap; gap: 10px 22px;
+    }
+    .feat-bullets li::before { content: "— "; color: var(--accent); }
+
+    /* FAQ */
+    .faq-list { display: flex; flex-direction: column; }
+    details.faq-item {
+      border-top: 1px solid var(--line); padding: 20px 0;
+    }
+    details.faq-item:last-child { border-bottom: 1px solid var(--line); }
+    details.faq-item summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 16px;
+      font-weight: 700; font-size: 16.5px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    .faq-no { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); }
+    details.faq-item p { padding: 12px 0 2px 34px; color: var(--muted); font-size: 14.5px; max-width: 660px; }
+
+    /* Traktir QRIS */
+    .qris-grid { display: grid; grid-template-columns: 1fr 310px; gap: 36px; align-items: start; }
+    .qris-steps { list-style: none; display: flex; flex-direction: column; gap: 14px; margin: 20px 0 26px; }
+    .qris-steps li { display: flex; gap: 14px; font-size: 14.5px; color: var(--muted); }
+    .qris-steps span { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 12.5px; padding-top: 2px; }
+    .qris-card {
+      background: #FFFFFF; border: 1px solid var(--line); border-radius: 22px;
+      padding: 20px; text-align: center;
+    }
+    .qris-img { width: 100%; max-width: 260px; height: auto; display: block; margin: 0 auto 14px; border-radius: 10px; }
+    .qris-merchant { font-weight: 800; font-size: 16px; letter-spacing: 0.04em; }
+    .qris-cap { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    /* Footer */
+    footer { padding: 40px 0 56px; }
+    .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 18px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.08em; color: var(--muted); }
+    .foot-links a:hover { color: var(--ink); }
+    .foot-note { font-size: 12.5px; color: var(--muted); }
+
+    @media (max-width: 720px) {
+      .nav-links { gap: 12px; font-size: 10.5px; }
+      .qris-grid { grid-template-columns: 1fr; }
+      .feat-item { grid-template-columns: 38px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <img src="/swara-icon.jpg" alt="Swara">
+        <span>Swara</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#fitur">FITUR</a>
+        <a href="#unduh">UNDUH</a>
+        <a href="#traktir">TRAKTIR</a>
+        <a href="#faq">FAQ</a>
+        <a href="/privasi">PRIVASI</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero" id="unduh">
+      <div class="eyebrow">SWARA · APLIKASI MUSIK GRATIS UNTUK ANDROID, TV &amp; WINDOWS</div>
+      <h1>Putar lagunya.<br><span class="accent-underline">Dengar bareng</span> tanpa batas.</h1>
+      <p class="hero-lead">Swara adalah aplikasi musik gratis bebas iklan buatan Teves. Nikmati lirik tersinkron, Dengar Bersama live, Blend harian hingga 50 lagu, Lab Audio 3D, efek kaca buram native, hingga impor playlist dari Spotify &amp; YouTube.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://github.com/vipercellid-arch/swara/releases/latest" target="_blank" rel="noopener">Unduh untuk Android ↓</a>
+        <a class="btn-ghost" href="https://github.com/vipercellid-arch/swara/releases/latest" target="_blank" rel="noopener">Swara TV &amp; Windows (.exe)</a>
+      </div>
+      <div class="meta-strip">VERSI 1.3.0 &nbsp;·&nbsp; ANDROID 8.0+ &nbsp;·&nbsp; TANPA IKLAN &nbsp;·&nbsp; OLEH TEVES (@T3VES_)</div>
+      <div class="handnote">gratis selamanya, tanpa langganan!</div>
+      <div class="hero-banner">
+        <img src="/swara-banner.png" alt="Tampilan Swara v1.3.0">
+      </div>
+    </div>
+
+    <section id="fitur">
+      <div class="sec-kicker">FITUR UNGGULAN</div>
+      <h2>Yang bisa kamu lakukan.</h2>
+      <div class="feat-list">
+        <article class="feat-item">
+          <div class="feat-num">01</div>
+          <div class="feat-body">
+            <h3>Lirik tersinkron &amp; efek kaca buram</h3>
+            <p>Lirik berjalan tepat mengikuti lagu baris demi baris maupun kata per kata. Didukung tema Terang &amp; Gelap bersih serta efek kaca buram (frosted glass) native yang bisa diatur kekuatannya.</p>
+            <ul class="feat-bullets">
+              <li>PER KATA ATAU PER BARIS</li>
+              <li>MODE TERANG &amp; GELAP</li>
+              <li>KUSTOMISASI FONT &amp; BLUR</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feat-item">
+          <div class="feat-num">02</div>
+          <div class="feat-body">
+            <h3>Dengar Bersama secara live</h3>
+            <p>Buat ruang musik live dan dengarkan lagu bersama teman secara sinkron. Antrean pemutar otomatis mengikuti ruang, dilengkapi obrolan ruang real-time, permintaan lagu, serta pindai QR.</p>
+            <ul class="feat-bullets">
+              <li>SINKRON ANTREAN LIVE</li>
+              <li>AUTO-QUEUE OTOMATIS</li>
+              <li>PINDAI QR &amp; KODE RUANG</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feat-item">
+          <div class="feat-num">03</div>
+          <div class="feat-body">
+            <h3>Blend harian hingga 50 lagu</h3>
+            <p>Gabungkan selera musikmu dengan teman ke dalam satu daftar putar hingga 50 lagu yang diperbarui otomatis setiap hari, lengkap dengan skor kecocokan selera dan simpan ke Playlist.</p>
+            <ul class="feat-bullets">
+              <li>HINGGA 50 LAGU CAMPURAN</li>
+              <li>DIPERBARUI SETIAP HARI</li>
+              <li>SIMPAN KE PLAYLIST</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feat-item">
+          <div class="feat-num">04</div>
+          <div class="feat-body">
+            <h3>Lab Audio lengkap di satu tempat</h3>
+            <p>Atur pengalaman dengar sesukamu dengan Stage 3D, 8D Audio, Dolby Atmos, Equalizer multi-band, serta kontrol kecepatan dan nada langsung dari pemutar.</p>
+            <ul class="feat-bullets">
+              <li>STAGE 3D &amp; DOLBY ATMOS</li>
+              <li>EKUALISER PRESET &amp; MANUAL</li>
+              <li>OPTIMASI SUHU PERANGKAT</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feat-item">
+          <div class="feat-num">05</div>
+          <div class="feat-body">
+            <h3>Bawa playlist dari Spotify, YouTube &amp; Apple Music</h3>
+            <p>Impor playlist dan lagu favoritmu tanpa perlu menyusun ulang dari awal. Semua langsung tersimpan rapi di Pustaka bersama koleksi Top 10, Disukai, Diunduh, dan musik lokal.</p>
+            <ul class="feat-bullets">
+              <li>IMPOR SPOTIFY &amp; YOUTUBE</li>
+              <li>PLAYLIST &amp; TOP 10 KAMU</li>
+              <li>CADANGKAN &amp; PULIHKAN AKUN</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feat-item">
+          <div class="feat-num">06</div>
+          <div class="feat-body">
+            <h3>Akun Swara, Swara Wrap &amp; Multi-Perangkat</h3>
+            <p>Masuk dengan Google 1-klik untuk menyimpan metadata profil, playlist, riwayat, dan statistik bulanan. Tersedia untuk HP Android, Tablet, Android TV / Google TV, hingga Desktop Windows.</p>
+            <ul class="feat-bullets">
+              <li>USERNAME UNIK &amp; PROFIL PUBLIK</li>
+              <li>STATISTIK &amp; SWARA WRAP</li>
+              <li>HP, TABLET, TV &amp; WINDOWS</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="sec-kicker">FAQ</div>
+      <h2>Yang sering ditanyakan.</h2>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary><span class="faq-no">01</span> Apakah Swara benar-benar gratis?</summary>
+          <p>Ya, 100% gratis dan bebas iklan. Seluruh fitur termasuk Lab Audio, Dengar Bersama, Blend, dan cadangan akun dapat digunakan tanpa biaya langganan.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-no">02</span> Apakah wajib masuk akun Google?</summary>
+          <p>Tidak wajib. Kamu tetap bisa memutar musik secara lokal tanpa akun. Akun Swara hanya diperlukan jika ingin memakai Dengar Bersama, Blend, Obrolan Umum, atau Cadangan Cloud.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-no">03</span> Dari mana saya harus mengunduh APK resmi?</summary>
+          <p>Unduh hanya melalui halaman resmi <strong>swaraapp.my.id</strong> atau GitHub Releases resmi <code>vipercellid-arch/swara</code>. Aplikasi memverifikasi tanda tangan rilis resmi secara otomatis.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-no">04</span> Apakah data musik saya aman saat ganti perangkat?</summary>
+          <p>Ya. Cukup ketuk <strong>Cadangkan sekarang</strong> di tab Profil Akun Swara. Saat login di perangkat baru, profil, lagu disukai, playlist, riwayat, dan statistikmu bisa dipulihkan kembali.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="traktir">
+      <div class="sec-kicker">DUKUNG SWARA</div>
+      <h2>Traktir pengembang.</h2>
+      <div class="qris-grid">
+        <div>
+          <p style="color:var(--muted); font-size:15.5px;">Swara gratis, dan semua fiturnya tetap gratis. Jika kamu ingin membantu biaya server Dengar Bersama &amp; pengembangan Swara, kamu bisa mendukung lewat QRIS. Sukarela, nominalnya bebas.</p>
+          <ul class="qris-steps">
+            <li><span>01</span> Pindai kode QRIS dengan aplikasi e-wallet atau m-banking apa saja.</li>
+            <li><span>02</span> Isi nominal sesukamu. Nama penerima: <strong>VIPERCELL</strong>.</li>
+            <li><span>03</span> Membuka halaman ini di HP? Tekan <strong>Simpan QRIS</strong> lalu pilih gambarnya dari galeri di aplikasi pembayaranmu.</li>
+          </ul>
+          <button type="button" class="btn-primary" onclick="downloadQris()">Simpan QRIS ↓</button>
+          <div class="handnote" style="display:block; margin-top:18px;">makasih, beneran!</div>
+        </div>
+        <div class="qris-card">
+          <canvas id="qrisCanvas" width="320" height="320" class="qris-img"></canvas>
+          <div class="qris-merchant">VIPERCELL</div>
+          <div class="qris-cap">Pindai dengan e-wallet atau m-banking. Nominal bebas.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-top">
+      <div class="brand">
+        <img src="/swara-icon.jpg" alt="Swara">
+        <span>Swara</span>
+      </div>
+      <div class="foot-links">
+        <a href="/privasi">KEBIJAKAN PRIVASI</a>
+        <a href="#traktir">TRAKTIR</a>
+        <a href="https://instagram.com/t3ves_" target="_blank" rel="noopener">INSTAGRAM @T3VES_</a>
+        <a href="https://github.com/vipercellid-arch/swara/releases" target="_blank" rel="noopener">GITHUB RELEASES</a>
+      </div>
+    </div>
+    <p class="foot-note">&copy; 2026 Swara, dibuat oleh Teves (@t3ves_). Swara tidak berafiliasi dengan YouTube, Google, Spotify, atau Apple. Nama dan merek tercatat milik pemiliknya masing-masing.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    const QRIS_PAYLOAD = "00020101021126610014COM.GO-JEK.WWW01189360091438062475350210G8062475350303UMI51440014ID.CO.QRIS.WWW0215ID10243249327470303UMI5204573253033605802ID5909ViperCell6005AMBON61059723162070703A0163046FF0";
+    function renderQrisCanvas() {
+      const canvas = document.getElementById('qrisCanvas');
+      if (!canvas) return;
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'M');
+        qr.addData(QRIS_PAYLOAD);
+        qr.make();
+        const n = qr.getModuleCount();
+        const pad = 16;
+        const size = 320;
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
+        const cell = (size - pad * 2) / n;
+        ctx.fillStyle = '#111111';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(pad + c * cell, pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', renderQrisCanvas);
+    function downloadQris() {
+      const img = document.getElementById('qrisImg');
+      if (img && img.src) {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = 'Swara-QRIS-VIPERCELL.png';
+        a.click();
+        return;
+      }
+      const canvas = document.getElementById('qrisCanvas');
+      if (canvas) {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'Swara-QRIS-VIPERCELL.png';
+        a.click();
+      }
+    }
+  </script>
+</body>
+</html>
