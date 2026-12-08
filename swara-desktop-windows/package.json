@@ -1,0 +1,28 @@
+{
+  "name": "swara-desktop",
+  "version": "1.3.3",
+  "description": "Swara Desktop untuk Windows",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.swara.desktop",
+    "productName": "Swara",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "portable"
+      ],
+      "artifactName": "Swara-Windows-v1.3.3.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}
