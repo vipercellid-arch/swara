@@ -29,13 +29,13 @@
 - **Mode Terang &amp; Gelap Penuh** — Tampilan adaptif dengan kontras tinggi di seluruh layar HP, tablet, dan Google TV.
 - **Unduhan &amp; Cadangan Lokal** — Simpan lagu untuk diputar offline serta ekspor atau pulihkan playlist dari berkas cadangan lokal perangkat.
 
-## Unduhan Resmi (`v2.0.0`)
+## Unduhan Resmi (`v2.0.1`)
 
 | Platform | Berkas | Keterangan |
 | :--- | :--- | :--- |
-| **Android (HP &amp; Tablet)** | `Swara-v2.0.0.apk` | Aplikasi utama Android 7.0+ (Universal) |
-| **Google TV / Android TV** | `Swara-TV-v2.0.0.apk` | Antarmuka 10-foot ramah remote D-Pad |
-| **Windows 10 / 11** | `Swara-Windows-v2.0.0.exe` | Aplikasi desktop Windows x64 portabel |
+| **Android (HP &amp; Tablet)** | `Swara-v2.0.1.apk` | Aplikasi utama Android 7.0+ (Universal) |
+| **Google TV / Android TV** | `Swara-TV-v2.0.1.apk` | Antarmuka 10-foot ramah remote D-Pad |
+| **Windows 10 / 11** | `Swara-Windows-v2.0.1.exe` | Aplikasi desktop Windows x64 portabel |
 
 Unduh semua berkas melalui **[GitHub Releases](https://github.com/vipercellid-arch/swara/releases)** atau **[swaraapp.my.id](https://swaraapp.my.id)**.
 
