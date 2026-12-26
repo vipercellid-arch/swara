@@ -230,7 +230,10 @@ jobs:
           mkdir -p final-release
           find all-artifacts -type f \( -name "*.apk" -o -name "*.exe" \) ! -iname "*debug*" -exec cp {} final-release/ \;
           ls -lh final-release/
-          gh release delete v2.1.1 -R ${{ github.repository }} --yes 2>/dev/null || true
+          if gh release view v2.1.1 -R ${{ github.repository }} >/dev/null 2>&1; then
+            echo "Release v2.1.1 already exists (immutable releases enabled). Skipping release creation."
+            exit 0
+          fi
           if [ -f docs/release-notes-v2.1.1.md ]; then
             gh release create v2.1.1 final-release/* -R ${{ github.repository }}               --title "Swara v2.1.1"               --notes-file docs/release-notes-v2.1.1.md               
           else
