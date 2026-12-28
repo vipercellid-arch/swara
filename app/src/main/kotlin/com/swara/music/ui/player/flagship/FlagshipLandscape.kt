@@ -561,7 +561,8 @@ internal fun FlagshipLandscape(
                                     val idx = parsedLines.indexOfLast { it.time <= nowMs }
                                     if (idx >= 0) parsedLines[idx].text.trim() else parsedLines.firstOrNull()?.text?.trim().orEmpty()
                                 }
-                                                            if (activeLine.isNotBlank()) {
+                                if (activeLine.isNotBlank()) {
+                                    val translationOn by com.swara.music.lyrics.LyricsTranslationHelper.translationOn.collectAsState()
                                     androidx.compose.foundation.layout.Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1305,7 +1306,6 @@ private fun CoverButtons(
     modifier: Modifier = Modifier,
 ) {
     val connection = LocalPlayerConnection.current ?: return
-    val translationOn by com.swara.music.lyrics.LyricsTranslationHelper.translationOn.collectAsState()
     Column(
         verticalArrangement = Arrangement.spacedBy(ButtonGap),
         modifier = modifier,
