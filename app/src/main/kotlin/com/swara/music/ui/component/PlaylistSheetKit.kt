@@ -57,6 +57,7 @@ import androidx.media3.exoplayer.offline.Download
 import coil3.compose.AsyncImage
 import com.swara.music.R
 import com.swara.music.ui.utils.resize
+import com.swara.music.ui.player.menu.MenuOnSurface
 import com.swara.music.ui.player.menu.MenuRowSurface
 
 /*

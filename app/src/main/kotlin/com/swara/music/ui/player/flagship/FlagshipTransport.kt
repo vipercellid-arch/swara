@@ -110,7 +110,7 @@ fun FlagshipTransportRow(
             playerConnection.player.seekTo(0, 0)
             playerConnection.player.playWhenReady = true
         } else {
-            swaraHaptics.play(if (isPlaying) com.swara.music.ui.haptics.SwaraHaptic.Pause else com.swara.music.ui.haptics.SwaraHaptic.Resume)
+            swaraHaptics.play(if (transportState.isPlaying) com.swara.music.ui.haptics.SwaraHaptic.Pause else com.swara.music.ui.haptics.SwaraHaptic.Resume)
             playerConnection.togglePlayPause()
         }
     }
