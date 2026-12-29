@@ -2,6 +2,9 @@
 
 package com.swara.music.ui.player
 
+import com.swara.music.ui.player.video.SwaraInlineVideoOverlay
+import com.swara.music.utils.rememberEnumPreference
+
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -1160,7 +1163,7 @@ fun MorphingCover(
                                     com.swara.music.constants.PlayerStyleKey,
                                     com.swara.music.constants.PlayerStyle.FLAGSHIP,
                                 )
-                                com.swara.music.ui.player.video.SwaraInlineVideoOverlay(
+                                SwaraInlineVideoOverlay(
                                     mediaId = trackInfo.mediaId,
                                     title = trackInfo.title,
                                     artist = trackInfo.artist,
