@@ -3,7 +3,7 @@ package com.swara.music.modules
 import android.content.Context
 import android.net.Uri
 import com.swara.music.module.AccountState
-import com.swara.music.module.FieldRange
+import com.swara.music.modules.web.FieldRange
 import com.swara.music.module.MochyModule
 import com.swara.music.module.ModuleArt
 import com.swara.music.module.ModuleFeature

@@ -1328,3 +1328,5 @@ fun SwaraWrapRouteScreen(onBack: () -> Unit) {
         }
     }
 }
+
+internal val Emphasized = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
