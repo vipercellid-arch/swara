@@ -151,9 +151,6 @@ import com.swara.music.ui.screens.profile.zoomsAwayFor
 import com.swara.music.ui.screens.recap.DateLong
 import com.swara.music.ui.screens.recap.Emphasized
 import com.swara.music.ui.screens.recap.GiantTextState
-import com.swara.music.ui.screens.recap.HeaderDots
-import com.swara.music.ui.screens.recap.HeaderGrey
-import com.swara.music.ui.screens.recap.HeaderText
 import com.swara.music.ui.screens.recap.IdCardBack
 import com.swara.music.ui.screens.recap.RecapAnchors
 import com.swara.music.ui.screens.recap.RecapAvailability
@@ -163,11 +160,8 @@ import com.swara.music.ui.screens.recap.RecapStoryHost
 import com.swara.music.ui.screens.recap.ScanVerdict
 import com.swara.music.ui.screens.recap.ScratchState
 import com.swara.music.ui.screens.recap.StoryDark
-import com.swara.music.ui.screens.recap.StoryDots
-import com.swara.music.ui.screens.recap.StoryTextDark
 import com.swara.music.ui.screens.recap.easeOutCubic
 import com.swara.music.ui.screens.recap.giantText
-import com.swara.music.ui.screens.recap.go
 import com.swara.music.ui.screens.recap.lerpF
 import com.swara.music.ui.screens.recap.recapBarcodeCaption
 import com.swara.music.ui.screens.recap.recapBarcodePayload
