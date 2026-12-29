@@ -97,6 +97,7 @@ fun FlagshipTransportRow(
     compact: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val transportState by playerConnection.uiState.transportState.collectAsState()
     val shapes = rememberTransportShapes(small = layout != FlagshipTransportLayout.THREE)
 
@@ -109,6 +110,7 @@ fun FlagshipTransportRow(
             playerConnection.player.seekTo(0, 0)
             playerConnection.player.playWhenReady = true
         } else {
+            swaraHaptics.play(if (isPlaying) com.swara.music.ui.haptics.SwaraHaptic.Pause else com.swara.music.ui.haptics.SwaraHaptic.Resume)
             playerConnection.togglePlayPause()
         }
     }
@@ -127,7 +129,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = true,
                         enabled = transportState.canSkipPrevious,
-                        onClick = playerConnection::seekToPrevious,
+                        onClick = { swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.SkipPrevious); playerConnection.seekToPrevious() },
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "0.5×", holdPulseMs = 900L,
@@ -141,7 +143,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = unit, backwards = false,
                         enabled = transportState.canSkipNext,
-                        onClick = playerConnection::seekToNext,
+                        onClick = { swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.SkipNext); playerConnection.seekToNext() },
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "2×", holdPulseMs = 420L,
@@ -178,7 +180,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = true,
                         enabled = transportState.canSkipPrevious,
-                        onClick = playerConnection::seekToPrevious,
+                        onClick = { swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.SkipPrevious); playerConnection.seekToPrevious() },
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "0.5×", holdPulseMs = 900L,
@@ -193,7 +195,7 @@ fun FlagshipTransportRow(
                     SkipButton(
                         shapes = shapes, unit = skipUnit, backwards = false,
                         enabled = transportState.canSkipNext,
-                        onClick = playerConnection::seekToNext,
+                        onClick = { swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.SkipNext); playerConnection.seekToNext() },
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
                         holdLabel = "2×", holdPulseMs = 420L,

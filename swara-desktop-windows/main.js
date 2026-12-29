@@ -5,38 +5,45 @@ const SWARA_DESKTOP_INJECT_JS = `
   if (document.getElementById('swara-desk-notch')) return;
   const style = document.createElement('style');
   style.textContent = \`
+    html, body, ytmusic-app, ytmusic-app-layout {
+      background-color: #070709 !important;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.18) transparent;
+    }
     #swara-desk-notch {
-      position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
-      z-index: 999999; background: rgba(12, 12, 16, 0.88);
-      backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 999999; background: rgba(12, 12, 16, 0.86);
+      backdrop-filter: blur(26px) saturate(175%); -webkit-backdrop-filter: blur(26px) saturate(175%);
       border: 1px solid rgba(255,255,255,0.14);
       border-radius: 999px; padding: 6px 14px; color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
       display: none; align-items: center; gap: 10px;
-      box-shadow: 0 12px 34px rgba(0,0,0,0.45); cursor: pointer;
-      transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-      min-width: 230px; max-width: 420px;
+      box-shadow: 0 14px 38px rgba(0,0,0,0.52); cursor: default;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 260px; max-width: 460px;
     }
     #swara-desk-notch.light {
-      background: rgba(255, 255, 255, 0.90);
+      background: rgba(255, 255, 255, 0.92);
       border: 1px solid rgba(0,0,0,0.10);
       color: #111114;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.14);
     }
     #swara-desk-notch.active { display: flex; }
-    #swara-desk-notch img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+    #swara-desk-notch img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
     #swara-desk-notch .sw-meta { flex: 1; overflow: hidden; }
     #swara-desk-notch .sw-title { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #swara-desk-notch .sw-sub { font-size: 10.5px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #swara-desk-notch .sw-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; flex-shrink: 0; }
+    #swara-desk-notch .sw-dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0; }
     #swara-desk-notch .sw-btns { display: flex; gap: 6px; margin-left: 4px; }
     #swara-desk-notch button {
       background: rgba(128,128,140,0.18); border: none; color: inherit;
-      border-radius: 50%; width: 26px; height: 26px; cursor: pointer;
+      border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
       font-size: 11px; display: grid; place-items: center;
+      transition: transform 0.14s ease, background 0.16s ease;
     }
-    #swara-desk-notch button:hover { background: rgba(128,128,140,0.34); }
-    ytmusic-mealbar-promo-renderer, tp-yt-paper-dialog.ytmusic-popup-container { display: none !important; }
+    #swara-desk-notch button:hover { background: rgba(128,128,140,0.34); transform: scale(1.06); }
+    #swara-desk-notch button:active { transform: scale(0.92); }
+    ytmusic-mealbar-promo-renderer, tp-yt-paper-dialog.ytmusic-popup-container, .ytmusic-nav-bar .upgrade-button { display: none !important; }
   \`;
   document.head.appendChild(style);
 
@@ -49,6 +56,7 @@ const SWARA_DESKTOP_INJECT_JS = `
       '<button data-act="prev" title="Sebelumnya">⏮</button>' +
       '<button data-act="play" title="Putar/Jeda">⏯</button>' +
       '<button data-act="next" title="Berikutnya">⏭</button>' +
+      '<button data-act="lyrics" title="Buka Lirik">❝</button>' +
       '<button data-act="theme" title="Tema Terang/Gelap">◐</button>' +
     '</div>' +
     '<div class="sw-dot"></div>';
@@ -58,6 +66,13 @@ const SWARA_DESKTOP_INJECT_JS = `
     if (act === 'prev') { document.querySelector('.previous-button')?.click(); return; }
     if (act === 'play') { document.querySelector('#play-pause-button')?.click(); return; }
     if (act === 'next') { document.querySelector('.next-button')?.click(); return; }
+    if (act === 'lyrics') {
+      const tabs = Array.from(document.querySelectorAll('tp-yt-paper-tab'));
+      const lyricTab = tabs.find(t => /lyric|lirik/i.test(t.textContent || ''));
+      if (lyricTab) lyricTab.click();
+      else document.querySelector('ytmusic-player-bar .toggle-player-page-button')?.click();
+      return;
+    }
     if (act === 'theme') { el.classList.toggle('light'); return; }
   });
   document.body.appendChild(el);
@@ -75,7 +90,7 @@ const SWARA_DESKTOP_INJECT_JS = `
     } else {
       el.classList.remove('active');
     }
-  }, 900);
+  }, 800);
 })();
 `;
 
@@ -84,12 +99,12 @@ let mainWin = null;
 function createWindow() {
   const isMac = process.platform === 'darwin';
   mainWin = new BrowserWindow({
-    width: 1240,
-    height: 800,
+    width: 1280,
+    height: 820,
     minWidth: 920,
     minHeight: 620,
-    title: 'Swara',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#07080a' : '#fafafc',
+    title: 'Swara Desktop v2.1.13',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#070709' : '#fafafc',
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
     autoHideMenuBar: true,
     webPreferences: {
@@ -118,7 +133,6 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
-  // Register global media shortcuts
   globalShortcut.register('MediaPlayPause', () => {
     mainWin?.webContents.executeJavaScript("document.querySelector('#play-pause-button')?.click()").catch(() => {});
   });

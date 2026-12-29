@@ -64,6 +64,8 @@ fun DiscCoverStack(
     carousel: com.swara.music.ui.player.SongCarousel? = null,
     /** how much colour the records' pictures keep: greyer while paused */
     saturationProvider: () -> Float = { 1f },
+    /** Landscape phone/tablet turntable slot: render only the current playing record so neighbours never overlap controls. */
+    singleSlot: Boolean = false,
 ) {
     val (rotatingEnabled) = rememberPreference(DiscRotatingAnimationKey, defaultValue = true)
     val (realistic) = rememberPreference(DiscRealisticModeKey, defaultValue = true)
@@ -137,7 +139,8 @@ fun DiscCoverStack(
     BoxWithConstraints(modifier = modifier) {
         val wideTurntable = style == PlayerCoverStyle.TURNTABLE && maxWidth >= 500.dp
         // the wide stage only has room for the playing record, phones keep the row sliding in either side
-        val slots = if (wideTurntable) {
+        val singleRecord = wideTurntable || singleSlot
+        val slots = if (singleRecord) {
             candidates.filter { isCurrent(it) }
         } else {
             candidates.filter { isCurrent(it) || it.uid in shownBefore || resting }
@@ -181,7 +184,7 @@ fun DiscCoverStack(
                         modifier = Modifier
                             .fillMaxSize()
                             .then(
-                                if (carousel == null || wideTurntable) Modifier else Modifier.graphicsLayer {
+                                if (carousel == null || singleRecord) Modifier else Modifier.graphicsLayer {
                                     translationX = carousel.offsetOf(slot) * discSpacingPx(style, size)
                                 }
                             ),

@@ -111,13 +111,20 @@ internal fun Modifier.navHighlight(pill: NavPillState, tabCount: Int, drawn: () 
     if (!drawn()) return@drawBehind
     val rect = pill.rect(size, tabCount, this) ?: return@drawBehind
     val lift = pill.lift.value
-    // lifted, it swells a little past its slot and brightens, as if it rose off the bar
-    val grow = lift * 3.dp.toPx()
+    // BitChord Liquid Glass physics: elongate horizontally along travel & counter-squash vertically (STRETCH=0.16, SQUASH=0.5)
+    val velocitySpread = abs(pill.end.value - pill.start.value).coerceIn(0f, 1.5f)
+    val stretchX = rect.width * (0.16f * velocitySpread)
+    val squashY = rect.height * (0.16f * 0.5f * velocitySpread)
+    val grow = lift * 3.2.dp.toPx()
+    val drawW = (rect.width + grow * 2f + stretchX).coerceAtLeast(rect.height * 0.5f)
+    val drawH = (rect.height + grow * 2f - squashY).coerceAtLeast(rect.height * 0.65f)
+    val cx = (rect.left + rect.right) / 2f
+    val cy = (rect.top + rect.bottom) / 2f
     drawRoundRect(
-        color = ChromeHighlightColor.copy(alpha = ChromeHighlightColor.alpha * (1f + 0.7f * lift)),
-        topLeft = Offset(rect.left - grow, rect.top - grow),
-        size = Size(rect.width + grow * 2f, rect.height + grow * 2f),
-        cornerRadius = CornerRadius(rect.height / 2f + grow),
+        color = ChromeHighlightColor.copy(alpha = (ChromeHighlightColor.alpha * (1f + 0.75f * lift + 0.25f * velocitySpread)).coerceAtMost(0.45f)),
+        topLeft = Offset(cx - drawW / 2f, cy - drawH / 2f),
+        size = Size(drawW, drawH),
+        cornerRadius = CornerRadius(drawH / 2f),
         alpha = pill.shown.value,
     )
 }
@@ -170,5 +177,9 @@ private fun Modifier.navPillGesture(pill: NavPillState, tabCount: Int, selectedI
 internal fun Modifier.navPillDrag(pill: NavPillState, tabCount: Int, selectedIndex: Int, onPick: (Int) -> Unit): Modifier {
     val lit by rememberUpdatedState(selectedIndex)
     val pick by rememberUpdatedState(onPick)
-    return navPillGesture(pill, tabCount, { lit }) { pick(it) }
+    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
+    return navPillGesture(pill, tabCount, { lit }) { picked ->
+        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+        pick(picked)
+    }
 }

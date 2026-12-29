@@ -270,6 +270,7 @@ private fun PlayerSheet(
     val showQueue by remember { derivedStateOf { transition.page == PlayerPage.QUEUE } }
     // a wide window on its side: the flagships lay the cover beside the controls (FlagshipLandscape)
     val landscapeWindow = com.swara.music.ui.utils.isLandscapeWindow()
+    val swaraPlayerHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     likeBurst.slotProvider = {
         when {
             // the landscape player has one like button, beside the cover, whatever page is open
@@ -1031,6 +1032,7 @@ private fun PlayerSheet(
                     } else Modifier,
                     onDoubleTapCover = { position ->
                         if (!studioEngaged) {
+                            swaraPlayerHaptics.play(if (trackInfo.liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
                             likeBurst.likeFromDoubleTap(position, trackInfo.liked, playerConnection::toggleLike)
                         }
                     },
@@ -1197,6 +1199,7 @@ private fun PlayerSheet(
                     onSwitchLyricsSource = { showLyricsSource = true },
                     onDoubleTapCover = { position ->
                         if (!studioEngaged) {
+                            swaraPlayerHaptics.play(if (trackInfo.liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
                             likeBurst.likeFromDoubleTap(position, trackInfo.liked, playerConnection::toggleLike)
                         }
                     },
@@ -1585,6 +1588,7 @@ private fun PlayerSheet(
                                                 .background(Color.White.copy(alpha = 0.14f))
                                                 .clickable {
                                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                                    swaraPlayerHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                                     val bestMs = computeBestPartMs(bestPartLyrics?.lyrics, durationMs)
                                                     playerConnection.seekTo(bestMs)
                                                 }
@@ -2564,12 +2568,25 @@ private fun OverlayChevron(open: Boolean, onClick: () -> Unit, size: androidx.co
     )
 }
 
-/** Swara v2.1.8: Smart Best Part target — detects first repeated chorus/reff line in synced LRC, else proportional fallback. */
+/**
+ * Swara v2.1.13: BitChord-grade Best Part / Chorus detector.
+ * Finds the most repeated chorus block in synced LRC lyrics (walking back up to 4 lines
+ * to land on the chorus opening line, never mid-hook), skips intro/outro, and snaps
+ * 250ms before the lyric line start so playback never cuts in mid-word.
+ */
 internal fun computeBestPartMs(lrcRaw: String?, durationMs: Long): Long {
-    val fallback = (durationMs * 0.34f).toLong().coerceIn(25_000L, (durationMs - 15_000L).coerceAtLeast(25_000L))
-    if (lrcRaw.isNullOrBlank() || durationMs <= 45_000L) return fallback
+    val skipHeadMs = 8_000L
+    val skipTailMs = 30_000L
+    val fallback = when {
+        durationMs <= 0L -> 45_000L
+        durationMs < 60_000L -> (durationMs * 0.28f).toLong().coerceAtLeast(0L)
+        else -> maxOf(22_000L, (durationMs * 0.30f).toLong())
+            .coerceAtMost((durationMs - skipTailMs).coerceAtLeast(20_000L))
+    }
+    if (lrcRaw.isNullOrBlank() || durationMs in 1L until 60_000L) return fallback
+
     val regex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]\s*(.+)""")
-    val entries = mutableListOf<Pair<Long, String>>()
+    val timed = mutableListOf<Pair<Long, String>>()
     lrcRaw.lineSequence().forEach { line ->
         val m = regex.find(line) ?: return@forEach
         val min = m.groupValues[1].toLongOrNull() ?: return@forEach
@@ -2582,15 +2599,35 @@ internal fun computeBestPartMs(lrcRaw: String?, durationMs: Long): Long {
             else -> 0L
         }
         val ts = min * 60_000L + sec * 1_000L + msFrac
-        val text = m.groupValues[4].trim().lowercase().replace(Regex("""[^\p{L}\p{N}\s]"""), "")
-        if (text.length >= 10) entries += ts to text
+        val cleaned = m.groupValues[4]
+            .replace(Regex("""<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>"""), "")
+            .trim()
+        if (cleaned.isNotBlank()) timed += ts to cleaned
     }
-    if (entries.size < 4) return fallback
-    val counts = entries.groupingBy { it.second }.eachCount()
-    val minTs = (durationMs * 0.14f).toLong()
-    val maxTs = (durationMs * 0.72f).toLong()
-    val chorus = entries.firstOrNull { (ts, text) ->
-        (counts[text] ?: 0) >= 2 && ts in minTs..maxTs
+    if (timed.size < 4) return fallback
+
+    val keys = timed.map { (_, raw) -> raw.lowercase().filter { it.isLetterOrDigit() } }
+    val counts = keys.filter { it.length >= 6 }.groupingBy { it }.eachCount()
+    val most = counts.values.maxOrNull() ?: return fallback
+    if (most < 2) return fallback
+
+    val limit = if (durationMs > 0L) (durationMs - skipTailMs).coerceAtLeast(skipHeadMs) else Long.MAX_VALUE
+    val first = keys.indices.firstOrNull { i ->
+        counts[keys[i]] == most && timed[i].first >= skipHeadMs && timed[i].first <= limit
+    } ?: keys.indices.firstOrNull { i ->
+        (counts[keys[i]] ?: 0) >= 2 && timed[i].first >= skipHeadMs && timed[i].first <= limit
+    } ?: return fallback
+
+    // Walk back over lines in the same repeated chorus block so we start at its first line
+    var start = first
+    while (start - 1 >= 0) {
+        val count = counts[keys[start - 1]] ?: 0
+        if (count < 2 || count < most - 1) break
+        if (timed[start - 1].first < skipHeadMs || first - start >= 4) break
+        start--
     }
-    return chorus?.first ?: fallback
+
+    val targetMs = timed[start].first
+    // Snap cleanly 250ms before the chorus line start
+    return (targetMs - 250L).coerceAtLeast(0L)
 }

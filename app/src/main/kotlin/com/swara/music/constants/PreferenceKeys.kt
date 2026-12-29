@@ -1428,3 +1428,6 @@ val SwaraGlobalLightKey = booleanPreferencesKey("swaraGlobalLight")
 
 val SwaraImportedFontNameKey = stringPreferencesKey("swaraImportedFontName")
 val SwaraImportedFontPathKey = stringPreferencesKey("swaraImportedFontPath")
+
+// Swara v2.1.13: App-wide UI Haptic Feedback (BitChord-style tactile feedback)
+val SwaraUiHapticsEnabledKey = booleanPreferencesKey("swaraUiHapticsEnabled")

@@ -161,7 +161,7 @@ internal class RecapAnchors(
     val topInset: Float,
 )
 
-internal const val StoryPageCount = 16
+internal const val StoryPageCount = 18
 internal const val P_HEY = 0
 internal const val P_JOURNEY = 1
 internal const val P_MONTH = 2
@@ -178,6 +178,8 @@ internal const val P_TOP5_GENRES = 12
 internal const val P_PERSONA = 13
 internal const val P_RECEIPT = 14
 internal const val P_END = 15
+internal const val P_TOP5_ALBUMS = 16
+internal const val P_EXPLORED = 17
 
 internal val StoryDark = Color(0xFF0C0C0C)
 internal val HeaderGrey = Color(0xFF1C1C1C)
@@ -623,7 +625,7 @@ private fun RecapStory(
                 StoryPages(s, data, time)
 
                 StoryProgressBar(s)
-                StoryLogo(s)
+                StoryTopChrome(s, onClose = { exitRequests.trySend(Unit) })
                 StoryAvatar(s, data)
             }
         }
@@ -642,7 +644,8 @@ private val StoryVisualOrder = intArrayOf(
     P_HEY, P_JOURNEY, P_MONTH, P_PERSONA, P_WEEKDAY,
     P_ARTISTS, P_ARTIST, P_TOP5_ARTISTS,
     P_SONGS, P_MELODY, P_SONG, P_TOP5_SONGS,
-    P_TOP_GENRE, P_TOP5_GENRES, P_RECEIPT, P_END,
+    P_TOP5_ALBUMS, P_TOP_GENRE, P_TOP5_GENRES, P_EXPLORED,
+    P_RECEIPT, P_END,
 )
 
 @Composable
@@ -679,23 +682,60 @@ private fun StoryProgressBar(s: StoryState) {
 }
 
 @Composable
-private fun StoryLogo(s: StoryState) {
+private fun StoryTopChrome(s: StoryState, onClose: () -> Unit) {
     val geo = s.geo
-    Icon(
-        painter = painterResource(R.drawable.ic_mochy_mark),
-        contentDescription = null,
-        tint = Color.White,
+    val alphaBar = (1f - s.toHeader.value).coerceIn(0f, 1f) * s.reveal.value
+    if (alphaBar <= 0.01f) return
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
         modifier = Modifier
-            .requiredSize(31.dp, 34.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp)
             .graphicsLayer {
-                transformOrigin = TransformOrigin(0f, 0f)
-                val left = geo.inset
-                val right = geo.width - geo.inset - 31.dp.toPx()
-                translationX = lerpF(left, right, s.logoSide.value)
-                translationY = geo.top + 32.dp.toPx()
-            }
-            .layoutAtOrigin(),
-    )
+                translationY = geo.top + 20.dp.toPx()
+                alpha = alphaBar
+            },
+    ) {
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp),
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .padding(horizontal = 11.dp, vertical = 5.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_mochy_mark),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = "SWARA WRAP",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.5.sp,
+                letterSpacing = 0.8.sp,
+                color = Color.White.copy(alpha = 0.92f),
+            )
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.16f))
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.close),
+                contentDescription = "Tutup",
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
 }
 
 /** Puts a fixed-size child at the parent's top-left so graphicsLayer translations are absolute. */
@@ -721,7 +761,8 @@ private fun StoryAvatar(s: StoryState, data: RecapStoryData) {
                 val k = s.avD.value / base * s.avPop.value
                 scaleX = k
                 scaleY = k
-                alpha = s.avAlpha.value
+                val hideAvatarOnCleanPage = s.page == P_HEY || s.page == P_JOURNEY || s.page == P_MONTH || s.page == P_PERSONA || s.page == P_TOP5_ALBUMS || s.page == P_EXPLORED || s.page == P_END
+                alpha = if (hideAvatarOnCleanPage) 0f else s.avAlpha.value
             }
             .drawBehind {
                 val ring = lerp(Color.White, Color(0xFF626262), s.avRing.value)
@@ -840,7 +881,7 @@ internal class StoryDirector(
 
     private suspend fun resetPageForRevisit(pageIdx: Int) {
         s.cardAlpha.snapTo(0f)
-        s.avAlpha.snapTo(if (pageIdx == P_END) 0f else 1f)
+        s.avAlpha.snapTo(if (pageIdx in intArrayOf(P_HEY, P_JOURNEY, P_MONTH, P_PERSONA, P_TOP5_ALBUMS, P_EXPLORED, P_END)) 0f else 1f)
         when (pageIdx) {
             P_ARTIST, P_TOP5_ARTISTS -> {
                 s.mesh.snapTo(1f)
@@ -862,7 +903,7 @@ internal class StoryDirector(
                 s.heroCover.snapTo(1f)
                 s.heroCoverUp.snapTo(1f)
             }
-            P_PERSONA, P_TOP_GENRE, P_TOP5_GENRES, P_RECEIPT -> {
+            P_PERSONA, P_TOP_GENRE, P_TOP5_GENRES, P_TOP5_ALBUMS, P_EXPLORED, P_RECEIPT -> {
                 s.mesh.snapTo(1f)
                 s.logoSide.snapTo(1f)
                 s.text.alpha.snapTo(0f)
@@ -883,15 +924,21 @@ internal class StoryDirector(
     suspend fun run(onCovered: () -> Unit) {
         intro(onCovered)
         hey()
+        // Swara v2.1.13: Never auto-skip the opener slide — wait for explicit user tap/swipe
+        awaitNext()
         val hasArtist = data.heroArtist != null
         val visited = HashSet<Int>()
         var step = 0
-        while (step <= 10) {
+        while (step <= 12) {
             val fresh = visited.add(step)
             when (step) {
                 0 -> {
                     if (fresh) journey() else resetPageForRevisit(P_JOURNEY)
-                    if (awaitStep() == StoryGesture.SwipeRight) continue
+                    if (awaitStep() == StoryGesture.SwipeRight) {
+                        resetPageForRevisit(P_HEY)
+                        awaitNext()
+                        continue
+                    }
                 }
                 1 -> {
                     if (fresh) month() else resetPageForRevisit(P_MONTH)
@@ -943,22 +990,30 @@ internal class StoryDirector(
                     if (awaitStep() == StoryGesture.SwipeRight) { step = 6; continue }
                 }
                 8 -> {
+                    if (fresh) top5Albums() else resetPageForRevisit(P_TOP5_ALBUMS)
+                    if (awaitStep() == StoryGesture.SwipeRight) { step = 7; continue }
+                }
+                9 -> {
                     if (fresh) {
                         topGenre()
                         val g = awaitStep()
-                        if (g == StoryGesture.SwipeRight) { step = 7; continue }
+                        if (g == StoryGesture.SwipeRight) { step = 8; continue }
                     } else {
                         resetPageForRevisit(P_TOP_GENRE)
-                        if (awaitStep() == StoryGesture.SwipeRight) { step = 7; continue }
+                        if (awaitStep() == StoryGesture.SwipeRight) { step = 8; continue }
                     }
                 }
-                9 -> {
-                    if (fresh) top5Genres() else resetPageForRevisit(P_TOP5_GENRES)
-                    if (awaitStep() == StoryGesture.SwipeRight) { step = 8; continue }
-                }
                 10 -> {
-                    if (fresh) receipt() else resetPageForRevisit(P_RECEIPT)
+                    if (fresh) top5Genres() else resetPageForRevisit(P_TOP5_GENRES)
                     if (awaitStep() == StoryGesture.SwipeRight) { step = 9; continue }
+                }
+                11 -> {
+                    if (fresh) explored() else resetPageForRevisit(P_EXPLORED)
+                    if (awaitStep() == StoryGesture.SwipeRight) { step = 10; continue }
+                }
+                12 -> {
+                    if (fresh) receipt() else resetPageForRevisit(P_RECEIPT)
+                    if (awaitStep() == StoryGesture.SwipeRight) { step = 11; continue }
                 }
             }
             step++
@@ -1048,14 +1103,11 @@ internal class StoryDirector(
                 }
             },
             {
-                delay(200)
-                s.avAlpha.snapTo(1f)
+                s.avAlpha.snapTo(0f)
                 haptic(HapticFeedbackType.ContextClick)
-                s.avPop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
             },
-            { s.pages[P_HEY].enter.go(1f, 800, delayMs = 760) },
+            { s.pages[P_HEY].enter.go(1f, 700, delayMs = 120) },
         )
-        delay(340)
     }
 
     // -- the words climb, leaving room for the first story ---------------------------------------
@@ -1271,6 +1323,26 @@ internal class StoryDirector(
         together(
             { s.pages[P_TOP_GENRE].exit.go(1f, 550, FastOutSlowInEasing) },
             { s.pages[P_TOP5_GENRES].enter.go(1f, 550, delayMs = 80) },
+        )
+    }
+
+    private suspend fun top5Albums() {
+        showPage(P_TOP5_ALBUMS)
+        playUniqueSong(data.songs.getOrNull(5)?.id ?: data.songs.getOrNull(2)?.id, fadeInMs = 500)
+        together(
+            { s.pages[P_TOP5_SONGS].exit.go(1f, 400, FastOutSlowInEasing) },
+            { s.avAlpha.go(0f, 160, FastOutSlowInEasing) },
+            { s.pages[P_TOP5_ALBUMS].enter.go(1f, 720, Emphasized, delayMs = 140) },
+        )
+    }
+
+    private suspend fun explored() {
+        showPage(P_EXPLORED)
+        playUniqueSong(data.songs.getOrNull(6)?.id ?: data.songs.getOrNull(3)?.id, fadeInMs = 500)
+        together(
+            { s.pages[P_TOP5_GENRES].exit.go(1f, 400, FastOutSlowInEasing) },
+            { s.avAlpha.go(0f, 160, FastOutSlowInEasing) },
+            { s.pages[P_EXPLORED].enter.go(1f, 780, Emphasized, delayMs = 140) },
         )
     }
 

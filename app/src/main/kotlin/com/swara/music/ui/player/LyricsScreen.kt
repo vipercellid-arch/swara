@@ -886,8 +886,12 @@ fun LyricsScreen(
                 }
             }
 
-            // Repeat and like used to float here at the top right; they now sit under the playback
-            // timestamps in BottomSheetPlayer, where the song info row's own pair lives.
+            // Swara v2.1.13: Apple Music Sing-style floating Karaoke Mic + Vocal Level slider right over lyrics
+            SwaraLyricsKaraokeOverlay(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = contentBottomInset + 18.dp),
+            )
         }
 
     }
@@ -1086,6 +1090,98 @@ internal fun LyricsLoadingDots(
                     }
                     .clip(CircleShape)
                     .background(Color.White)
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
+    val karaokeEnabled by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
+    val vocalLevel by com.swara.music.playback.audio.SwaraKaraokeState.vocalLevel.collectAsState()
+    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
+    var sliderExpanded by remember { mutableStateOf(false) }
+    val lastStep = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+
+    LaunchedEffect(karaokeEnabled) {
+        if (!karaokeEnabled) sliderExpanded = false
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                if (karaokeEnabled) Color.White.copy(alpha = 0.22f)
+                else Color.Black.copy(alpha = 0.34f),
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = karaokeEnabled && sliderExpanded,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+            ) {
+                Text(
+                    text = if (vocalLevel <= 0.05f) "0%" else "${(vocalLevel * 100).toInt()}%",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                androidx.compose.material3.Slider(
+                    value = vocalLevel,
+                    onValueChange = { v ->
+                        val step = (v * 10f).toInt()
+                        if (step != lastStep.intValue) {
+                            lastStep.intValue = step
+                            haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+                        }
+                        com.swara.music.playback.audio.SwaraKaraokeState.setVocalLevel(v)
+                    },
+                    onValueChangeFinished = {
+                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                    },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.width(126.dp).height(28.dp),
+                    colors = androidx.compose.material3.SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = Color.White,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.28f),
+                    ),
+                )
+            }
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(if (karaokeEnabled) Color.White else Color.Transparent)
+                .clickable {
+                    if (!karaokeEnabled) {
+                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
+                        com.swara.music.playback.audio.SwaraKaraokeState.setEnabled(true)
+                        sliderExpanded = true
+                    } else if (!sliderExpanded) {
+                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tap)
+                        sliderExpanded = true
+                    } else {
+                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.ToggleOff)
+                        com.swara.music.playback.audio.SwaraKaraokeState.setEnabled(false)
+                        sliderExpanded = false
+                    }
+                },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.mic),
+                contentDescription = "Mode Karaoke",
+                tint = if (karaokeEnabled) Color.Black else Color.White.copy(alpha = 0.90f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }

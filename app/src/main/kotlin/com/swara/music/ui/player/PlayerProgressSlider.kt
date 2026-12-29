@@ -97,6 +97,8 @@ fun PlayerProgressSlider(
     endTimeModifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
+    val lastSeekTickBucket = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     val endTimestamp by com.swara.music.utils.rememberEnumPreference(
         com.swara.music.constants.PlayerEndTimestampKey,
         com.swara.music.constants.PlayerEndTimestamp.END_TIME,
@@ -130,11 +132,18 @@ fun PlayerProgressSlider(
         pendingSeek = null
     }
     sliderState.onValueChange = { raw ->
+        val bucket = (raw / 4_000f).toInt()
+        if (bucket != lastSeekTickBucket.intValue) {
+            lastSeekTickBucket.intValue = bucket
+            swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+        }
         val position = raw.toLong()
         sliderPosition = position
         sliderState.value = position.toFloat()
     }
     sliderState.onValueChangeFinished = {
+        lastSeekTickBucket.intValue = -1
+        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
         sliderPosition?.let { target ->
             // through the connection, so a fade still holding the volume down lets go, like a seek from the lock screen or the car
             playerConnection.seekTo(target)

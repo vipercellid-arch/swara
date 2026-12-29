@@ -260,6 +260,7 @@ fun AppNavigationBar(
     // a look's glass can draw its own edge and its own pill, and then mochy leaves its hairline, shadow or highlight out
     val moduleGlass = rememberChromeModuleGlass()
     val density = LocalDensity.current
+    val navHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val glassPill = remember(pill, tabCount, density) {
         { bar: Size -> pill.forGlass(bar, with(density) { NavRowPadding.toPx() }, tabCount, density) }
     }
@@ -304,7 +305,10 @@ fun AppNavigationBar(
                     NavTab(
                         screen = screen,
                         isSelected = screen.route == selectedTabRoute,
-                        onItemClick = onItemClick,
+                        onItemClick = { s, same ->
+                            navHaptics.play(if (same) com.swara.music.ui.haptics.SwaraHaptic.Tap else com.swara.music.ui.haptics.SwaraHaptic.Select)
+                            onItemClick(s, same)
+                        },
                         onDoubleTap = onSearchDoubleTap.takeIf { screen == Screens.Search },
                     )
                 }

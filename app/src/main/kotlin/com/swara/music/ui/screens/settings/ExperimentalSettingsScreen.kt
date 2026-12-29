@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ExperimentalSettingsScreen(navController: NavController) {
     val (musicHapticsEnabled, onMusicHapticsEnabledChange) = rememberPreference(MusicHapticsEnabledKey, defaultValue = false)
+    val (uiHapticsEnabled, onUiHapticsEnabledChange) = rememberPreference(com.swara.music.constants.SwaraUiHapticsEnabledKey, defaultValue = true)
     val (musicHapticsSensitivity, onMusicHapticsSensitivityChange) = rememberEnumPreference(MusicHapticsSensitivityKey, defaultValue = HapticSensitivity.MEDIUM)
     val (hapticFocus, onHapticFocusChange) = rememberEnumPreference(HapticFocusKey, defaultValue = HapticFocus.VIBE)
     val (showBigDiscStyles, onShowBigDiscStylesChange) = rememberPreference(
@@ -248,6 +249,28 @@ fun ExperimentalSettingsScreen(navController: NavController) {
                                     onCheckedChange = onShowBigDiscStylesChange,
                                 )
                             }
+                        )
+                    )
+                    add(
+                        SettingsItem(
+                            title = { Text("Getaran Haptik (UI Haptics)") },
+                            descriptionText = "Feedback getaran halus saat geser slider, klik tombol player, like cover, dan pindah tab navigasi",
+                            icon = painterResource(R.drawable.sliders),
+                            iconShape = androidx.compose.foundation.shape.CircleShape,
+                            onClick = {
+                                val next = !uiHapticsEnabled
+                                onUiHapticsEnabledChange(next)
+                                com.swara.music.ui.haptics.SwaraHapticsSettings.enabled = next
+                            },
+                            trailingContent = {
+                                AppSwitch(
+                                    checked = uiHapticsEnabled,
+                                    onCheckedChange = { next ->
+                                        onUiHapticsEnabledChange(next)
+                                        com.swara.music.ui.haptics.SwaraHapticsSettings.enabled = next
+                                    },
+                                )
+                            },
                         )
                     )
                     add(

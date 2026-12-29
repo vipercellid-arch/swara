@@ -1,7 +1,7 @@
 {
   "name": "swara-desktop",
-  "version": "2.1.0",
-  "description": "Swara Desktop untuk Windows",
+  "version": "2.1.13",
+  "description": "Swara Desktop untuk Windows (OLED Edition)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -18,7 +18,7 @@
       "target": [
         "portable"
       ],
-      "artifactName": "Swara-Windows-v2.1.0.exe"
+      "artifactName": "Swara-Windows-v2.1.13.exe"
     }
   },
   "devDependencies": {

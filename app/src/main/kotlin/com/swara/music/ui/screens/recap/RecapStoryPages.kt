@@ -222,6 +222,8 @@ internal fun StoryPages(
         if (visible(p[P_SONGS], p[P_MELODY], p[P_SONG])) SongSequence(s, data, time)
         if (visible(p[P_TOP5_ARTISTS])) Top5ArtistsPage(s, data) { shareKind = WrapShareCardKind.TOP5_ARTISTS }
         if (visible(p[P_TOP5_SONGS])) Top5SongsPage(s, data) { shareKind = WrapShareCardKind.TOP5_SONGS }
+        if (visible(p[P_TOP5_ALBUMS])) Top5AlbumsPage(s, data)
+        if (visible(p[P_EXPLORED])) ExploredPage(s, data)
         if (visible(p[P_TOP_GENRE])) TopGenrePage(s, data)
         if (visible(p[P_TOP5_GENRES])) Top5GenresPage(s, data)
         if (visible(p[P_PERSONA])) PersonaPage(s, data)
@@ -322,7 +324,7 @@ private fun HeyPage(
             style = recapBold(24f, lineHeight = 28f, weight = FontWeight.ExtraBold),
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 28.dp, end = 28.dp, top = 76.dp),
+                .padding(start = 28.dp, end = 28.dp, top = 96.dp),
         )
 
         // Centered bold Month + Year hero
@@ -379,14 +381,14 @@ private fun JourneyPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp, vertical = 68.dp)
+            .padding(start = 28.dp, end = 28.dp, top = 92.dp, bottom = 68.dp)
             .graphicsLayer { alpha = enterP * (1f - exitP) },
     ) {
         // BitChord Replay-style concentric rotating radial arcs
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val baseR = size.minDimension * 0.24f
-            val rot = (time.seconds * 18.0).toFloat()
+            val rot = time.seconds * 18f
             for (k in 0 until 3) {
                 val r = baseR + k * size.minDimension * 0.11f
                 val startA = -90f + rot * (if (k % 2 == 0) 1f else -0.75f) + k * 70f
@@ -479,7 +481,7 @@ private fun MonthPage(
     }
     val topSong = data.heroSong ?: data.stats.topSongs.firstOrNull()
     val enterP = easeOutCubic(anim.enter.value.coerceIn(0f, 1f))
-    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2).toFloat()).coerceIn(0f, 1f)
+    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2f)).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -2039,6 +2041,145 @@ private fun Top5GenresPage(s: StoryState, data: RecapStoryData) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+
+// Swara v2.1.13: BitChord Replay-inspired Top 5 Albums / Releases slide
+@Composable
+private fun Top5AlbumsPage(
+    s: StoryState,
+    data: RecapStoryData,
+) {
+    val anim = s.pages[P_TOP5_ALBUMS]
+    val enterP = easeOutCubic(anim.enter.value.coerceIn(0f, 1f))
+    val exitP = easeInCubic(anim.exit.value.coerceIn(0f, 1f))
+    val isEn = remember { java.util.Locale.getDefault().language.equals("en", ignoreCase = true) }
+
+    // Group songs by unique artwork/release so each row represents a distinct top album/release
+    val albums = remember(data.songs) {
+        data.songs
+            .groupBy { it.thumbnailUrl ?: "${it.artistName}:${it.title}" }
+            .values
+            .map { group ->
+                val lead = group.maxByOrNull { it.playTimeMs } ?: group.first()
+                Triple(lead, group.sumOf { it.plays }, group.sumOf { it.playTimeMs })
+            }
+            .sortedByDescending { it.third }
+            .take(5)
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 26.dp, end = 26.dp, top = 96.dp, bottom = 64.dp)
+            .graphicsLayer { alpha = enterP * (1f - exitP) },
+    ) {
+        Text(
+            text = if (isEn) "Your favorite releases" else "Album & rilisan favoritmu",
+            style = recapBold(26f, lineHeight = 30f, weight = FontWeight.ExtraBold),
+        )
+        Spacer(Modifier.height(4.dp))
+        albums.forEachIndexed { idx, (lead, totalPlays, totalMs) ->
+            val rowP = ((enterP - idx * 0.10f) / 0.50f).coerceIn(0f, 1f)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = rowP
+                        translationY = (1f - rowP) * 20.dp.toPx()
+                    },
+            ) {
+                Text(
+                    text = "${idx + 1}",
+                    style = recapBold(26f, weight = FontWeight.Light).copy(color = Color.White.copy(alpha = 0.72f)),
+                    modifier = Modifier.width(26.dp),
+                )
+                Picture(
+                    url = lead.thumbnailUrl,
+                    size = 180,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.size(54.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = lead.title,
+                        style = recapBold(16f, weight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${lead.artistName} • ${totalPlays}x • ${(totalMs / 60_000L).coerceAtLeast(1L)} mnt",
+                        style = recapBold(12.5f, weight = FontWeight.Medium).copy(color = Color.White.copy(alpha = 0.72f)),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Swara v2.1.13: BitChord Replay-inspired Discovery / Eksplorasi Bulan Ini slide
+@Composable
+private fun ExploredPage(
+    s: StoryState,
+    data: RecapStoryData,
+) {
+    val anim = s.pages[P_EXPLORED]
+    val enterP = easeOutCubic(anim.enter.value.coerceIn(0f, 1f))
+    val exitP = easeInCubic(anim.exit.value.coerceIn(0f, 1f))
+    val isEn = remember { java.util.Locale.getDefault().language.equals("en", ignoreCase = true) }
+
+    val uniqueSongs = data.songs.size.coerceAtLeast(1)
+    val uniqueArtists = data.artists.size.coerceAtLeast(1)
+    val uniqueAlbums = remember(data.songs) {
+        data.songs.mapNotNull { it.thumbnailUrl }.distinct().size.coerceAtLeast(1)
+    }
+
+    val rows = remember(uniqueSongs, uniqueArtists, uniqueAlbums, isEn) {
+        listOf(
+            uniqueSongs to (if (isEn) "different songs" else "lagu berbeda"),
+            uniqueArtists to (if (isEn) "different artists" else "artis berbeda"),
+            uniqueAlbums to (if (isEn) "different albums" else "album & rilisan berbeda"),
+        )
+    }
+
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 28.dp, end = 28.dp, top = 96.dp, bottom = 68.dp)
+            .graphicsLayer { alpha = enterP * (1f - exitP) },
+    ) {
+        Text(
+            text = if (isEn) "This month you explored" else "Eksplorasi musikmu bulan ini",
+            style = recapBold(24f, lineHeight = 28f, weight = FontWeight.ExtraBold).copy(color = Color.White.copy(alpha = 0.88f)),
+        )
+        Spacer(Modifier.height(28.dp))
+        rows.forEachIndexed { idx, (count, label) ->
+            val p = ((enterP - idx * 0.14f) / 0.52f).coerceIn(0f, 1f)
+            Column(
+                modifier = Modifier
+                    .padding(bottom = 22.dp)
+                    .graphicsLayer {
+                        alpha = p
+                        translationY = (1f - p) * 24.dp.toPx()
+                    },
+            ) {
+                Text(
+                    text = "${(count * p).toInt().coerceAtLeast(1)}",
+                    style = recapBold(56f, lineHeight = 58f, weight = FontWeight.ExtraBold),
+                )
+                Text(
+                    text = label,
+                    style = recapBold(18f, lineHeight = 22f, weight = FontWeight.SemiBold).copy(color = Color.White.copy(alpha = 0.78f)),
+                )
             }
         }
     }

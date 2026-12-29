@@ -548,24 +548,7 @@ fun SwaraSoundSearchDialog(
                     }
                 }
 
-                Spacer(Modifier.height(18.dp))
-
-                // Focused 1-Mode Pill: Kenali Lagu
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 20.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = "Kenali Lagu",
-                        color = Color.Black,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (showHistory) {
                     SoundRecognitionHistoryView(

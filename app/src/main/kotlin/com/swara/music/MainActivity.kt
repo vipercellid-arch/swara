@@ -656,6 +656,10 @@ class MainActivity : ComponentActivity() {
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 // flipped in Experimental while the app is open: it starts (or stops) turning right away
                 val (landscapeUnlocked) = rememberPreference(com.swara.music.constants.LandscapeUnlockedKey, defaultValue = false)
+                val (swaraUiHapticsEnabled) = rememberPreference(com.swara.music.constants.SwaraUiHapticsEnabledKey, defaultValue = true)
+                LaunchedEffect(swaraUiHapticsEnabled) {
+                    com.swara.music.ui.haptics.SwaraHapticsSettings.enabled = swaraUiHapticsEnabled
+                }
                 LaunchedEffect(landscapeUnlocked) {
                     if (!isTelevision()) com.swara.music.ui.utils.WindowTurning.setUnlocked(this@MainActivity, landscapeUnlocked)
                 }

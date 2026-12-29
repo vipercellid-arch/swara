@@ -155,31 +155,83 @@ internal fun FlagshipBottomBar(
     if (LocalPlayerConnection.current == null) return
     val visible by remember { derivedStateOf { progressProvider() > 0.98f } }
     if (!visible) return
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (showVolume) FlagshipBarHeight else PillTouchHeight)
-            .padding(horizontal = BarInset),
+            .height(if (showVolume) FlagshipBarHeight else 52.dp)
+            .padding(horizontal = if (showVolume) BarInset else 8.dp),
     ) {
         if (showVolume) {
             AppleVolume(listening = !preview)
             Spacer(Modifier.height(PillGap))
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(PillTouchHeight),
-        ) {
-            OutputPill(onClick = { onAction(PlayerMenuAction.OUTPUT) }, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(12.dp))
-            PagesPill(
-                isActive = isActive,
-                onAction = onAction,
-                onPageFrom = onPageFrom,
-                pages = pages,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PillTouchHeight),
+            ) {
+                OutputPill(
+                    onClick = {
+                        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tap)
+                        onAction(PlayerMenuAction.OUTPUT)
+                    },
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(12.dp))
+                PagesPill(
+                    isActive = isActive,
+                    onAction = { action ->
+                        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                        onAction(action)
+                    },
+                    onPageFrom = onPageFrom,
+                    pages = pages,
+                )
+            }
+        } else {
+            // Swara v2.1.13: BitChord-style 3 large, evenly-spaced action buttons under the left cover (Lyrics | Audio Output | Queue)
+            val lyricsActive = isActive(PlayerMenuAction.LYRICS)
+            val queueActive = isActive(PlayerMenuAction.QUEUE)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            ) {
+                LandscapeActionButton(
+                    iconRes = R.drawable.ic_ph_quotes_fill,
+                    contentDescription = stringResource(R.string.lyrics),
+                    active = lyricsActive,
+                    onClick = {
+                        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                        onAction(PlayerMenuAction.LYRICS)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                LandscapeActionButton(
+                    iconRes = R.drawable.flagship_output_phone,
+                    contentDescription = stringResource(R.string.flagship_output_change),
+                    active = false,
+                    onClick = {
+                        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tap)
+                        onAction(PlayerMenuAction.OUTPUT)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                LandscapeActionButton(
+                    iconRes = R.drawable.ic_ph_queue_fill,
+                    contentDescription = stringResource(R.string.queue),
+                    active = queueActive,
+                    onClick = {
+                        swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                        onAction(PlayerMenuAction.QUEUE)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -188,7 +240,9 @@ internal fun FlagshipBottomBar(
 @Composable
 private fun AppleVolume(listening: Boolean) {
     val volume = rememberMusicVolume(listening)
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val scope = rememberCoroutineScope()
+    val lastHapticStep = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     // read while drawing only, so a drag redraws the line at the screen's own rate and recomposes nothing
     val held = remember { Animatable(0f) }
     val stretch = remember { mutableFloatStateOf(0f) }
@@ -227,7 +281,13 @@ private fun AppleVolume(listening: Boolean) {
                     val start = line.value
                     fun follow() {
                         val raw = start + travelled / track
-                        volume.drag(raw.coerceIn(0f, 1f))
+                        val clamped = raw.coerceIn(0f, 1f)
+                        val step = (clamped * 20f).toInt()
+                        if (step != lastHapticStep.intValue) {
+                            lastHapticStep.intValue = step
+                            swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+                        }
+                        volume.drag(clamped)
                         val over = when {
                             raw > 1f -> (raw - 1f) * track
                             raw < 0f -> raw * track
@@ -245,6 +305,7 @@ private fun AppleVolume(listening: Boolean) {
                     val lifted = volume.shown
                     scope.launch { line.snapTo(lifted) }
                     volume.release()
+                    swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                     // a bouncy spring back, the way the iphone's slider snaps home
                     val from = stretch.floatValue
                     settle[0] = scope.launch {
@@ -387,4 +448,36 @@ private fun AudioOutputs.Kind.icon() = when (this) {
     AudioOutputs.Kind.USB -> Icons.Rounded.Usb
     AudioOutputs.Kind.BLUETOOTH -> Icons.Rounded.Bluetooth
     AudioOutputs.Kind.HDMI -> Icons.Rounded.Tv
+}
+
+
+@Composable
+private fun LandscapeActionButton(
+    iconRes: Int,
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(46.dp)
+            .pressShrink(source)
+            .clip(RoundedCornerShape(50))
+            .background(if (active) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.14f))
+            .clickable(interactionSource = source, indication = RemoteFocus, onClick = onClick)
+            .semantics {
+                this.contentDescription = contentDescription
+                this.role = Role.Button
+            },
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = if (active) Color.Black else Color.White.copy(alpha = 0.92f),
+            modifier = Modifier.size(21.dp),
+        )
+    }
 }

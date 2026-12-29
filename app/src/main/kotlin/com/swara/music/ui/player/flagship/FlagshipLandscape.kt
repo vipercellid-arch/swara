@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -229,6 +230,7 @@ internal fun FlagshipLandscape(
     onDoubleTapCover: ((Offset) -> Unit)? = null,
 ) {
     val connection = LocalPlayerConnection.current ?: return
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val track by connection.uiState.trackInfo.collectAsState()
     val transportState by connection.uiState.transportState.collectAsState()
     val carousel = LocalSongCarousel.current
@@ -421,6 +423,7 @@ internal fun FlagshipLandscape(
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.16f))
                             .clickable {
+                                swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                 val bestMs = com.swara.music.ui.player.computeBestPartMs(lyricsEntity?.lyrics, durationMs)
                                 connection.seekTo(bestMs)
                             }
@@ -553,7 +556,6 @@ internal fun FlagshipLandscape(
                         Spacer(Modifier.height(10.dp))
                         // Live 1-line synced lyric snippet above seek bar + Translate toggle on right (matches BitChord reference)
                         if (!onTv) {
-                            val lyricsEntity by connection.currentLyrics.collectAsState(initial = null)
                             val parsedLines = remember(lyricsEntity?.lyrics) {
                                 val raw = lyricsEntity?.lyrics
                                 if (raw.isNullOrBlank() || raw == com.swara.music.db.entities.LyricsEntity.LYRICS_NOT_FOUND) {
@@ -624,7 +626,10 @@ internal fun FlagshipLandscape(
                                             tint = Color.White,
                                             containerColor = Color.White.copy(alpha = if (track.liked) 0.30f else 0.16f),
                                             size = 30.dp,
-                                            onClick = { likeBurst.likeFromButton(LikeSlot.PLAYER, track.liked, connection::toggleLike) },
+                                            onClick = {
+                                                swaraHaptics.play(if (track.liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
+                                                likeBurst.likeFromButton(LikeSlot.PLAYER, track.liked, connection::toggleLike)
+                                            },
                                             modifier = Modifier.likeButtonTarget(likeBurst, LikeSlot.PLAYER),
                                         )
                                     }
@@ -973,9 +978,30 @@ private fun BoxScope.PhoneSquareCover(
             )
             .styleSongSwipe(interactive, carousel) { connection?.player },
     ) {
-        CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
+        val coverCtx = LocalContext.current
+        // Guaranteed static cover underneath so rotating to landscape on HP never renders a blank solid-colored box
+        if (!thumbnailUrl.isNullOrBlank()) {
             AsyncImage(
-                model = url?.resize(900, 900),
+                model = remember(coverCtx, thumbnailUrl) {
+                    ImageRequest.Builder(coverCtx)
+                        .data(thumbnailUrl.resize(900, 900))
+                        .crossfade(false)
+                        .build()
+                },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
+            val resolvedUrl = (url ?: thumbnailUrl)?.resize(900, 900)
+            AsyncImage(
+                model = remember(coverCtx, resolvedUrl) {
+                    ImageRequest.Builder(coverCtx)
+                        .data(resolvedUrl)
+                        .crossfade(false)
+                        .build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = pictureModifier,
@@ -1257,11 +1283,13 @@ private fun BoxScope.LandscapeRecord(
         spinActive = open && sheetShowing,
         editMode = false,
         carousel = carousel,
+        singleSlot = true,
         modifier = Modifier
             .align(Alignment.TopStart)
             .padding(start = start)
             .width(width)
             .fillMaxHeight()
+            .clipToBounds()
             .then(studioModifier)
             .styleSongSwipe(interactive, carousel) { connection.player },
     )
@@ -1350,9 +1378,29 @@ private fun BoxScope.LandscapeCover(
                 }
             },
     ) {
-        CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
+        val fullCoverCtx = LocalContext.current
+        if (!thumbnailUrl.isNullOrBlank()) {
             AsyncImage(
-                model = url?.resize(1200, 1200),
+                model = remember(fullCoverCtx, thumbnailUrl) {
+                    ImageRequest.Builder(fullCoverCtx)
+                        .data(thumbnailUrl.resize(1200, 1200))
+                        .crossfade(false)
+                        .build()
+                },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
+            val resolvedUrl = (url ?: thumbnailUrl)?.resize(1200, 1200)
+            AsyncImage(
+                model = remember(fullCoverCtx, resolvedUrl) {
+                    ImageRequest.Builder(fullCoverCtx)
+                        .data(resolvedUrl)
+                        .crossfade(false)
+                        .build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = pictureModifier,
