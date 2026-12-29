@@ -417,7 +417,7 @@ private fun MonthPage(
     }
     val topSong = data.heroSong ?: data.stats.topSongs.firstOrNull()
     val enterP = easeOutCubic(anim.enter.value.coerceIn(0f, 1f))
-    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2f)).coerceIn(0f, 1f)
+    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2).toFloat()).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
