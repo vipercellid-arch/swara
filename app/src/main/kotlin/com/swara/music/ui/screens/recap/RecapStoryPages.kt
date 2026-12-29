@@ -386,7 +386,7 @@ private fun JourneyPage(
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val baseR = size.minDimension * 0.24f
-            val rot = time.seconds * 18f
+            val rot = (time.seconds * 18.0).toFloat()
             for (k in 0 until 3) {
                 val r = baseR + k * size.minDimension * 0.11f
                 val startA = -90f + rot * (if (k % 2 == 0) 1f else -0.75f) + k * 70f
@@ -479,7 +479,7 @@ private fun MonthPage(
     }
     val topSong = data.heroSong ?: data.stats.topSongs.firstOrNull()
     val enterP = easeOutCubic(anim.enter.value.coerceIn(0f, 1f))
-    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2f)).coerceIn(0f, 1f)
+    val pulse = (0.5f + 0.5f * kotlin.math.sin(time.seconds * 3.2).toFloat()).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier

@@ -553,6 +553,7 @@ internal fun FlagshipLandscape(
                         Spacer(Modifier.height(10.dp))
                         // Live 1-line synced lyric snippet above seek bar + Translate toggle on right (matches BitChord reference)
                         if (!onTv) {
+                            val lyricsEntity by connection.currentLyrics.collectAsState(initial = null)
                             val parsedLines = remember(lyricsEntity?.lyrics) {
                                 val raw = lyricsEntity?.lyrics
                                 if (raw.isNullOrBlank() || raw == com.swara.music.db.entities.LyricsEntity.LYRICS_NOT_FOUND) {
