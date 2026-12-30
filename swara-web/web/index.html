@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Swara v1.4.0 — Pemutar Musik Bebas Iklan Tanpa Login</title>
+  <meta name="description" content="Swara adalah pemutar musik bebas iklan untuk Android, Google TV, dan Windows yang berjalan mandiri tanpa akun atau server." />
+  <link rel="icon" href="/swara-icon.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #11100F;
+      --surface: #191715;
+      --surface-2: #221F1C;
+      --border: rgba(242, 239, 233, 0.09);
+      --border-strong: rgba(242, 239, 233, 0.16);
+      --text: #F2EFE9;
+      --text-sec: #A8A29B;
+      --text-muted: #76706A;
+      --accent: #D98A4E;
+      --accent-ink: #11100F;
+      --btn-primary-bg: #F2EFE9;
+      --btn-primary-ink: #11100F;
+      --nav-bg: rgba(17, 16, 15, 0.88);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="light"] {
+      --bg: #F6F3EC;
+      --surface: #EFEAE0;
+      --surface-2: #E5DEC9;
+      --border: rgba(24, 22, 20, 0.10);
+      --border-strong: rgba(24, 22, 20, 0.18);
+      --text: #181614;
+      --text-sec: #57524C;
+      --text-muted: #7D766E;
+      --accent: #B45D24;
+      --accent-ink: #FAF8F4;
+      --btn-primary-bg: #181614;
+      --btn-primary-ink: #F6F3EC;
+      --nav-bg: rgba(246, 243, 236, 0.90);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s var(--ease), color 0.22s var(--ease);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Navigation */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background-color: var(--nav-bg);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-size: 16px; font-weight: 600;
+    }
+    .brand img {
+      width: 28px; height: 28px; border-radius: 6px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .nav-right { display: flex; align-items: center; gap: 24px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--text-sec); }
+    .nav-links a { transition: color 0.16s var(--ease); }
+    .nav-links a:hover { color: var(--text); }
+    .theme-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background-color: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; color: var(--text-sec);
+      transition: background-color 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .menu-toggle {
+      display: none; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 8px;
+      background-color: var(--surface); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .mobile-drawer {
+      display: none; border-top: 1px solid var(--border);
+      padding: 12px 24px 16px; background-color: var(--bg);
+    }
+    .mobile-drawer.open { display: flex; flex-direction: column; gap: 4px; }
+    .mobile-drawer a {
+      padding: 10px 0; font-size: 14px; font-weight: 500; color: var(--text-sec);
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-drawer a:last-child { border-bottom: none; }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .menu-toggle { display: inline-flex; }
+    }
+
+    /* Hero Split */
+    .hero {
+      padding: 64px 0 72px;
+      display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 0 56px; gap: 36px; }
+    }
+    .hero-meta {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--accent); margin-bottom: 16px;
+    }
+    .hero-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--accent); }
+    .hero h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(44px, 5.6vw, 68px);
+      line-height: 1.02; font-weight: 400; letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+    .hero-desc {
+      max-width: 48ch; color: var(--text-sec); font-size: 16px; margin-bottom: 28px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background-color: var(--btn-primary-bg); color: var(--btn-primary-ink);
+      padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
+      transition: opacity 0.16s var(--ease);
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background-color: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
+      transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .btn-secondary:hover { background-color: var(--surface-2); border-color: var(--border-strong); }
+
+    /* Interactive Swara Preview Moment */
+    .preview-shell {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .preview-tabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .tab-group { display: flex; gap: 4px; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      color: var(--text-sec);
+      transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+    }
+    .tab-btn.active { background-color: var(--surface-2); color: var(--text); }
+    .preview-status { font-size: 12px; color: var(--text-muted); }
+
+    .player-panel { display: flex; flex-direction: column; gap: 16px; }
+    .now-playing { display: flex; align-items: center; gap: 16px; }
+    .cover-box {
+      width: 72px; height: 72px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+      border: 1px solid var(--border); background-color: var(--surface-2);
+    }
+    .cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 13.5px; color: var(--text-sec); margin-top: 2px; }
+    .play-toggle {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+      background-color: var(--btn-primary-bg); color: var(--btn-primary-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: opacity 0.16s var(--ease);
+    }
+    .play-toggle:hover { opacity: 0.9; }
+
+    .scrubber-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .scrubber-track {
+      width: 100%; height: 4px; border-radius: 4px; background-color: var(--surface-2);
+      position: relative; cursor: pointer; overflow: hidden;
+    }
+    .scrubber-fill {
+      height: 100%; background-color: var(--accent); border-radius: 4px; width: 38%;
+      transition: width 0.2s linear;
+    }
+    .scrubber-times {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted);
+    }
+
+    .track-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: 8px; }
+    .track-row {
+      display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px;
+      height: 40px; padding: 0 8px; border-radius: 8px; font-size: 13.5px; text-align: left;
+      transition: background-color 0.16s var(--ease);
+    }
+    .track-row:hover { background-color: var(--surface-2); }
+    .track-row.active { background-color: var(--surface-2); }
+    .track-row.active .row-num { color: var(--accent); }
+    .row-num { font-size: 12px; color: var(--text-muted); }
+    .row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .row-dur { font-size: 12px; color: var(--text-muted); }
+
+    .sub-panel { display: none; flex-direction: column; gap: 12px; }
+    .sub-panel.active { display: flex; }
+    .lyric-line { font-size: 14px; color: var(--text-muted); padding: 4px 0; }
+    .lyric-line.current { color: var(--text); font-weight: 500; }
+    .eq-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding-top: 8px; }
+    .eq-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .eq-rail {
+      width: 100%; height: 88px; border-radius: 8px; background-color: var(--surface-2);
+      display: flex; align-items: flex-end; padding: 4px;
+    }
+    .eq-fill { width: 100%; border-radius: 4px; background-color: var(--accent); transition: height 0.22s var(--ease); }
+    .eq-label { font-size: 12px; color: var(--text-sec); }
+
+    /* Sections */
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    .sec-head { margin-bottom: 28px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .sec-title { font-size: clamp(24px, 3vw, 32px); font-weight: 500; letter-spacing: -0.015em; }
+    .sec-sub { font-size: 14px; color: var(--text-sec); }
+
+    /* Asymmetric Download Grid */
+    .dl-layout {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px;
+    }
+    @media (max-width: 820px) { .dl-layout { grid-template-columns: 1fr; } }
+    .dl-stack { display: flex; flex-direction: column; gap: 16px; }
+    .dl-card {
+      background-color: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .dl-card.featured { padding: 28px; }
+    .dl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .dl-card h3 { font-size: 18px; font-weight: 500; }
+    .dl-ver { font-size: 12px; color: var(--accent); }
+    .dl-card p { font-size: 14px; color: var(--text-sec); max-width: 48ch; }
+    .dl-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 12px; }
+    .dl-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+      background-color: var(--btn-primary-bg); color: var(--btn-primary-ink);
+      transition: opacity 0.16s var(--ease);
+    }
+    .dl-btn:hover { opacity: 0.9; }
+    .dl-btn.secondary {
+      background-color: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .dl-btn.secondary:hover { border-color: var(--border-strong); opacity: 1; }
+
+    /* Feature List (Clean two-column archival rows instead of card boxes) */
+    .feat-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px;
+    }
+    @media (max-width: 760px) { .feat-list { grid-template-columns: 1fr; } }
+    .feat-row {
+      display: flex; align-items: flex-start; gap: 16px;
+      padding: 20px 0; border-bottom: 1px solid var(--border);
+    }
+    .feat-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background-color: var(--surface); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; color: var(--accent);
+    }
+    .feat-row h3 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+    .feat-row p { font-size: 13.5px; color: var(--text-sec); }
+
+    /* Creator */
+    .creator-bar {
+      background-color: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .creator-left { display: flex; align-items: center; gap: 16px; }
+    .creator-left img {
+      width: 56px; height: 56px; border-radius: 10px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .creator-left h3 { font-size: 17px; font-weight: 500; }
+    .creator-left p { font-size: 13.5px; color: var(--text-sec); }
+    .creator-links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 44px;
+      color: var(--text-muted); font-size: 13px;
+    }
+    .foot-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; color: var(--text-sec); }
+    .foot-links a:hover { color: var(--text); }
+
+    /* Subtle load fade */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .hero-copy, .preview-shell { animation: fadeIn 0.45s var(--ease) both; }
+    .preview-shell { animation-delay: 0.08s; }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-copy, .preview-shell { animation: none; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="/swara-icon.jpg" alt="Swara" />
+        <span>Swara</span>
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="Navigasi utama">
+          <a href="#unduh">Unduh</a>
+          <a href="#fitur">Fitur</a>
+          <a href="#pembuat">Pembuat</a>
+          <a href="/privasi">Privasi</a>
+        </nav>
+        <button class="theme-btn" id="themeToggle" type="button">Mode Terang</button>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Buka menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#unduh">Unduh</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#pembuat">Pembuat</a>
+      <a href="/privasi">Privasi</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top:none">
+      <div class="hero-copy">
+        <div class="hero-meta">
+          <span class="hero-dot" aria-hidden="true"></span>
+          <span class="mono">Swara v1.4.0 · Tanpa Login &amp; Tanpa Server</span>
+        </div>
+        <h1>Pemutar musik yang tenang untuk setiap layar</h1>
+        <p class="hero-desc">
+          Dengarkan musik bebas iklan di Android, Google TV, dan Windows. Berjalan sepenuhnya mandiri tanpa perlu akun, dilengkapi Audio Lab, lirik sinkron, dan Sorotan Wrap pribadi.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="https://github.com/vipercellid-arch/swara/releases/download/v1.4.0/Swara-v1.4.0.apk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>
+            <span>Unduh untuk Android</span>
+          </a>
+          <a class="btn-secondary" href="#unduh">Pilih Google TV atau Windows</a>
+        </div>
+      </div>
+
+      <div class="preview-shell" aria-label="Pratinjau pemutar Swara">
+        <div class="preview-tabs">
+          <div class="tab-group" role="tablist">
+            <button class="tab-btn active" type="button" data-tab="player" role="tab" aria-selected="true">Pemutar</button>
+            <button class="tab-btn" type="button" data-tab="lyrics" role="tab" aria-selected="false">Lirik</button>
+            <button class="tab-btn" type="button" data-tab="audiolab" role="tab" aria-selected="false">Audio Lab</button>
+          </div>
+          <span class="preview-status mono" id="previewClock">01:24 / 03:42</span>
+        </div>
+
+        <div class="player-panel" id="tab-player">
+          <div class="now-playing">
+            <div class="cover-box">
+              <img src="/swara-icon.jpg" alt="Sampul lagu Swara" />
+            </div>
+            <div class="track-info">
+              <div class="track-title" id="trackTitle">Hingga Tua Bersama</div>
+              <div class="track-artist" id="trackArtist">Rizky Febian</div>
+            </div>
+            <button class="play-toggle" id="playToggle" type="button" aria-label="Putar atau jeda pratinjau">
+              <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <div class="scrubber-track" id="scrubberTrack" title="Ketuk untuk geser posisi putar">
+              <div class="scrubber-fill" id="scrubberFill"></div>
+            </div>
+            <div class="scrubber-times mono">
+              <span id="timeElapsed">01:24</span>
+              <span>Mode Offline Mandiri</span>
+              <span id="timeTotal">03:42</span>
+            </div>
+          </div>
+
+          <div class="track-list" id="trackList">
+            <button class="track-row active" type="button" data-idx="0">
+              <span class="row-num mono">01</span>
+              <span class="row-name">Hingga Tua Bersama — Rizky Febian</span>
+              <span class="row-dur mono">03:42</span>
+            </button>
+            <button class="track-row" type="button" data-idx="1">
+              <span class="row-num mono">02</span>
+              <span class="row-name">Sial — Mahalini</span>
+              <span class="row-dur mono">04:03</span>
+            </button>
+            <button class="track-row" type="button" data-idx="2">
+              <span class="row-num mono">03</span>
+              <span class="row-name">Evaluasi — Hindia</span>
+              <span class="row-dur mono">03:14</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sub-panel" id="tab-lyrics">
+          <div class="lyric-line">Waktu terus berjalan tanpa menunggu</div>
+          <div class="lyric-line current">Selama jantung ini masih berdetak, ku kan selalu ada</div>
+          <div class="lyric-line">Menjaga setiap langkah dan nada yang kita simpan</div>
+          <div class="lyric-line">Lirik sinkron otomatis tampil di pemutar penuh</div>
+        </div>
+
+        <div class="sub-panel" id="tab-audiolab">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13.5px;color:var(--text-sec)">Profil Equalizer: Warm Studio</span>
+            <button class="tab-btn active mono" id="eqCycleBtn" type="button" style="font-size:12px">Ganti Preset</button>
+          </div>
+          <div class="eq-bars" id="eqBars">
+            <div class="eq-col"><div class="eq-rail"><div class="eq-fill" style="height:68%"></div></div><span class="eq-label mono">60Hz</span></div>
+            <div class="eq-col"><div class="eq-rail"><div class="eq-fill" style="height:54%"></div></div><span class="eq-label mono">230Hz</span></div>
+            <div class="eq-col"><div class="eq-rail"><div class="eq-fill" style="height:48%"></div></div><span class="eq-label mono">910Hz</span></div>
+            <div class="eq-col"><div class="eq-rail"><div class="eq-fill" style="height:72%"></div></div><span class="eq-label mono">3.6k</span></div>
+            <div class="eq-col"><div class="eq-rail"><div class="eq-fill" style="height:64%"></div></div><span class="eq-label mono">14k</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="unduh">
+      <div class="sec-head">
+        <h2 class="sec-title">Unduh Swara</h2>
+        <span class="sec-sub mono">Rilis v1.4.0 · Android, Google TV, &amp; Windows</span>
+      </div>
+
+      <div class="dl-layout">
+        <div class="dl-card featured">
+          <div>
+            <div class="dl-head">
+              <h3>Android HP &amp; Tablet</h3>
+              <span class="dl-ver mono">v1.4.0 · Universal APK</span>
+            </div>
+            <p>
+              Pengalaman penuh untuk layar sentuh dan tablet. Lengkap dengan Audio Lab, lirik real-time, unduhan offline, cadangan data lokal, Swara Wrap dengan cuplikan bagian Reff, serta tema Terang &amp; Gelap penuh.
+            </p>
+            <div class="dl-meta mono">Minimal Android 7.0 (API 24) · Tanpa login</div>
+          </div>
+          <div>
+            <a class="dl-btn" href="https://github.com/vipercellid-arch/swara/releases/download/v1.4.0/Swara-v1.4.0.apk">Unduh Swara APK</a>
+          </div>
+        </div>
+
+        <div class="dl-stack">
+          <div class="dl-card">
+            <div>
+              <div class="dl-head">
+                <h3>Google TV &amp; Android TV</h3>
+                <span class="dl-ver mono">v1.4.0 · TV APK</span>
+              </div>
+              <p>Antarmuka 10-foot yang dirancang khusus untuk navigasi remote D-Pad di ruang keluarga.</p>
+            </div>
+            <div>
+              <a class="dl-btn secondary" href="https://github.com/vipercellid-arch/swara/releases/download/v1.4.0/Swara-TV-v1.4.0.apk">Unduh Swara TV APK</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <div class="dl-head">
+                <h3>Windows Desktop</h3>
+                <span class="dl-ver mono">v1.4.0 · Portable .exe</span>
+              </div>
+              <p>Aplikasi desktop ringan dengan Floating Dynamic Notch dan dukungan tombol media keyboard.</p>
+            </div>
+            <div>
+              <a class="dl-btn secondary" href="https://github.com/vipercellid-arch/swara/releases/download/v1.4.0/Swara-Windows-v1.4.0.exe">Unduh Windows (.exe)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fitur">
+      <div class="sec-head">
+        <h2 class="sec-title">Dibuat untuk mendengar tanpa gangguan</h2>
+        <span class="sec-sub">Semua data tersimpan rapi di perangkatmu sendiri</span>
+      </div>
+
+      <div class="feat-list">
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <div>
+            <h3>Tanpa Login &amp; Bebas Iklan</h3>
+            <p>Langsung buka dan putar musik favorit tanpa registrasi akun, tanpa pelacakan, dan tanpa jeda iklan.</p>
+          </div>
+        </div>
+
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          </span>
+          <div>
+            <h3>Audio Lab &amp; Transisi Mulus</h3>
+            <p>Atur Equalizer multi-band, Audio Pass, dan crossfade antar lagu agar perpindahan terasa alami.</p>
+          </div>
+        </div>
+
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 15h8M8 11h5M8 7h8"/></svg>
+          </span>
+          <div>
+            <h3>Sorotan Wrap &amp; Cuplikan Reff</h3>
+            <p>Rangkuman artis dan lagu teratas dengan animasi bergerak yang langsung memutar bagian Reff lagu favoritmu.</p>
+          </div>
+        </div>
+
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </span>
+          <div>
+            <h3>Kartu Bagikan Liner-Notes</h3>
+            <p>Ekspor gambar ringkasan 5 Artis &amp; 5 Lagu Teratas beresolusi tinggi dengan tata letak arsip cetak yang bersih.</p>
+          </div>
+        </div>
+
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
+          <div>
+            <h3>Mode Terang &amp; Gelap Penuh</h3>
+            <p>Kontras nyaman di setiap panel, baik untuk ruangan redup malam hari maupun penggunaan di luar ruangan.</p>
+          </div>
+        </div>
+
+        <div class="feat-row">
+          <span class="feat-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <div>
+            <h3>Unduhan &amp; Cadangan Lokal</h3>
+            <p>Simpan lagu untuk diputar tanpa internet serta ekspor atau pulihkan playlist lewat file cadangan perangkat.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pembuat">
+      <div class="creator-bar">
+        <div class="creator-left">
+          <img src="/assets/creator-xelvyn.jpg" alt="Xelvyn" onerror="this.src='/swara-icon.jpg'" />
+          <div>
+            <h3>Xelvyn</h3>
+            <p>@xel_vyn · Pembuat Swara</p>
+          </div>
+        </div>
+        <div class="creator-links">
+          <a class="btn-primary" href="https://t.me/xelvny" target="_blank" rel="noopener">Telegram</a>
+          <a class="btn-secondary" href="https://tiktok.com/@xel_vyn" target="_blank" rel="noopener">TikTok @xel_vyn</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <div>© 2026 Swara · swaraapp.my.id</div>
+      <div class="foot-links">
+        <a href="/privasi">Kebijakan Privasi</a>
+        <a href="https://t.me/xelvny" target="_blank" rel="noopener">Telegram</a>
+        <a href="https://tiktok.com/@xel_vyn" target="_blank" rel="noopener">TikTok</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('swara_web_theme') || 'dark';
+    function applyTheme(t) {
+      root.setAttribute('data-theme', t);
+      themeBtn.textContent = t === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+      localStorage.setItem('swara_web_theme', t);
+    }
+    applyTheme(savedTheme);
+    themeBtn.addEventListener('click', () => {
+      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    menuToggle.addEventListener('click', () => {
+      const open = mobileDrawer.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+    mobileDrawer.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', () => {
+        mobileDrawer.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // Interactive Preview Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn[data-tab]');
+    const panels = {
+      player: document.getElementById('tab-player'),
+      lyrics: document.getElementById('tab-lyrics'),
+      audiolab: document.getElementById('tab-audiolab'),
+    };
+    tabBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        const target = b.getAttribute('data-tab');
+        tabBtns.forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('active', on);
+          x.setAttribute('aria-selected', String(on));
+        });
+        Object.entries(panels).forEach(([k, el]) => {
+          if (k === 'player') {
+            el.style.display = k === target ? 'flex' : 'none';
+          } else {
+            el.classList.toggle('active', k === target);
+          }
+        });
+      });
+    });
+
+    // Interactive Preview Player
+    const tracks = [
+      { title: 'Hingga Tua Bersama', artist: 'Rizky Febian', sec: 222, total: '03:42' },
+      { title: 'Sial', artist: 'Mahalini', sec: 243, total: '04:03' },
+      { title: 'Evaluasi', artist: 'Hindia', sec: 194, total: '03:14' },
+    ];
+    let curIdx = 0;
+    let curSec = 84;
+    let playing = false;
+    let timer = null;
+
+    const titleEl = document.getElementById('trackTitle');
+    const artistEl = document.getElementById('trackArtist');
+    const elapsedEl = document.getElementById('timeElapsed');
+    const totalEl = document.getElementById('timeTotal');
+    const clockEl = document.getElementById('previewClock');
+    const fillEl = document.getElementById('scrubberFill');
+    const playToggle = document.getElementById('playToggle');
+    const playIcon = document.getElementById('playIcon');
+    const trackRows = document.querySelectorAll('.track-row');
+
+    function fmt(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    function renderPlayer() {
+      const tr = tracks[curIdx];
+      titleEl.textContent = tr.title;
+      artistEl.textContent = tr.artist;
+      totalEl.textContent = tr.total;
+      const tStr = fmt(curSec);
+      elapsedEl.textContent = tStr;
+      clockEl.textContent = `${tStr} / ${tr.total}`;
+      fillEl.style.width = `${Math.min(100, (curSec / tr.sec) * 100)}%`;
+      trackRows.forEach((r, i) => r.classList.toggle('active', i === curIdx));
+      playIcon.innerHTML = playing
+        ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+    }
+
+    playToggle.addEventListener('click', () => {
+      playing = !playing;
+      if (playing) {
+        timer = setInterval(() => {
+          curSec++;
+          if (curSec >= tracks[curIdx].sec) curSec = 0;
+          renderPlayer();
+        }, 1000);
+      } else {
+        clearInterval(timer);
+      }
+      renderPlayer();
+    });
+
+    trackRows.forEach((row) => {
+      row.addEventListener('click', () => {
+        curIdx = Number(row.getAttribute('data-idx') || 0);
+        curSec = Math.round(tracks[curIdx].sec * 0.32); // langsung ke bagian reff
+        renderPlayer();
+      });
+    });
+
+    document.getElementById('scrubberTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      curSec = Math.round(tracks[curIdx].sec * ratio);
+      renderPlayer();
+    });
+
+    const eqPresets = [
+      ['68%', '54%', '48%', '72%', '64%'],
+      ['82%', '64%', '44%', '58%', '70%'],
+      ['48%', '58%', '76%', '68%', '52%'],
+    ];
+    let eqIdx = 0;
+    document.getElementById('eqCycleBtn').addEventListener('click', () => {
+      eqIdx = (eqIdx + 1) % eqPresets.length;
+      const fills = document.querySelectorAll('#eqBars .eq-fill');
+      fills.forEach((f, i) => { f.style.height = eqPresets[eqIdx][i]; });
+    });
+
+    renderPlayer();
+  </script>
+</body>
+</html>
