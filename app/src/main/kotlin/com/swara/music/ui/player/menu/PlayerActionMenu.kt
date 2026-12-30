@@ -608,13 +608,19 @@ internal fun MenuRow(
     enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val contentAlpha = if (enabled) 1f else if (com.swara.music.ui.theme.SwaraThemeState.isLight) 0.55f else 0.35f
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val contentAlpha = if (enabled) 1f else if (isLight) 0.55f else 0.35f
+    val rowBg = if (LocalMenuGlassActive.current) {
+        if (isLight) Color.Black.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.09f)
+    } else {
+        MenuRowSurface
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MenuRowSurface)
+            .background(rowBg)
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -736,11 +742,17 @@ private fun DeviceVolumeRow() {
         )
     }
 
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val rowBg = if (LocalMenuGlassActive.current) {
+        if (isLight) Color.Black.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.09f)
+    } else {
+        MenuRowSurface
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MenuRowSurface)
+            .background(rowBg)
             .padding(horizontal = 14.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

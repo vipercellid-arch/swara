@@ -735,11 +735,13 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
             .focusGroup()
     ) {
         if (frostedActive && glassState != null) {
+            val ambientTint = com.swara.music.LocalArtworkColor.current
             GlassPillBackground(
                 state = glassState,
                 blurRadius = { 30f },
                 tint = baseGlassColor.copy(alpha = if (isLightGlass) 0.78f else 0.72f),
                 foundationColor = baseGlassColor.copy(alpha = if (isLightGlass) 0.36f else 0.32f),
+                accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) },
                 tileMode = android.graphics.Shader.TileMode.CLAMP,
                 bleed = true,
                 modifier = Modifier.matchParentSize(),

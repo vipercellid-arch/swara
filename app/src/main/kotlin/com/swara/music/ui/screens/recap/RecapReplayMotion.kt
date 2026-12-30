@@ -104,7 +104,7 @@ internal fun ReplayHapticBeats(
     val clock = LocalReplayClock.current
     if (clock === ReplayStillClock) return
     val haptics = rememberSwaraHaptics()
-    val sorted = remember(*beatsMs) { beatsMs.sorted().toIntArray() }
+    val sorted = remember(beatsMs.toList()) { beatsMs.sorted().toIntArray() }
     LaunchedEffect(clock, sorted) {
         val fired = BooleanArray(sorted.size)
         var accentFired = accentAtMs < 0
@@ -120,7 +120,7 @@ internal fun ReplayHapticBeats(
                     }
                     if (!accentFired && now >= accentAtMs) {
                         accentFired = true
-                        haptics.play(SwaraHaptic.Confirm)
+                        haptics.play(SwaraHaptic.Slam)
                     }
                 }
             }

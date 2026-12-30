@@ -90,12 +90,16 @@ fun FrostedChromeGlass(
         return
     }
     val isLightTheme = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
     val color = when {
         isLightTheme -> Color(0xFFF6F6F9)
         pureBlack -> Color.Black
         else -> GlassChromeColor
     }
-    val tintAlpha = if (isLightTheme) 0.84f else FrostTintAlpha
+    val tintAlpha = when {
+        isLightTheme -> if (liquidGlass) 0.78f else 0.84f
+        else -> if (liquidGlass) 0.68f else FrostTintAlpha
+    }
     // the grain only matters on the finer, high quality glass
     val grain = LocalBlurQuality.current == com.swara.music.constants.BlurQuality.HIGH
     Box(

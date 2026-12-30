@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -484,8 +485,14 @@ fun MenuSheetSurface(
         }
 
         val sheetShape = if (floating) RoundedCornerShape(FloatingCorner) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        val glassState = com.swara.music.LocalGlassState.current
+        val (disableBlur) = com.swara.music.utils.rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = false)
+        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+        val menuGlassActive = !disableBlur && liquidGlass && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+        val isLightGlass = com.swara.music.ui.theme.SwaraThemeState.isLight
+        val ambientTint = com.swara.music.LocalArtworkColor.current
 
-        Column(
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .then(
@@ -539,53 +546,93 @@ fun MenuSheetSurface(
                     clip = true
                 }
                 .drawBehind {
-                    // Steps up to the row gray as it recedes, so the strip peeking above the
-                    // sheet in front reads as its own layer instead of melting into it.
-                    drawRect(surfaceColor())
+                    if (!menuGlassActive) {
+                        // Steps up to the row gray as it recedes, so the strip peeking above the
+                        // sheet in front reads as its own layer instead of melting into it.
+                        drawRect(surfaceColor())
+                    }
                 }
         ) {
-            val dragHandle = Modifier.draggable(
-                state = rememberDraggableState { delta ->
-                    if (dismissEnabled) {
-                        setOffset((offsetPx.floatValue + delta).coerceIn(0f, closedOffsetPx))
+            if (menuGlassActive && glassState != null) {
+                com.swara.music.ui.component.GlassPillBackground(
+                    state = glassState,
+                    blurRadius = { 30f },
+                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.78f else 0.70f),
+                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.36f else 0.30f),
+                    accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) },
+                    tileMode = android.graphics.Shader.TileMode.CLAMP,
+                    bleed = true,
+                    modifier = Modifier.matchParentSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (isLightGlass) 0.28f else 0.07f),
+                                0.22f to Color.Transparent,
+                                1f to Color.Transparent,
+                            ),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = if (isLightGlass) 0.55f else 0.12f),
+                            shape = sheetShape,
+                        ),
+                )
+            }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val dragHandle = Modifier.draggable(
+                    state = rememberDraggableState { delta ->
+                        if (dismissEnabled) {
+                            setOffset((offsetPx.floatValue + delta).coerceIn(0f, closedOffsetPx))
+                        } else {
+
+                            val resisted = (offsetPx.floatValue + delta * LockedDragResistance)
+                                .coerceIn(0f, LockedDragMaxPx)
+                            setOffset(resisted)
+                        }
+                    },
+                    orientation = Orientation.Vertical,
+                    onDragStarted = { startPull() },
+                    onDragStopped = { velocity -> settle(velocity) },
+                )
+
+                SheetHandleRow(
+                    bend = remember(bend) { { bend.value } },
+                    fade = if (menuGlassActive) {
+                        { Color.Transparent }
                     } else {
+                        surfaceColor
+                    },
+                    // the bar sits low in its row, so the strip a covered sheet peeks above the one in front still shows it
+                    barOffset = 6.dp,
+                    modifier = Modifier
+                        // drawn after the content, so rows scrolled up under this row stay beneath the bar
+                        .zIndex(1f)
+                        .height(HandleRowHeight)
+                        .then(dragHandle),
+                )
 
-                        val resisted = (offsetPx.floatValue + delta * LockedDragResistance)
-                            .coerceIn(0f, LockedDragMaxPx)
-                        setOffset(resisted)
-                    }
-                },
-                orientation = Orientation.Vertical,
-                onDragStarted = { startPull() },
-                onDragStopped = { velocity -> settle(velocity) },
-            )
-
-            SheetHandleRow(
-                bend = remember(bend) { { bend.value } },
-                fade = surfaceColor,
-                // the bar sits low in its row, so the strip a covered sheet peeks above the one in front still shows it
-                barOffset = 6.dp,
-                modifier = Modifier
-                    // drawn after the content, so rows scrolled up under this row stay beneath the bar
-                    .zIndex(1f)
-                    .height(HandleRowHeight)
-                    .then(dragHandle),
-            )
-
-            val room = remember { SheetHandleRoom(HandleRowHeight) }
-            CompositionLocalProvider(
-                LocalMenuSheetClose provides closeSheet,
-                LocalSheetHandleRoom provides room,
-            ) {
-                Column(
-                    Modifier
-                        .underSheetHandle(room)
-                        .fillMaxWidth()
-                        .weight(1f, fill = false),
+                val room = remember { SheetHandleRoom(HandleRowHeight) }
+                CompositionLocalProvider(
+                    LocalMenuSheetClose provides closeSheet,
+                    LocalSheetHandleRoom provides room,
+                    LocalMenuGlassActive provides menuGlassActive,
                 ) {
-                    content(dragHandle)
+                    Column(
+                        Modifier
+                            .underSheetHandle(room)
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                    ) {
+                        content(dragHandle)
+                    }
                 }
             }
         }
     }
 }
+
+val LocalMenuGlassActive = androidx.compose.runtime.compositionLocalOf { false }

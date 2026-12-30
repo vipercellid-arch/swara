@@ -355,7 +355,7 @@ internal fun RecapReplayShareSheet(
                             .background(Color.White.copy(alpha = 0.14f))
                             .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                             .clickable(enabled = busyAction == null) {
-                                haptics.play(SwaraHaptic.Confirm)
+                                haptics.play(SwaraHaptic.Select)
                                 busyAction = "save"
                                 scope.launch {
                                     val bmp = captureSlideBitmap()
@@ -412,7 +412,7 @@ internal fun RecapReplayShareSheet(
                             .clip(CircleShape)
                             .background(Color.White)
                             .clickable(enabled = busyAction == null) {
-                                haptics.play(SwaraHaptic.Confirm)
+                                haptics.play(SwaraHaptic.Select)
                                 busyAction = "share"
                                 scope.launch {
                                     val bmp = captureSlideBitmap()
