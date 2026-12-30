@@ -370,13 +370,36 @@ private fun UpdateStatusCard(
             },
             label = "updateStatus",
         ) { shown ->
+            val bgState by com.swara.music.core.updater.SwaraBackgroundUpdater.state.collectAsState()
+            val ctx = LocalContext.current
             when (shown) {
-                is UpdateState.Available -> StatusRow(
-                    title = stringResource(R.string.update_status_new_update),
-                    big = shortVersion(shown.release.version),
-                    action = stringResource(R.string.update_action_update_now),
-                    onAction = { onUpdate(shown.release) },
-                )
+                is UpdateState.Available -> {
+                    val isDownloadingThis = bgState is com.swara.music.core.updater.BackgroundUpdateState.Downloading &&
+                        (bgState as com.swara.music.core.updater.BackgroundUpdateState.Downloading).release.version == shown.release.version
+                    val isReadyThis = (bgState is com.swara.music.core.updater.BackgroundUpdateState.ReadyToInstall &&
+                        (bgState as com.swara.music.core.updater.BackgroundUpdateState.ReadyToInstall).release.version == shown.release.version) ||
+                        isDownloaded(ctx, shown.release)
+                    val actionLabel = when {
+                        isDownloadingThis -> {
+                            val pct = ((bgState as com.swara.music.core.updater.BackgroundUpdateState.Downloading).progress * 100f).toInt().coerceIn(0, 100)
+                            "MENGUNDUH $pct%"
+                        }
+                        isReadyThis -> "PASANG SEKARANG"
+                        else -> stringResource(R.string.update_action_update_now)
+                    }
+                    StatusRow(
+                        title = stringResource(R.string.update_status_new_update),
+                        big = shortVersion(shown.release.version),
+                        action = actionLabel,
+                        onAction = {
+                            if (isReadyThis) {
+                                installApk(ctx, apkFileFor(ctx, shown.release))
+                            } else {
+                                onUpdate(shown.release)
+                            }
+                        },
+                    )
+                }
                 UpdateState.Checking -> StatusRow(title = stringResource(R.string.update_status_looking), big = "…", pulsing = true)
                 UpdateState.UpToDate -> StatusRow(title = stringResource(R.string.update_status_latest), big = stringResource(R.string.update_status_all_good))
                 is UpdateState.Failed -> StatusRow(

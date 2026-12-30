@@ -407,12 +407,8 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(com.swara.music.ui.screens.settings.SettingsListRoute) {
-        // on a wide screen the list itself stays at the left (MainActivity), so this side waits for a pick
-        if (com.swara.music.ui.utils.isWideLayout()) {
-            com.swara.music.ui.screens.settings.SettingsPanePlaceholder()
-        } else {
-            com.swara.music.ui.screens.settings.MochySettingsScreen(navController = navController)
-        }
+        // Swara v2.3.0: Always render the full grouped-card Settings screen on both phone & tablet (no blank split-pane)
+        com.swara.music.ui.screens.settings.MochySettingsScreen(navController = navController)
     }
 
     // app behaviour kept general's route, so old links and search results still land on it

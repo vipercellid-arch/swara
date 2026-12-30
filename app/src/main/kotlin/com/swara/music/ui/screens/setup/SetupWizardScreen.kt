@@ -390,12 +390,12 @@ fun SetupWizardScreen(
                                             .fillMaxWidth()
                                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                                             .background(Color.White)
-                                            .clickable { go(Step.ArtistPicker) }
+                                            .clickable { go(Step.Profile) }
                                             .padding(vertical = 15.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
-                                            text = "Pilih Artis Favoritmu",
+                                            text = "Mulai Baru",
                                             color = Color.Black,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                             fontSize = 15.sp,
@@ -517,7 +517,7 @@ fun SetupWizardScreen(
                             },
                             cardNumber = vm.cardNumber,
                             joinedText = stringResource(R.string.profile_joined_at, vm.joinedDateText),
-                            onNext = { if (username.isNotBlank()) go(Step.Hello) },
+                            onNext = { if (username.isNotBlank()) go(Step.ArtistPicker) },
                         )
 
                         Step.Hello -> HelloCardStep(

@@ -137,8 +137,9 @@ internal fun Modifier.navHighlight(pill: NavPillState, tabCount: Int, drawn: () 
     // Liquid Glass specular rim stroke around the floating active tab pill
     drawRoundRect(
         brush = Brush.verticalGradient(
-            0f to (if (isLight) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.26f + 0.16f * lift)),
-            1f to (if (isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.05f)),
+            0f to (if (isLight) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.42f + 0.20f * lift)),
+            0.5f to (if (isLight) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f)),
+            1f to (if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.08f)),
             startY = topLeft.y,
             endY = topLeft.y + drawH,
         ),

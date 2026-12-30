@@ -1820,8 +1820,14 @@ private fun HomeUpdatePrompt(currentRoute: String?) {
         }
     }
     val snoozeExpired = System.currentTimeMillis() - snoozedAt > UpdateSnoozeWindowMillis
+    val bgUpdateState by com.swara.music.core.updater.SwaraBackgroundUpdater.state.collectAsState()
+    val alreadyDownloadingOrReady = release != null && (
+        bgUpdateState is com.swara.music.core.updater.BackgroundUpdateState.Downloading ||
+            bgUpdateState is com.swara.music.core.updater.BackgroundUpdateState.ReadyToInstall ||
+            com.swara.music.core.updater.isDownloaded(ctx, release)
+        )
 
-    if (release != null && snoozeExpired && !dismissed) {
+    if (release != null && snoozeExpired && !dismissed && !alreadyDownloadingOrReady) {
         com.swara.music.ui.screens.update.UpdatePromptSheet(
             release = release,
             userName = userName,

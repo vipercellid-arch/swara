@@ -484,18 +484,99 @@ internal fun FlagshipLandscape(
                         translationY = (1f - p) * 14.dp.toPx()
                     },
             ) {
+                // Swara v2.3.0: Centered Best Part pill + Song Title/Artist + Love (#E5484D) + Seekbar + Transport + Volume + 3 Pills
+                val compactLyrics by connection.currentLyrics.collectAsState(initial = null)
+                val compactProgress by connection.progressState.collectAsState()
+                val compactDurationMs = compactProgress.duration.takeIf { it > 0L }
+                    ?: connection.player.duration.takeIf { it > 0L }
+                    ?: 0L
+                if (compactDurationMs > 45_000L && !onTv) {
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable {
+                                swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                                val bestMs = com.swara.music.ui.player.computeBestPartMs(compactLyrics?.lyrics, compactDurationMs)
+                                connection.seekTo(bestMs)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    ) {
+                        androidx.compose.material3.Icon(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_ph_sparkle_fill),
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.94f),
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = "Bagian Terbaik",
+                            color = Color.White.copy(alpha = 0.94f),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onSongInfo),
+                    ) {
+                        Text(
+                            text = track.title,
+                            color = Color.White,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = track.artist,
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    PressScaleActionButton(
+                        icon = if (track.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
+                        tint = if (track.liked) Color(0xFFE5484D) else Color.White.copy(alpha = 0.88f),
+                        containerColor = if (track.liked) Color(0xFFE5484D).copy(alpha = 0.24f) else Color.White.copy(alpha = 0.14f),
+                        size = 30.dp,
+                        onClick = {
+                            swaraHaptics.play(if (track.liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
+                            likeBurst.likeFromButton(LikeSlot.PLAYER, track.liked, connection::toggleLike)
+                        },
+                        modifier = Modifier.likeButtonTarget(likeBurst, LikeSlot.PLAYER),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 PlayerProgressSlider(
                     active = sheetShowing && pageMounted,
                     compact = true,
                 )
-                Spacer(Modifier.height(if (isTabletLandscape) 8.dp else 2.dp))
+                Spacer(Modifier.height(if (isTabletLandscape) 6.dp else 2.dp))
                 FlagshipTransportRow(
                     layout = com.swara.music.constants.FlagshipTransportLayout.THREE,
                     compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(if (isTabletLandscape) 10.dp else 6.dp))
-                bottom(Modifier.fillMaxWidth(), false)
+                Spacer(Modifier.height(if (isTabletLandscape) 8.dp else 4.dp))
+                bottom(Modifier.fillMaxWidth(), true)
             }
         }
 
@@ -658,8 +739,8 @@ internal fun FlagshipLandscape(
                                         // Swara v2.1.7: Like (♡) moved beside live lyric row on Cover view (Translate only shown when Lyrics is open)
                                         PressScaleActionButton(
                                             icon = if (track.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-                                            tint = Color.White,
-                                            containerColor = Color.White.copy(alpha = if (track.liked) 0.30f else 0.16f),
+                                            tint = if (track.liked) Color(0xFFE5484D) else Color.White,
+                                            containerColor = if (track.liked) Color(0xFFE5484D).copy(alpha = 0.24f) else Color.White.copy(alpha = 0.16f),
                                             size = 30.dp,
                                             onClick = {
                                                 swaraHaptics.play(if (track.liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
