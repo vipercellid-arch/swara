@@ -83,6 +83,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -364,7 +365,19 @@ fun PlaylistDetailScaffold(
     }
 
     val sampledThemeColor by rememberCoverThemeColor(if (cover != null) null else coverUrl)
-    val themeColor = if (cover != null) coverThemeColor else sampledThemeColor
+    val rawThemeColor = if (cover != null) coverThemeColor else sampledThemeColor
+    val isLightMode = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val themeColor = remember(rawThemeColor, isLightMode, MaterialTheme.colorScheme.background) {
+        if (isLightMode) {
+            if (rawThemeColor != null) {
+                androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, rawThemeColor, 0.10f)
+            } else {
+                MaterialTheme.colorScheme.background
+            }
+        } else {
+            rawThemeColor
+        }
+    }
     val background = animateColorAsState(
         targetValue = themeColor ?: MaterialTheme.colorScheme.background,
         animationSpec = tween(600),
@@ -374,7 +387,13 @@ fun PlaylistDetailScaffold(
     // the bottom nav scrim picks this up, so the whole screen reads as one colour. a page that
     // sinks to black hands it black, or the nav would sit in a band of the theme colour
     val accent = LocalDetailAccentColor.current
-    SideEffect { accent.value = if (effectiveRoundCapsule) Color.Black else themeColor }
+    SideEffect {
+        accent.value = when {
+            isLightMode -> MaterialTheme.colorScheme.background
+            effectiveRoundCapsule -> Color.Black
+            else -> themeColor
+        }
+    }
     DisposableEffect(Unit) { onDispose { accent.value = null } }
 
     val coverHeight = playlistCoverHeight()

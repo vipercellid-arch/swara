@@ -412,7 +412,7 @@ private fun PillSwitchRow(title: String, checked: Boolean, onCheckedChange: (Boo
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        Text(title, style = PillTextStyle, color = Color.White, modifier = Modifier.weight(1f))
+        Text(title, style = PillTextStyle, color = LabColors.Primary, modifier = Modifier.weight(1f))
         Box(Modifier.size(width = 38.dp, height = 24.dp), contentAlignment = Alignment.Center) {
             AppSwitch(
                 checked = checked,
@@ -443,12 +443,12 @@ private fun MiniSegmented(options: List<String>, selectedIndex: Int, onSelect: (
                 .width(segment)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color.White),
+                .background(LabColors.Primary),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, label ->
                 val color by animateColorAsState(
-                    if (index == selectedIndex) Color.Black else Color.White,
+                    if (index == selectedIndex) LabColors.Card else LabColors.Primary,
                     tween(160),
                     label = "miniSegmentText",
                 )

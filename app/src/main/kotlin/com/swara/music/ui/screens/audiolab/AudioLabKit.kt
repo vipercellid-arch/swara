@@ -94,14 +94,14 @@ import com.swara.music.ui.component.RemoteFocus
 
 object LabColors {
     private val light: Boolean get() = com.swara.music.ui.theme.SwaraThemeState.isLight
-    val Card: Color get() = if (light) Color(0xFFF2F3F7) else Color(0xFF1C1C1E)
-    val Stage: Color get() = if (light) Color(0xFFECEEF4) else Color(0xFF0E0E10)
-    val StageLine: Color get() = if (light) Color(0xFFD5D8E2) else Color(0xFF2E2E32)
-    val Row: Color get() = if (light) Color(0xFFE7E9F0) else Color(0xFF26262A)
-    val RowSelected: Color get() = if (light) Color(0xFFDCE0EA) else Color(0xFF34343A)
+    val Card: Color get() = if (light) Color(0xFFFFFFFF) else Color(0xFF1C1C1E)
+    val Stage: Color get() = if (light) Color(0xFFEEF2F6) else Color(0xFF0E0E10)
+    val StageLine: Color get() = if (light) Color(0xFFCFD8E3) else Color(0xFF2E2E32)
+    val Row: Color get() = if (light) Color(0xFFE3E9F0) else Color(0xFF26262A)
+    val RowSelected: Color get() = if (light) Color(0xFFD5DEE8) else Color(0xFF34343A)
     val Chip: Color get() = if (light) Color(0xFFE7E9F0) else Color(0xFF232327)
-    val Primary: Color get() = if (light) Color(0xFF111114) else Color.White
-    val Secondary: Color get() = if (light) Color(0xFF52525B) else Color(0xFF9A9AA0)
+    val Primary: Color get() = if (light) Color(0xFF0F172A) else Color.White
+    val Secondary: Color get() = if (light) Color(0xFF475569) else Color(0xFF9A9AA0)
     val Faint: Color get() = if (light) Color(0xFF9CA3AF) else Color(0xFF5C5C63)
     val Ink: Color get() = if (light) Color(0xFF52525B) else Color(0xFF8A8A92)
 

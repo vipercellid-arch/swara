@@ -38,7 +38,7 @@ enum class PlayerMenuAction(val label: String, @param:StringRes val labelRes: In
     ADD_TO_PLAYLIST("Add to playlist", R.string.ps_action_add_to_playlist, R.drawable.playlist_add),
 
     // the turntable's own rotate button, added by the player rather than picked in the editor
-    ROTATE("Rotate", R.string.player_rotate, R.drawable.screen_rotation);
+    ROTATE("Rotate", R.string.player_rotate, R.drawable.ic_ph_device_rotate);
 
     companion object {
         val DefaultSlots = listOf(OTHER_MENU, SLEEP_TIMER, SEE_VIDEO, REPEAT)

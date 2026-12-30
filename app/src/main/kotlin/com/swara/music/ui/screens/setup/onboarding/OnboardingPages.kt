@@ -84,6 +84,7 @@ internal fun ImportAskPage(onYes: () -> Unit, onSkip: () -> Unit) {
 
 @Composable
 internal fun ImportModePage(
+    onDeviceTransfer: () -> Unit = {},
     onPreviousData: () -> Unit,
     onImport: () -> Unit,
     onBackup: () -> Unit,
@@ -92,21 +93,27 @@ internal fun ImportModePage(
 ) {
     OnboardingPage(
         badge = { PageBadge(painterResource(R.drawable.download)) },
-        title = stringResource(R.string.onb_import_title),
-        subtitle = stringResource(R.string.onb_import_mode_subtitle),
-        footer = { OnbButton(stringResource(R.string.onb_go_back), onClick = onBack, style = OnbButtonStyle.Secondary) },
+        title = "Impor & Pindahkan Data",
+        subtitle = "Pilih cara membawa pustaka, lagu disukai, dan playlist milikmu ke Swara.",
+        footer = { OnbButton("Kembali", onClick = onBack, style = OnbButtonStyle.Secondary) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OnbChoiceCard(
+                icon = painterResource(R.drawable.ic_ph_devices),
+                title = "Transfer dari Perangkat Lain (Wi-Fi / QR / PIN)",
+                description = "Kirim profil, lagu disukai, playlist, artis favorit, & statistik langsung dari HP/Tablet lain di Wi-Fi yang sama.",
+                onClick = onDeviceTransfer,
+            )
+            OnbChoiceCard(
                 icon = painterResource(R.drawable.restore),
-                title = stringResource(R.string.onb_import_previous_title),
-                description = stringResource(R.string.onb_import_previous_desc),
+                title = "Pulihkan File Cadangan Swara",
+                description = "Impor file cadangan (.zip) yang sebelumnya diekspor dari Swara.",
                 onClick = onPreviousData,
             )
             OnbChoiceCard(
                 icon = painterResource(R.drawable.playlist_add),
-                title = stringResource(R.string.onb_import),
-                description = stringResource(R.string.onb_import_desc),
+                title = "Impor dari Layanan Musik",
+                description = "Masuk ke YouTube Music, Spotify, atau layanan lain untuk menyalin playlist.",
                 onClick = onImport,
             )
 
@@ -498,36 +505,67 @@ internal fun ProfilePage(
 ) {
     OnboardingPage(
         badge = { PageBadge(painterResource(R.drawable.person)) },
-        title = stringResource(R.string.onb_profile_title),
+        title = "Buat Profilmu",
+        subtitle = "Tentukan nama panggilan dan foto profil lokal untuk pengalaman Swara yang lebih personal.",
         footer = {
             Text(
-                stringResource(R.string.onb_never_store),
+                "Privasi terjaga — profil disimpan 100% lokal di perangkatmu.",
                 color = Onb.Faint,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 4.dp),
             )
-            OnbButton(stringResource(R.string.onb_next), onClick = onNext, enabled = username.isNotBlank())
+            OnbButton("Lanjut", onClick = onNext, enabled = username.isNotBlank())
         },
     ) {
-        Text(stringResource(R.string.onb_username_prompt), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        OnbTextField(value = username, onValueChange = { onUsernameChange(it.take(32)) }, placeholder = stringResource(R.string.onb_username_hint))
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.onb_set_photo), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        val deviceTilt = rememberDeviceTilt()
-        ProfileIdCard(
-            username = username,
-            photo = photo,
-            cardNumber = cardNumber,
-            joinedText = joinedText,
-            onPhotoClick = onPhotoClick,
-            modifier = Modifier.graphicsLayer {
-                rotationX = deviceTilt.rotationX
-                rotationY = deviceTilt.rotationY
-                cameraDistance = 14f * density
-            },
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(116.dp)
+                    .clip(CircleShape)
+                    .background(Onb.Card)
+                    .border(1.5.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .clickable(onClick = onPhotoClick),
+            ) {
+                if (photo != null) {
+                    coil3.compose.AsyncImage(
+                        model = photo,
+                        contentDescription = "Foto profil",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.person),
+                        contentDescription = "Pilih foto profil",
+                        tint = Onb.Muted,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = if (photo != null) "Ketuk untuk ubah foto" else "Tambah foto profil (opsional)",
+                color = Onb.Subtitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onPhotoClick)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("Nama panggilanmu", color = Onb.Title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        OnbTextField(
+            value = username,
+            onValueChange = { onUsernameChange(it.take(32)) },
+            placeholder = "Ketik namamu...",
         )
     }
 }

@@ -142,4 +142,8 @@
     <string name="settings_rec_lastfm">Scrobble yang kamu putar ke Last.fm</string>
     <string name="appearance_liquid_glass">Liquid Glass</string>
     <string name="appearance_liquid_glass_desc">Kaca frosted refraktif pada navigasi, mini player, dan panel (Android 12+)</string>
+    <string name="settings_albums_from_likes">Album dari lagu disukai</string>
+    <string name="settings_rec_audio_quality">Atur kejernihan kualitas audio streaming</string>
+    <string name="settings_rec_larp">Tampilkan lencana Hi-Res dengan Mode Flex</string>
+    <string name="settings_rec_devices">Hubungkan &amp; sinkronkan data antar perangkat di Wi-Fi</string>
 </resources>

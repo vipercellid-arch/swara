@@ -263,8 +263,8 @@ fun SwaraFontCustomizerCard() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF141418))
-            .border(1.dp, Color(0xFF25252D), RoundedCornerShape(22.dp))
+            .background(rememberSwaraPalette().card)
+            .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(22.dp))
             .clickable { showDialog = true }
             .padding(horizontal = 20.dp, vertical = 18.dp),
     ) {
@@ -273,7 +273,7 @@ fun SwaraFontCustomizerCard() {
             fontFamily = previewFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 32.sp,
-            color = Color.White,
+            color = rememberSwaraPalette().textPrimary,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -281,7 +281,7 @@ fun SwaraFontCustomizerCard() {
                 fontFamily = previewFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.5.sp,
-                color = Color.White,
+                color = rememberSwaraPalette().textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -377,8 +377,8 @@ private fun SwaraFontCustomizerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF0A0A0D))
-                        .border(1.dp, Color(0xFF1F1F26), RoundedCornerShape(20.dp))
+                        .background(rememberSwaraPalette().bg)
+                        .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(20.dp))
                         .padding(16.dp),
                 ) {
                     Text(
@@ -387,7 +387,7 @@ private fun SwaraFontCustomizerDialog(
                         fontWeight = config.heading.resolvedWeight(FontWeight.Bold, headingOpt),
                         fontStyle = config.heading.resolvedStyle(headingOpt),
                         fontSize = 28.sp,
-                        color = Color.White,
+                        color = rememberSwaraPalette().textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -454,7 +454,7 @@ private fun SwaraFontCustomizerDialog(
                                     fontWeight = config.global.resolvedWeight(FontWeight.SemiBold, globalOpt),
                                     fontStyle = config.global.resolvedStyle(globalOpt),
                                     fontSize = 11.sp,
-                                    color = Color.White,
+                                    color = rememberSwaraPalette().textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -617,12 +617,12 @@ private fun SwaraFontCustomizerDialog(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
+                        .background(rememberSwaraPalette().accentBg)
                         .clickable(onClick = onDismiss),
                 ) {
                     Text(
                         text = stringResource(R.string.swara_font_done),
-                        color = Color.Black,
+                        color = rememberSwaraPalette().accentText,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -686,8 +686,8 @@ private fun FontRoleCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFF191920))
-            .border(1.dp, Color(0xFF282832), RoundedCornerShape(18.dp))
+            .background(rememberSwaraPalette().card)
+            .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(18.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -698,7 +698,7 @@ private fun FontRoleCard(
         ) {
             Text(
                 text = title,
-                color = Color.White,
+                color = rememberSwaraPalette().textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -707,7 +707,7 @@ private fun FontRoleCard(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF262630))
+                    .background(rememberSwaraPalette().cardElevated)
                     .clickable(onClick = onReset),
             ) {
                 Icon(
@@ -724,8 +724,8 @@ private fun FontRoleCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(13.dp))
-                .background(Color(0xFF111116))
-                .border(1.dp, Color(0xFF2D2D38), RoundedCornerShape(13.dp))
+                .background(rememberSwaraPalette().cardElevated)
+                .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(13.dp))
                 .clickable(onClick = onOpenPicker)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -734,7 +734,7 @@ private fun FontRoleCard(
             Text(
                 text = selectedLabel,
                 fontFamily = previewFamily,
-                color = Color.White,
+                color = rememberSwaraPalette().textPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -780,12 +780,12 @@ private fun StyleToggleChip(
         modifier = Modifier
             .size(width = 38.dp, height = 30.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (active) Color.White else Color(0xFF24242E))
+            .background(if (active) rememberSwaraPalette().accentBg else rememberSwaraPalette().cardElevated)
             .clickable(onClick = onClick),
     ) {
         Text(
             text = label,
-            color = if (active) Color.Black else Color(0xFFD4D4DC),
+            color = if (active) rememberSwaraPalette().accentText else rememberSwaraPalette().textSecondary,
             fontSize = 13.sp,
             fontWeight = when {
                 bold -> FontWeight.ExtraBold
@@ -826,14 +826,14 @@ private fun SwaraFontPickerDialog(
                     .fillMaxWidth()
                     .widthIn(max = 420.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF15151B))
-                    .border(1.dp, Color(0xFF2A2A35), RoundedCornerShape(24.dp))
+                    .background(rememberSwaraPalette().card)
+                    .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(24.dp))
                     .clickable(enabled = false) {}
                     .verticalScroll(rememberScrollState())
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(text = title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(text = title, color = rememberSwaraPalette().textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = stringResource(R.string.swara_font_import_desc),
                     color = Color(0xFF9CA3AF),
@@ -848,7 +848,7 @@ private fun SwaraFontPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF1F1F28))
+                        .background(rememberSwaraPalette().cardElevated)
                         .border(1.dp, Color(0xFF333340), RoundedCornerShape(14.dp))
                         .clickable(onClick = onImportClick)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -856,13 +856,13 @@ private fun SwaraFontPickerDialog(
                     Icon(
                         painter = painterResource(R.drawable.ic_upload_font),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = rememberSwaraPalette().textPrimary,
                         modifier = Modifier.size(22.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.swara_font_import_title),
-                            color = Color.White,
+                            color = rememberSwaraPalette().textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -940,14 +940,14 @@ private fun FontPickerOptionRow(
             fontFamily = family,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
-            color = Color.White,
+            color = rememberSwaraPalette().textPrimary,
             modifier = Modifier.width(34.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 fontFamily = family,
-                color = Color.White,
+                color = rememberSwaraPalette().textPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -965,7 +965,7 @@ private fun FontPickerOptionRow(
             Icon(
                 painter = painterResource(R.drawable.check),
                 contentDescription = null,
-                tint = Color.White,
+                tint = rememberSwaraPalette().textPrimary,
                 modifier = Modifier.size(18.dp),
             )
         }

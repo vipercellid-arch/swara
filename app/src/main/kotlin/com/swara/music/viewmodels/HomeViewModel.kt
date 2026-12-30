@@ -904,6 +904,103 @@ class HomeViewModel @Inject constructor(
         return "trending" in titleLower || "community" in titleLower
     }
 
+    private fun isUnrelatedGenericSection(title: String): Boolean {
+        val t = title.lowercase()
+        return listOf("mandopop", "dangdut", "classical", "country", "cantopop", "bollywood", "c-pop")
+            .any { it in t }
+    }
+
+    /**
+     * Swara v2.3.1: Personalisasi Beranda instan dari artis pilihan onboarding.
+     * Dipanggil otomatis ketika libraryArtists (UC...) berubah dari kosong menjadi terisi.
+     */
+    fun refreshPersonalizedFromOnboarding() {
+        viewModelScope.launch(Dispatchers.IO) {
+            loadStarterSongs()
+            val personalized = buildOnboardingPersonalizedSections()
+            if (personalized.isNotEmpty()) {
+                val current = homePage.value
+                val baseSections = current?.sections.orEmpty()
+                    .filterNot { it.title == "Mulai dengarkan sekarang" || it.title == "Dari artis favoritmu" || it.title.startsWith("Mirip dengan ") || isUnrelatedGenericSection(it.title) }
+                val merged = personalized + baseSections
+                homePage.value = if (current != null) {
+                    current.copy(sections = merged)
+                } else {
+                    HomePage(chips = null, sections = merged, continuation = null)
+                }
+            }
+        }
+    }
+
+    private suspend fun buildOnboardingPersonalizedSections(): List<HomePage.Section> {
+        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+        val picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+            .filter { it.artist.isYouTubeArtist }
+            .take(6)
+        if (picked.isEmpty()) return emptyList()
+
+        val pages = coroutineScope {
+            picked.map { artist ->
+                async { artist to artistPage(artist.id) }
+            }.awaitAll()
+        }
+
+        val topSongs = mutableListOf<YTItem>()
+        val topAlbums = mutableListOf<YTItem>()
+        val relatedItems = mutableListOf<YTItem>()
+
+        pages.forEach { (_, page) ->
+            page?.sections.orEmpty().forEach { sec ->
+                val songs = sec.items.filterIsInstance<SongItem>().filterExplicit(hideExplicit).take(3)
+                if (songs.isNotEmpty()) topSongs.addAll(songs)
+                val albums = sec.items.filterIsInstance<AlbumItem>().filterExplicit(hideExplicit).take(2)
+                if (albums.isNotEmpty()) topAlbums.addAll(albums)
+                val rel = sec.items.filter { it is ArtistItem || it is PlaylistItem }.take(3)
+                if (rel.isNotEmpty()) relatedItems.addAll(rel)
+            }
+        }
+
+        val result = mutableListOf<HomePage.Section>()
+        val uniqueSongs = topSongs.distinctBy { it.id }.take(15)
+        if (uniqueSongs.isNotEmpty()) {
+            result.add(
+                HomePage.Section(
+                    title = "Mulai dengarkan sekarang",
+                    label = "Dari artis pilihanmu",
+                    thumbnail = picked.firstOrNull()?.artist?.thumbnailUrl,
+                    endpoint = null,
+                    items = uniqueSongs,
+                ),
+            )
+        }
+        val uniqueAlbums = topAlbums.distinctBy { it.id }.take(12)
+        if (uniqueAlbums.isNotEmpty()) {
+            result.add(
+                HomePage.Section(
+                    title = "Dari artis favoritmu",
+                    label = "Album & rilisan",
+                    thumbnail = picked.firstOrNull()?.artist?.thumbnailUrl,
+                    endpoint = null,
+                    items = uniqueAlbums,
+                ),
+            )
+        }
+        val uniqueRelated = relatedItems.distinctBy { it.id }.take(12)
+        if (uniqueRelated.isNotEmpty()) {
+            val anchorName = picked.firstOrNull()?.artist?.name ?: "Artis Favoritmu"
+            result.add(
+                HomePage.Section(
+                    title = "Mirip dengan $anchorName",
+                    label = "Rekomendasi Swara",
+                    thumbnail = picked.firstOrNull()?.artist?.thumbnailUrl,
+                    endpoint = null,
+                    items = uniqueRelated,
+                ),
+            )
+        }
+        return result
+    }
+
     private suspend fun loadNetworkDataPhase() {
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
@@ -937,7 +1034,13 @@ class HomeViewModel @Inject constructor(
                                 .filterNot { it.id in hidden }
                             if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                         }
-                        homePage.value = page.copy(sections = songVersionsOf(filteredSections))
+                        val personalized = buildOnboardingPersonalizedSections()
+                        val cleanedGeneric = if (personalized.isNotEmpty()) {
+                            filteredSections.filterNot { isUnrelatedGenericSection(it.title) }
+                        } else {
+                            filteredSections
+                        }
+                        homePage.value = page.copy(sections = personalized + songVersionsOf(cleanedGeneric))
                         homeFeedCache.saveHomePage(homePage.value!!)
                         lastErr = null
                         break
@@ -1217,6 +1320,22 @@ class HomeViewModel @Inject constructor(
                 .map { it.isDone && it.matchedTracks > 0 }
                 .distinctUntilChanged()
                 .collect { finishedWithSongs -> if (finishedWithSongs) refresh() }
+        }
+
+        // Swara v2.3.1: Observe onboarding artist picks so Home personalizes immediately
+        viewModelScope.launch(Dispatchers.IO) {
+            var hadPickedArtists = false
+            database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true)
+                .map { list -> list.count { it.artist.isYouTubeArtist } }
+                .distinctUntilChanged()
+                .collect { count ->
+                    if (count > 0 && !hadPickedArtists) {
+                        hadPickedArtists = true
+                        refreshPersonalizedFromOnboarding()
+                    } else if (count == 0) {
+                        hadPickedArtists = false
+                    }
+                }
         }
 
         viewModelScope.launch(Dispatchers.IO) {

@@ -457,7 +457,7 @@ internal fun FlagshipLandscape(
                             modifier = Modifier.size(13.5.dp),
                         )
                         Text(
-                            text = "Best Part",
+                            text = "Bagian Terbaik",
                             color = Color.White.copy(alpha = 0.94f),
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,

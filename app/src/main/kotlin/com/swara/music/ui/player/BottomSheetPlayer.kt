@@ -1601,7 +1601,7 @@ private fun PlayerSheet(
                                                 modifier = Modifier.size(12.dp),
                                             )
                                             androidx.compose.material3.Text(
-                                                text = "Best Part",
+                                                text = "Bagian Terbaik",
                                                 color = Color.White.copy(alpha = 0.92f),
                                                 fontSize = 11.5.sp,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,

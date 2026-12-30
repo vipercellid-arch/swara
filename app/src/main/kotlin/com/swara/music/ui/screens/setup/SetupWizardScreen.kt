@@ -72,10 +72,6 @@ import com.swara.music.ui.screens.setup.onboarding.BehindScale
 import com.swara.music.ui.screens.setup.onboarding.BlurCapability
 import com.swara.music.ui.screens.setup.onboarding.BlurWarningPage
 import com.swara.music.ui.screens.setup.onboarding.BrowserSpring
-import com.swara.music.ui.screens.setup.onboarding.CardInfo
-import com.swara.music.ui.screens.setup.onboarding.DoneStep
-import com.swara.music.ui.screens.setup.onboarding.HelloCardStep
-import com.swara.music.ui.screens.setup.onboarding.ImportAskPage
 import com.swara.music.ui.screens.setup.onboarding.ImportModePage
 import com.swara.music.ui.screens.setup.onboarding.LastOnePage
 import com.swara.music.ui.screens.setup.onboarding.Onb
@@ -102,11 +98,11 @@ import com.swara.music.ui.component.SheetHandleRow
 
 private enum class Step {
     Welcome, ImportAsk, ArtistPicker, ImportMode, Restoring, Providers, ProviderSetup, WhatToSync, SyncOptions,
-    Profile, Hello, BlurWarning, LastOne, Done,
+    Profile, BlurWarning, LastOne,
 }
 
 /** pages that play once and move on by themselves, back never returns to them */
-private val AutoSteps = setOf(Step.Hello, Step.Done, Step.Restoring)
+private val AutoSteps = setOf(Step.Restoring)
 
 /** the onboarding flow: welcome, import or sync, sign in, playlists, profile card, hello, blur warning, last one, done */
 @Composable
@@ -129,6 +125,14 @@ fun SetupWizardScreen(
         if (replaceCurrent && history.size > 1) history.removeAt(history.lastIndex)
         history.add(next)
     }
+
+    fun finishOnboarding() {
+        vm.saveCard()
+        vm.closeProvider()
+        onComplete(username.trim(), profilePicUri)
+    }
+
+    var showDeviceTransfer by remember { mutableStateOf(false) }
 
     // ---- profile ----
     var username by rememberSaveable { mutableStateOf("") }
@@ -155,7 +159,7 @@ fun SetupWizardScreen(
             scope.launch {
                 val error = vm.importBackup(uri)
                 backupError = error
-                if (error == null) run { vm.saveCard(); go(Step.Done) }
+                if (error == null) finishOnboarding()
             }
         }
     }
@@ -264,7 +268,7 @@ fun SetupWizardScreen(
         val parsed = readyImport ?: return@LaunchedEffect
         vm.startImport(parsed)
         session?.consumeReady()
-        run { vm.saveCard(); go(Step.Done) }
+        finishOnboarding()
     }
 
     // the account's own name and picture start the profile, once
@@ -283,9 +287,7 @@ fun SetupWizardScreen(
     val (crossmixMode, onCrossmixModeChange) = rememberEnumPreference(CrossmixModeKey, defaultValue = DefaultTransitionMode)
     val (disableAiFilter, onDisableAiFilterChange) = rememberPreference(DisableAiFilterKey, defaultValue = false)
 
-    val card = CardInfo(username = username, photo = profilePicUri, cardNumber = vm.cardNumber, joinedText = stringResource(R.string.profile_joined_at, vm.joinedDateText))
-
-    fun afterHello(): Step = Step.Done
+    
 
     BackHandler(enabled = !browserWanted) {
         if (selectedUncroppedUri != null) selectedUncroppedUri = null else back()
@@ -418,28 +420,18 @@ fun SetupWizardScreen(
                                             fontSize = 14.5.sp,
                                         )
                                     }
-                                    Text(
-                                        text = stringResource(R.string.swara_onb_skip),
-                                        color = Color.White.copy(alpha = 0.65f),
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                                        fontSize = 13.5.sp,
-                                        modifier = Modifier
-                                            .clickable { vm.saveCard(); go(Step.Done) }
-                                            .padding(vertical = 8.dp, horizontal = 16.dp),
-                                    )
+
                                 }
                             }
                         }
 
                         Step.ArtistPicker -> OnboardingArtistPickerStep(
-                            onFinished = {
-                                vm.saveCard()
-                                go(Step.Done)
-                            },
+                            onFinished = { finishOnboarding() },
                             onOpenImport = { go(Step.ImportMode) },
                         )
 
                         Step.ImportMode -> ImportModePage(
+                            onDeviceTransfer = { showDeviceTransfer = true },
                             onPreviousData = {
                                 backupError = null
                                 transferPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
@@ -501,7 +493,7 @@ fun SetupWizardScreen(
                                 // synced playlists come in through sync itself, linked rather than copied
                                 val selected = (sessionState as? AccountImportState.Choosing)?.selected.orEmpty()
                                 vm.startYouTubeSync(selected, likedId = "LM", choices = syncChoices)
-                                run { vm.saveCard(); go(Step.Done) }
+                                finishOnboarding()
                             },
                             onJustImport = { session?.readSelected() },
                             onBack = { if (sessionState is AccountImportState.Reading) session?.cancelReading() else back() },
@@ -520,19 +512,11 @@ fun SetupWizardScreen(
                             onNext = { if (username.isNotBlank()) go(Step.ArtistPicker) },
                         )
 
-                        Step.Hello -> HelloCardStep(
-                            card = card,
-                            onProbe = vm::onBlurProbe,
-                            onFinished = {
-                                go(afterHello(), replaceCurrent = true)
-                            },
-                        )
-
                         Step.BlurWarning -> BlurWarningPage(
                             disableBlur = disableBlur,
                             onDisableBlurChange = onDisableBlurChange,
                             detected = vm.blur?.summary,
-                            onContinue = { go(Step.Done) },
+                            onContinue = { finishOnboarding() },
                         )
 
                         Step.LastOne -> LastOnePage(
@@ -540,15 +524,7 @@ fun SetupWizardScreen(
                             onAutoCrossfadeChange = { on -> onCrossmixModeChange(if (on) CrossmixMode.CROSSMIX else CrossmixMode.OFF) },
                             aiArtistFilter = !disableAiFilter,
                             onAiArtistFilterChange = { on -> onDisableAiFilterChange(!on) },
-                            onNext = { go(Step.Done) },
-                        )
-
-                        Step.Done -> SwaraWelcomeMultiLangStep(
-                            onFinished = {
-                                vm.saveCard()
-                                vm.closeProvider()
-                                onComplete(username.trim(), profilePicUri)
-                            },
+                            onNext = { finishOnboarding() },
                         )
                     }
                 }
@@ -595,6 +571,22 @@ fun SetupWizardScreen(
                 }
             }
 
+            if (showDeviceTransfer) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.65f)),
+                ) {
+                    com.swara.music.ui.screens.devices.HubungkanPerangkatSheet(
+                        onDismiss = { showDeviceTransfer = false },
+                        onTransferComplete = {
+                            showDeviceTransfer = false
+                            finishOnboarding()
+                        },
+                    )
+                }
+            }
+
             // the onboarding sheet's own handle; dragging it only rubber-bands the sheet, so its bar never turns into an arrow
             SheetHandleRow(
                 bend = { 0f },
@@ -616,220 +608,3 @@ fun SetupWizardScreen(
     }
 }
 
-@Composable
-private fun SwaraWelcomeMultiLangStep(
-    onFinished: () -> Unit,
-) {
-    val greetings = remember {
-        listOf(
-            "Selamat datang",
-            "Welcome",
-            "ようこそ",
-            "환영합니다",
-            "欢迎",
-            "Bonjour",
-            "Hola",
-            "Hallo",
-            "Ciao",
-            "Olá",
-            "مرحباً",
-            "Привет",
-        )
-    }
-    var idx by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1650L)
-            idx = (idx + 1) % greetings.size
-        }
-    }
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
-    val (blurStrengthPx) = rememberPreference(com.swara.music.constants.BlurStrengthPxKey, defaultValue = 25f)
-    val blurEnabled = !disableBlur
-    val elementBlurOn = com.swara.music.ui.component.rememberElementBlurAvailable() && blurEnabled
-    val density = androidx.compose.ui.platform.LocalDensity.current
-
-    // Slow drifting ambient glow positions for the frosted welcome atmosphere
-    val infinite = androidx.compose.animation.core.rememberInfiniteTransition(label = "swara_welcome_aura")
-    val driftX by infinite.animateFloat(
-        initialValue = -0.18f,
-        targetValue = 0.18f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(5200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "aura_x",
-    )
-    val driftY by infinite.animateFloat(
-        initialValue = -0.14f,
-        targetValue = 0.14f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(6400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "aura_y",
-    )
-
-    // Soft element-blur pulse whenever the greeting word morphs to the next language
-    val wordBlurRadius = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(idx, elementBlurOn) {
-        if (elementBlurOn) {
-            wordBlurRadius.snapTo(14f * (blurStrengthPx / 25f).coerceIn(0.6f, 1.5f))
-            wordBlurRadius.animateTo(0f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-        } else {
-            wordBlurRadius.snapTo(0f)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF07070B))
-            .clickable { onFinished() },
-    ) {
-        // 1. Ambient blurred aura orbs behind the welcome glass surface (respects DisableBlurKey & BlurStrengthPxKey)
-        if (blurEnabled) {
-            val auraBlurPx = with(density) { (48.dp.toPx() * (blurStrengthPx / 25f)).coerceIn(22f, 92f) }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                            renderEffect = androidx.compose.ui.graphics.BlurEffect(
-                                auraBlurPx,
-                                auraBlurPx,
-                                androidx.compose.ui.graphics.TileMode.Decal,
-                            )
-                        }
-                    },
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(280.dp)
-                        .align(Alignment.Center)
-                        .graphicsLayer {
-                            translationX = driftX * 260f - 70f
-                            translationY = driftY * 220f - 110f
-                        }
-                        .background(
-                            androidx.compose.ui.graphics.Brush.radialGradient(
-                                listOf(Color(0xFF6366F1).copy(alpha = 0.42f), Color.Transparent),
-                            ),
-                            androidx.compose.foundation.shape.CircleShape,
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(260.dp)
-                        .align(Alignment.Center)
-                        .graphicsLayer {
-                            translationX = -driftX * 240f + 85f
-                            translationY = -driftY * 200f + 95f
-                        }
-                        .background(
-                            androidx.compose.ui.graphics.Brush.radialGradient(
-                                listOf(Color(0xFFEC4899).copy(alpha = 0.30f), Color.Transparent),
-                            ),
-                            androidx.compose.foundation.shape.CircleShape,
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(220.dp)
-                        .align(Alignment.Center)
-                        .graphicsLayer {
-                            translationX = driftY * 140f
-                            translationY = -driftX * 160f
-                        }
-                        .background(
-                            androidx.compose.ui.graphics.Brush.radialGradient(
-                                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                            ),
-                            androidx.compose.foundation.shape.CircleShape,
-                        ),
-                )
-            }
-        }
-
-        // 2. Center frosted emblem + multi-language greeting with element-blur morph
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(92.dp)
-                    .background(
-                        color = if (blurEnabled) Color.White.copy(alpha = 0.09f) else Color(0xFF16161E),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = if (blurEnabled) 0.18f else 0.08f),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Icon(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_mochy_mark),
-                    contentDescription = "Swara",
-                    tint = Color.White,
-                    modifier = Modifier.size(54.dp),
-                )
-            }
-
-            AnimatedContent(
-                targetState = greetings[idx],
-                transitionSpec = {
-                    (fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 3 })
-                        .togetherWith(fadeOut(tween(320)) + slideOutVertically(tween(320)) { -it / 3 })
-                },
-                label = "swara_welcome_multilang",
-            ) { word ->
-                Text(
-                    text = word,
-                    color = Color.White,
-                    fontSize = 36.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    letterSpacing = (-0.8).sp,
-                    modifier = Modifier.graphicsLayer {
-                        val r = wordBlurRadius.value
-                        if (elementBlurOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && r > 0.5f) {
-                            renderEffect = com.swara.music.ui.component.BlurEffectCache.get(
-                                r,
-                                android.graphics.Shader.TileMode.DECAL,
-                            )
-                        }
-                    },
-                )
-            }
-        }
-
-        // 3. Bottom frosted glass pill hint
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 52.dp)
-                .background(
-                    color = if (blurEnabled) Color.White.copy(alpha = 0.10f) else Color(0xFF171720),
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                )
-                .border(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = if (blurEnabled) 0.16f else 0.08f),
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                )
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        ) {
-            Text(
-                text = "Ketuk di mana saja untuk mulai",
-                color = Color(0xFFE5E7EB),
-                fontSize = 13.5.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-            )
-        }
-    }
-}

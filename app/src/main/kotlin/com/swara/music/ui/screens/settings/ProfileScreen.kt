@@ -172,7 +172,6 @@ import com.swara.music.ui.screens.settings.devspace.DevAvatar
 import com.swara.music.ui.screens.settings.devspace.DevPeople
 import com.swara.music.ui.screens.settings.devspace.openDevUrl
 import com.swara.music.ui.screens.setup.onboarding.IdCardAspect
-import com.swara.music.ui.screens.setup.onboarding.ProfileIdCard
 import com.swara.music.ui.screens.update.UpdateHeadline
 import com.swara.music.ui.screens.update.rememberUpdateState
 import com.swara.music.ui.screens.update.showAboutSheet

@@ -322,7 +322,7 @@ fun PlayerActionMenu(
                 if (onToggleLandscape != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     MenuRow(
-                        icon = R.drawable.screen_rotation,
+                        icon = R.drawable.ic_ph_device_rotate,
                         title = stringResource(if (isLandscapeTurned) R.string.swara_rotate_portrait else R.string.swara_rotate_landscape),
                         onClick = {
                             onToggleLandscape()

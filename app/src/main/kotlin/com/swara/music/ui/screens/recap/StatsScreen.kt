@@ -1,63 +1,54 @@
-// StatsScreen.kt
-//
-// Stats: everything the play history says about one month or one year. A ruler of months (each
-// tick a day, as tall as that day's listening) picks the period; "Re'cap >" opens the Show by /
-// year / month picker. Cards open into the detail behind them: a line of every day, the top ten,
-// the genre split, new finds, the week and the clock, with the song on repeat and your habits
-// around them. Nothing here is sent anywhere.
+// StatsScreen.kt — Swara v2.3.1 Tab Statistik Modern (Replay-Style + 9:16 PNG Share + Swara Wrap)
 
 package com.swara.music.ui.screens.recap
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
+import android.content.Intent
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,1136 +56,1003 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.swara.music.LocalDatabase
-import com.swara.music.R
-import com.swara.music.constants.ProfilePicUriKey
-import com.swara.music.ui.component.BlurDirection
-import com.swara.music.ui.component.BlurEffectCache
-import com.swara.music.ui.component.GlassState
-import com.swara.music.ui.component.LocalBottomSheetPageState
-import com.swara.music.ui.component.PopupSheetHandle
-import com.swara.music.ui.component.ProgressiveGlassBackground
-import com.swara.music.ui.component.glassRoot
+import com.swara.music.constants.UsernameKey
+import com.swara.music.ui.component.TopToaster
+import com.swara.music.ui.haptics.SwaraHaptic
+import com.swara.music.ui.haptics.rememberSwaraHaptics
+import com.swara.music.ui.screens.poster.SwaraUnifiedShareDialog
 import com.swara.music.ui.theme.InterFontFamily
+import com.swara.music.ui.theme.SwaraPalette
+import com.swara.music.ui.theme.rememberSwaraPalette
 import com.swara.music.ui.utils.resize
 import com.swara.music.ui.utils.stableSystemBars
 import com.swara.music.utils.rememberPreference
-import java.time.DayOfWeek
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Month
-import java.time.YearMonth
-import java.util.Locale
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as JavaTextStyle
-import com.swara.music.ui.component.sheetHandleRoom
+import java.util.Locale
 
-private val StatsCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF0F0F0F)
-private val ChipBg: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE8ECF2) else Color(0xFF2A2A2A)
-private val StatsBg: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF1F3F7) else Color.Black
-private val PagePadding = 20.dp
+private enum class StatsPeriodTab(val label: String) {
+    WEEKLY("Mingguan"),
+    MONTHLY("Bulanan"),
+    YEARLY("Tahunan"),
+    ALL_TIME("Sepanjang Waktu"),
+}
 
-private fun statsText(
-    size: Float,
-    weight: FontWeight = FontWeight.Bold,
-    color: Color = StatsInk,
-    tracking: Float = -0.02f * size,
-) = TextStyle(fontFamily = InterFontFamily, fontWeight = weight, fontSize = size.sp, letterSpacing = tracking.sp, color = color)
+private fun idMonthName(month: Int): String =
+    Month.of(month).getDisplayName(JavaTextStyle.FULL, Locale("id", "ID"))
 
-private fun monthShort(month: Int) = Month.of(month).getDisplayName(JavaTextStyle.SHORT, Locale.getDefault())
+private fun formatMinutesLabel(ms: Long): String {
+    val mins = (ms / 60_000L).coerceAtLeast(0L)
+    return if (mins >= 60L) {
+        val h = mins / 60L
+        val m = mins % 60L
+        if (m == 0L) "${h}j" else "${h}j ${m}m"
+    } else {
+        "$mins mnt"
+    }
+}
 
-private fun monthFull(month: Int) = Month.of(month).getDisplayName(JavaTextStyle.FULL, Locale.getDefault())
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(navController: NavController) {
+    val pal = rememberSwaraPalette()
     val database = LocalDatabase.current
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val sheets = LocalBottomSheetPageState.current
-    val (profilePicUri) = rememberPreference(ProfilePicUriKey, "")
+    val haptics = rememberSwaraHaptics()
+    val scope = rememberCoroutineScope()
+    val (username) = rememberPreference(UsernameKey, "Pendengar Swara")
+
     val today = remember { LocalDate.now() }
-
-    var kind by rememberSaveable { mutableStateOf(StatsRange.Kind.Month) }
-    var year by rememberSaveable { mutableStateOf(today.year) }
-    var month by rememberSaveable { mutableStateOf(today.monthValue) }
-    val range = StatsRange(kind, year, if (kind == StatsRange.Kind.Month) month else 1)
-
-    var firstDay by remember { mutableStateOf<LocalDate?>(null) }
-    LaunchedEffect(Unit) {
-        firstDay = RecapRepository.firstPlayDate(database) ?: today
-    }
+    var activeTab by rememberSaveable { mutableStateOf(StatsPeriodTab.MONTHLY) }
+    var selectedYear by rememberSaveable { mutableIntStateOf(today.year) }
+    var selectedMonth by rememberSaveable { mutableIntStateOf(today.monthValue) }
 
     var stats by remember { mutableStateOf<ListeningStats?>(null) }
-    LaunchedEffect(range) { stats = RecapRepository.load(database, range) }
-    var genres by remember { mutableStateOf<GenreState>(GenreState.Loading) }
-    LaunchedEffect(stats) {
-        val s = stats ?: return@LaunchedEffect
-        genres = GenreState.Loading
-        genres = RecapGenres.shares(context, s.topArtists)?.let { GenreState.Ready(it) } ?: GenreState.Unavailable
-    }
+    var loading by remember { mutableStateOf(true) }
+    var genres by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    val start = firstDay ?: today
-    val periods =
-        remember(kind, start) {
-            if (kind == StatsRange.Kind.Month) {
-                val first = YearMonth.from(start)
-                val last = YearMonth.from(today)
-                generateSequence(first) { it.plusMonths(1) }
-                    .takeWhile { !it.isAfter(last) }
-                    .map { StatsRange(StatsRange.Kind.Month, it.year, it.monthValue) }
-                    .toList()
-            } else {
-                (start.year..today.year).map { StatsRange(StatsRange.Kind.Year, it) }
+    // Share 9:16 PNG sheet state
+    var showShareDialog by remember { mutableStateOf(false) }
+    var shareBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var shareBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeTab, selectedYear, selectedMonth) {
+        loading = true
+        val loaded = when (activeTab) {
+            StatsPeriodTab.WEEKLY -> RecapRepository.loadWindow(
+                db = database,
+                fromDate = today.minusDays(6),
+                toExclusive = today.plusDays(1),
+                displayRange = StatsRange.monthOf(today),
+            )
+            StatsPeriodTab.MONTHLY -> RecapRepository.load(
+                db = database,
+                range = StatsRange(StatsRange.Kind.Month, selectedYear, selectedMonth),
+            )
+            StatsPeriodTab.YEARLY -> RecapRepository.load(
+                db = database,
+                range = StatsRange(StatsRange.Kind.Year, selectedYear, 1),
+            )
+            StatsPeriodTab.ALL_TIME -> {
+                val first = RecapRepository.firstPlayDate(database) ?: today.minusYears(1)
+                RecapRepository.loadWindow(
+                    db = database,
+                    fromDate = first,
+                    toExclusive = today.plusDays(1),
+                    displayRange = StatsRange.yearOf(today),
+                )
             }
         }
+        stats = loaded
+        loading = false
+        val genreShares = runCatching { RecapGenres.shares(context, loaded.topArtists) }.getOrNull()
+        genres = genreShares?.map { it.name }?.take(6) ?: emptyList()
+    }
 
-    val expanded = remember { mutableStateMapOf<String, Boolean>() }
-    val allOpen = CardKeys.all { expanded[it] == true }
+    val periodSubtitle = when (activeTab) {
+        StatsPeriodTab.WEEKLY -> "7 Hari Terakhir"
+        StatsPeriodTab.MONTHLY -> "${idMonthName(selectedMonth)} $selectedYear"
+        StatsPeriodTab.YEARLY -> "Tahun $selectedYear"
+        StatsPeriodTab.ALL_TIME -> "Semua Waktu"
+    }
 
-    val listState = rememberLazyListState()
-    val glassState = remember { GlassState() }
     val topInset = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
-    val collapse by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex >
-                0
-            ) {
-                1f
-            } else {
-                (listState.firstVisibleItemScrollOffset / with(density) { 90.dp.toPx() }).coerceIn(0f, 1f)
-            }
+
+    fun openShareCard() {
+        val current = stats ?: return
+        if (current.isEmpty) {
+            TopToaster.show("Belum ada riwayat mendengarkan untuk dibagikan")
+            return
         }
-    }
-
-    fun openPicker() {
-        val choice = PickerChoice(kind, year, month)
-        var handle: PopupSheetHandle? = null
-        // done sits in the button bar: at the end of the content it was cut off below the screen on most phones, so the sheet couldn't be closed with a pick
-        handle =
-            sheets.showWithHandle(
-                buttonBar = {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF666666))
-                                .clickable {
-                                    kind = choice.kind
-                                    year = choice.year
-                                    month = choice.month
-                                    handle?.dismiss()
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.rc_stats_done), style = statsText(20f))
-                    }
-                },
-            ) {
-                StatsPicker(choice = choice, firstDay = start, today = today)
-            }
-    }
-
-    Box(modifier = Modifier.fillMaxSize().background(StatsBg)) {
-        Box(modifier = Modifier.fillMaxSize().glassRoot(glassState, isActive = { collapse > 0f })) {
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(top = topInset + 82.dp, bottom = 200.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "title") {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        modifier =
-                            Modifier
-                                .padding(horizontal = PagePadding)
-                                .graphicsLayer { alpha = 1f - collapse },
-                    ) {
-                        Text(stringResource(R.string.rc_stats_title), style = statsText(44f, tracking = -1.6f))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.rc_stats_year_recap_link, year),
-                            style = statsText(22f, color = StatsInkMuted, tracking = -0.6f),
-                            modifier =
-                                Modifier
-                                    .padding(bottom = 6.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = ::openPicker),
-                        )
-                    }
-                }
-                item(key = "ruler") {
-                    val available = remember(periods) { periods.toSet() }
-                    StatsRuler(
-                        selected = range,
-                        available = available,
-                        today = today,
-                        labelStart = PagePadding,
-                        onSelect = { p ->
-                            year = p.year
-                            if (p.kind == StatsRange.Kind.Month) month = p.month
-                        },
-                    )
-                }
-                item(key = "expandAll") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier =
-                            Modifier
-                                .padding(start = PagePadding, top = 4.dp, bottom = 14.dp)
-                                .clip(CircleShape)
-                                .background(ChipBg)
-                                .clickable {
-                                    val open = !allOpen
-                                    CardKeys.forEach { expanded[it] = open }
-                                }.padding(start = 14.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
-                    ) {
-                        Text(
-                            stringResource(if (allOpen) R.string.rc_stats_collapse_all else R.string.rc_stats_expand_all),
-                            style = statsText(13f, FontWeight.SemiBold, tracking = 0f),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Chevron(open = allOpen, size = 18)
-                    }
-                }
-
-                val s = stats
-                if (s == null) {
-                    item(key = "loading") { Spacer(Modifier.height(400.dp)) }
-                } else if (s.isEmpty) {
-                    item(key = "empty") {
-                        StatsCardBox {
-                            Text(
-                                stringResource(
-                                    R.string.rc_stats_empty_title,
-                                    if (kind == StatsRange.Kind.Month) "${monthFull(s.range.month)} ${s.range.year}" else "${s.range.year}",
-                                ),
-                                style = statsText(17f),
-                            )
-                            Text(
-                                stringResource(R.string.rc_stats_empty_hint),
-                                style = statsText(13f, FontWeight.Medium, StatsInkMuted, 0f),
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
-                    }
-                } else {
-                    item(key = "total") { TotalCard(s, expanded) }
-                    item(key = "genre") { GenreCard(genres, expanded) }
-                    s.topArtists.firstOrNull()?.let { top -> item(key = "artist") { ArtistCard(s, top, expanded) } }
-                    s.topSongs.firstOrNull()?.let { top -> item(key = "song") { SongCard(s, top, expanded) } }
-                    s.repeat?.let { repeat -> item(key = "repeat") { RepeatCard(repeat) } }
-                    // when everything is new (the very first month) there's nothing to tell apart
-                    if (s.newSongCount in 1 until s.songCount) item(key = "new") { NewFindsCard(s, expanded) }
-                    item(key = "often") {
-                        Text(
-                            stringResource(R.string.rc_stats_often),
-                            style = statsText(16f),
-                            modifier = Modifier.padding(start = PagePadding, end = PagePadding, top = 18.dp, bottom = 12.dp),
-                        )
-                    }
-                    item(key = "weekday") { WeekdayCard(s, expanded) }
-                    item(key = "hour") { HourCard(s, expanded) }
-                    s.habits?.let { habits -> item(key = "habits") { HabitsCard(s, habits) } }
-                    item(key = "privacy") {
-                        Text(
-                            stringResource(R.string.rc_stats_privacy),
-                            style = statsText(11f, FontWeight.SemiBold, StatsInkMuted, 0f),
-                            modifier = Modifier.padding(horizontal = PagePadding + 4.dp, vertical = 10.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        // glass bar: a sibling of the glassRoot box, never inside it
-        val showGlass by remember { derivedStateOf { collapse > 0.01f } }
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(topInset + 84.dp)
-                    .graphicsLayer { alpha = collapse },
-        ) {
-            if (showGlass) {
-                ProgressiveGlassBackground(
-                    state = glassState,
-                    maxBlurRadius = { 50f * collapse },
-                    foundationColor = StatsBg.copy(alpha = 0.65f),
-                    direction = BlurDirection.BottomToTop,
-                    steps = 3,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            val progressiveBar =
-                com.swara.music.ui.component
-                    .rememberProgressiveBlur()
-            Box(
-                Modifier.fillMaxSize().background(
-                    if (progressiveBar) {
-                        Brush.verticalGradient(listOf(StatsBg, StatsBg.copy(alpha = 0.75f), Color.Transparent))
-                    } else {
-                        androidx.compose.ui.graphics.SolidColor(
-                            StatsBg.copy(alpha = com.swara.music.ui.component.FlatBarScrimAlpha),
-                        )
-                    },
-                ),
+        haptics.play(SwaraHaptic.Select)
+        showShareDialog = true
+        shareBusy = true
+        scope.launch {
+            shareBitmap = SwaraWrapShareRenderer.renderCard(
+                context = context,
+                stats = current,
+                userName = username.ifBlank { "Pendengar Swara" },
+                kind = WrapShareCardKind.FINAL_SUMMARY,
+                topGenreName = genres.firstOrNull(),
+                highRes4k = false,
             )
-        }
-
-        // top row: the logo, which turns into "Stats" once the title scrolls away (one element
-        // morphing, like Home's), and the avatar
-        val titleGone by remember { derivedStateOf { collapse > 0.5f } }
-        val morph by animateFloatAsState(
-            targetValue = if (titleGone) 1f else 0f,
-            animationSpec = tween(600, easing = FastOutSlowInEasing),
-            label = "statsTopBar",
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = PagePadding, end = PagePadding, top = topInset + 32.dp),
-        ) {
-            Box(contentAlignment = Alignment.CenterStart) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_mochy_mark),
-                    contentDescription = "Swara",
-                    tint = StatsInk,
-                    modifier =
-                        Modifier
-                            .size(width = 31.dp, height = 34.dp)
-                            .graphicsLayer {
-                                alpha = 1f - morph
-                                val k = 1f - morph * 0.25f
-                                scaleX = k
-                                scaleY = k
-                                transformOrigin = TransformOrigin(0f, 0.5f)
-                                renderEffect = BlurEffectCache.element(morph * 15f)
-                            },
-                )
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier =
-                        Modifier
-                            .graphicsLayer {
-                                alpha = morph
-                                renderEffect = BlurEffectCache.element((1f - morph) * 15f)
-                            }.clickable(enabled = morph > 0.5f, onClick = ::openPicker),
-                ) {
-                    Text(stringResource(R.string.rc_stats_title), style = statsText(28f, tracking = -1f))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.rc_stats_year_recap, year),
-                        style = statsText(15f, color = StatsInkMuted, tracking = -0.3f),
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            AsyncImage(
-                model = profilePicUri.takeIf { it.isNotBlank() }?.let { if (it.contains("://")) it else "file://$it" },
-                contentDescription = stringResource(R.string.rc_stats_cd_profile),
-                contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.person),
-                error = painterResource(R.drawable.person),
-                modifier =
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF2A2A2A)),
-            )
+            shareBusy = false
         }
     }
-}
 
-private val CardKeys = listOf("total", "genre", "artist", "song", "new", "weekday", "hour")
-
-internal sealed interface GenreState {
-    data object Loading : GenreState
-
-    data object Unavailable : GenreState
-
-    data class Ready(
-        val shares: List<GenreShare>,
-    ) : GenreState
-}
-
-// ---------------------------------------------------------------------------------------------
-// Cards
-
-@Composable
-private fun StatsCardBox(
-    expandKey: String? = null,
-    expanded: MutableMap<String, Boolean>? = null,
-    detail: (@Composable ColumnScope.() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val open = expandKey != null && expanded?.get(expandKey) == true
-    Column(
-        modifier =
-            Modifier
-                .padding(horizontal = PagePadding, vertical = 7.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(StatsCard)
-                .then(if (expandKey != null && expanded != null) Modifier.clickable { expanded[expandKey] = !open } else Modifier)
-                .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(pal.bg),
     ) {
-        // full width, or the chevron sat right after short content like "Wednesday" instead of at the edge
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(end = if (detail != null) 30.dp else 0.dp)) { content() }
-            if (detail != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(26.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(ChipBg),
-                    contentAlignment = Alignment.Center,
-                ) { Chevron(open = open, size = 18) }
-            }
-        }
-        if (detail != null) {
-            AnimatedVisibility(
-                visible = open,
-                enter = expandVertically(tween(420, easing = Emphasized)) + fadeIn(tween(300, 120)),
-                exit = shrinkVertically(tween(320, easing = Emphasized)) + fadeOut(tween(160)),
-            ) {
-                Column(modifier = Modifier.padding(top = 18.dp, end = 4.dp)) { detail() }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Chevron(
-    open: Boolean,
-    size: Int,
-) {
-    val turn by animateFloatAsState(if (open) 180f else 0f, tween(320, easing = Emphasized), label = "chevron")
-    Icon(
-        painter = painterResource(R.drawable.expand_more),
-        contentDescription = stringResource(if (open) R.string.rc_stats_cd_collapse else R.string.rc_stats_cd_expand),
-        tint = StatsInk,
-        modifier = Modifier.size(size.dp).graphicsLayer { rotationZ = turn },
-    )
-}
-
-/** Plays the odometer each time [key] changes. */
-@Composable
-private fun rememberRoll(key: Any?): () -> Float {
-    val a = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) { a.animateTo(1f, tween(1400, easing = Emphasized)) }
-    return { a.value }
-}
-
-@Composable
-private fun TotalCard(
-    s: ListeningStats,
-    expanded: MutableMap<String, Boolean>,
-) {
-    val minutes = s.totalMs / 60_000L
-    val roll = rememberRoll(s)
-    val big = statsText(52f, tracking = -2.4f)
-    val unit = statsText(22f, tracking = -0.5f)
-    StatsCardBox(
-        expandKey = "total",
-        expanded = expanded,
-        detail = {
-            Text(
-                if (s.range.kind ==
-                    StatsRange.Kind.Month
-                ) {
-                    stringResource(R.string.rc_stats_every_day, monthFull(s.range.month))
-                } else {
-                    stringResource(R.string.rc_stats_every_month, s.range.year)
-                },
-                style = statsText(13f, FontWeight.SemiBold, StatsInkMuted, 0f),
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            if (s.range.kind == StatsRange.Kind.Month) {
-                val days = s.bucketMs.size
-                ListeningLine(
-                    values = s.bucketMs,
-                    labelAt = { i -> if (i == 0 || (i + 1) % 7 == 0) "${i + 1}" else null },
-                    nameOf = { i -> "${monthShort(s.range.month)} ${i + 1}" },
-                )
-                if (days == 0) Unit
-            } else {
-                ListeningLine(
-                    values = s.bucketMs,
-                    labelAt = { i -> if (i % 3 == 0) monthShort(i + 1) else null },
-                    nameOf = { i -> monthFull(i + 1) },
-                )
-            }
-        },
-    ) {
-        Text(
-            stringResource(
-                if (s.range.kind ==
-                    StatsRange.Kind.Month
-                ) {
-                    R.string.rc_stats_total_month
-                } else {
-                    R.string.rc_stats_total_year
-                },
+        LazyColumn(
+            contentPadding = PaddingValues(
+                top = topInset + 14.dp,
+                bottom = 148.dp,
+                start = 20.dp,
+                end = 20.dp,
             ),
-            style = statsText(15f),
-        )
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
-            OdometerText("${minutes / 60}", big, progress = roll)
-            Text(stringResource(R.string.profile_unit_hour_short), style = unit, modifier = Modifier.padding(bottom = 8.dp))
-            Text(":", style = big)
-            OdometerText((minutes % 60).toString().padStart(2, '0'), big, progress = roll)
-            Text(stringResource(R.string.profile_unit_minute_short), style = unit, modifier = Modifier.padding(bottom = 8.dp))
-        }
-        ComparisonLine(s)
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF3A3A3A)))
-        Spacer(Modifier.height(12.dp))
-        // wraps onto a second line; in one row the last fact got squeezed to a sliver under the chevron
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Fact(pluralStringResource(R.plurals.rc_stats_fact_songs, s.songCount, s.songCount))
-            Fact(pluralStringResource(R.plurals.rc_stats_fact_artists, s.artistCount, s.artistCount))
-            Fact(pluralStringResource(R.plurals.rc_stats_fact_albums, s.albumCount, s.albumCount))
-            Fact(pluralStringResource(R.plurals.rc_stats_fact_plays, s.plays, s.plays))
-        }
-    }
-}
-
-@Composable
-private fun Fact(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFD9D9D9)))
-        Spacer(Modifier.width(5.dp))
-        Text(text, style = statsText(13f, FontWeight.SemiBold, StatsInkSecondary, 0f), maxLines = 1)
-    }
-}
-
-@Composable
-private fun GenreCard(
-    state: GenreState,
-    expanded: MutableMap<String, Boolean>,
-) {
-    val shares = (state as? GenreState.Ready)?.shares
-    StatsCardBox(
-        expandKey = if (shares != null) "genre" else null,
-        expanded = expanded,
-        detail =
-            shares?.let {
-                {
-                    RankList(
-                        rows =
-                            it.mapIndexed { i, g ->
-                                RankRow(
-                                    title = g.name,
-                                    detail = "${(g.fraction * 100).toInt()}% · ${shortDuration(g.playTimeMs)}",
-                                    value = g.playTimeMs,
-                                    swatch = GenreColors.getOrElse(i) { GenreOther },
-                                    noImage = true,
-                                )
-                            },
-                        circle = true,
-                    )
-                }
-            },
-    ) {
-        Text(stringResource(R.string.rc_stats_dominant_genre), style = statsText(15f))
-        when (state) {
-            GenreState.Loading -> {
-                Text(
-                    stringResource(R.string.rc_stats_genre_loading),
-                    style = statsText(14f, FontWeight.Medium, StatsInkMuted, 0f),
-                    modifier = Modifier.padding(vertical = 30.dp),
-                )
-            }
-
-            GenreState.Unavailable -> {
-                Text(
-                    stringResource(R.string.rc_stats_genre_unavailable),
-                    style = statsText(14f, FontWeight.Medium, StatsInkMuted, 0f),
-                    modifier = Modifier.padding(vertical = 18.dp),
-                )
-            }
-
-            is GenreState.Ready -> {
-                val top = state.shares.first()
-                Text(top.name, style = statsText(24f, tracking = -0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {
-                    GenreDonut(state.shares)
-                    Box(
-                        Modifier
-                            .padding(horizontal = 14.dp)
-                            .width(34.dp)
-                            .height(1.dp)
-                            .background(StatsInkSecondary),
-                    )
-                    Column {
-                        Text("${(top.fraction * 100).toInt()}%", style = statsText(22f))
-                        Text(
-                            top.name,
-                            style = statsText(12f, FontWeight.SemiBold, StatsInkSecondary, 0f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                // identity never by colour alone: the top five are named under the ring
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 12.dp),
-                ) {
-                    donutSlices(state.shares).take(5).forEachIndexed { i, (_, color) ->
-                        val name = state.shares.getOrNull(i)?.name ?: return@forEachIndexed
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                name,
-                                style = statsText(11f, FontWeight.Medium, StatsInkMuted, 0f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 140.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArtistCard(
-    s: ListeningStats,
-    top: RecapArtist,
-    expanded: MutableMap<String, Boolean>,
-) {
-    StatsCardBox(
-        expandKey = "artist",
-        expanded = expanded,
-        detail = {
-            RankList(
-                rows =
-                    s.topArtists.take(10).map { a ->
-                        RankRow(
-                            a.name,
-                            pluralStringResource(R.plurals.rc_stats_artist_row, a.plays, shortDuration(a.playTimeMs), a.plays),
-                            a.playTimeMs,
-                            a.thumbnailUrl,
-                        )
-                    },
-                circle = true,
-            )
-        },
-    ) {
-        Text(stringResource(R.string.rc_stats_artist_love), style = statsText(15f))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            AsyncImage(
-                model = top.thumbnailUrl?.resize(240, 240),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(80.dp).clip(CircleShape).background(Color(0xFF2A2A2A)),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column {
-                // never cut: a long name was clipped with nothing to say there was more
-                Text(top.name, style = statsText(24f, tracking = -0.8f))
-                Text(
-                    pluralStringResource(R.plurals.rc_stats_artist_summary, top.plays, shortDuration(top.playTimeMs), top.plays, top.name),
-                    style = statsText(12f, FontWeight.SemiBold, StatsInkMuted, 0f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SongCard(
-    s: ListeningStats,
-    top: RecapSong,
-    expanded: MutableMap<String, Boolean>,
-) {
-    StatsCardBox(
-        expandKey = "song",
-        expanded = expanded,
-        detail = {
-            RankList(
-                rows =
-                    s.topSongs.take(10).map { song ->
-                        RankRow(
-                            song.title,
-                            pluralStringResource(
-                                R.plurals.rc_stats_song_row,
-                                song.plays,
-                                song.artistName,
-                                song.plays,
-                                shortDuration(song.playTimeMs),
-                            ),
-                            song.plays.toLong(),
-                            song.thumbnailUrl,
-                        )
-                    },
-                circle = false,
-            )
-        },
-    ) {
-        Text(stringResource(R.string.rc_stats_song_number_one), style = statsText(15f))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            AsyncImage(
-                model = top.thumbnailUrl?.resize(240, 240),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(78.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2A2A)),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(
-                    stringResource(R.string.rc_stats_song_from, top.title, top.artistName),
-                    style = statsText(20f, tracking = -0.6f),
-                )
-                Text(
-                    pluralStringResource(R.plurals.rc_stats_song_summary, top.plays, shortDuration(top.playTimeMs), top.plays),
-                    style = statsText(12f, FontWeight.SemiBold, StatsInkMuted, 0f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekdayCard(
-    s: ListeningStats,
-    expanded: MutableMap<String, Boolean>,
-) {
-    val best = s.weekdayMs.indices.maxByOrNull { s.weekdayMs[it] } ?: 0
-    val day = DayOfWeek.of(best + 1)
-    StatsCardBox(
-        expandKey = "weekday",
-        expanded = expanded,
-        detail = {
-            WeekdayBars(
-                values = s.weekdayMs,
-                labels = DayOfWeek.entries.map { it.getDisplayName(JavaTextStyle.NARROW, Locale.getDefault()) },
-            )
-        },
-    ) {
-        Text(
-            stringResource(
-                if (s.range.kind ==
-                    StatsRange.Kind.Month
-                ) {
-                    R.string.rc_stats_weekday_month
-                } else {
-                    R.string.rc_stats_weekday_year
-                },
-            ),
-            style = statsText(13f, FontWeight.SemiBold),
-        )
-        Text(
-            day.getDisplayName(JavaTextStyle.FULL, Locale.getDefault()),
-            style = statsText(32f, tracking = -1.2f),
-            modifier = Modifier.padding(vertical = 2.dp),
-        )
-        Text(
-            stringResource(R.string.rc_stats_totaling_hours, formatHoursDecimal(s.weekdayMs[best])),
-            style = statsText(12f, FontWeight.SemiBold, StatsInkSecondary, 0f),
-        )
-    }
-}
-
-@Composable
-private fun HourCard(
-    s: ListeningStats,
-    expanded: MutableMap<String, Boolean>,
-) {
-    val best = s.hourMs.indices.maxByOrNull { s.hourMs[it] } ?: 0
-    val hourRes =
-        when (best) {
-            in 5..11 -> R.string.rc_stats_hour_morning
-            in 12..16 -> R.string.rc_stats_hour_afternoon
-            in 17..21 -> R.string.rc_stats_hour_evening
-            else -> R.string.rc_stats_hour_night
-        }
-    StatsCardBox(
-        expandKey = "hour",
-        expanded = expanded,
-        detail = {
-            ListeningLine(
-                values = s.hourMs,
-                labelAt = { h -> if (h % 6 == 0) hourLabel(h) else null },
-                nameOf = { h -> hourLabel(h) },
-            )
-        },
-    ) {
-        Text(stringResource(hourRes), style = statsText(13f, FontWeight.SemiBold))
-        Text(hourLabel(best), style = statsText(32f, tracking = -1.2f), modifier = Modifier.padding(vertical = 2.dp))
-        Text(
-            stringResource(R.string.rc_stats_totaling_hours_time, formatHoursDecimal(s.hourMs[best])),
-            style = statsText(12f, FontWeight.SemiBold, StatsInkSecondary, 0f),
-        )
-    }
-}
-
-// how this period compares with the last one, left out when there's nothing fair to compare with
-@Composable
-private fun ComparisonLine(s: ListeningStats) {
-    val previous = s.previousTotalMs?.takeIf { it >= 10 * 60_000L } ?: return
-    val name = s.range.previous().let { if (it.kind == StatsRange.Kind.Month) monthFull(it.month) else "${it.year}" }
-    val percent = ((s.totalMs - previous) * 100 / previous).toInt()
-    val partial = s.previousIsPartial
-    val text =
-        when {
-            percent >= 3 -> stringResource(if (partial) R.string.rc_stats_vs_more_so_far else R.string.rc_stats_vs_more, percent, name)
-            percent <= -3 -> stringResource(if (partial) R.string.rc_stats_vs_less_so_far else R.string.rc_stats_vs_less, -percent, name)
-            else -> stringResource(if (partial) R.string.rc_stats_vs_same_so_far else R.string.rc_stats_vs_same, name)
-        }
-    Text(
-        text,
-        style = statsText(13f, FontWeight.SemiBold, if (percent >= 3) StatsAccent else StatsInkSecondary, 0f),
-        modifier = Modifier.padding(top = 2.dp),
-    )
-}
-
-@Composable
-private fun RepeatCard(repeat: RepeatDay) {
-    StatsCardBox {
-        Text(stringResource(R.string.rc_stats_repeat_title), style = statsText(15f))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            AsyncImage(
-                model = repeat.song.thumbnailUrl?.resize(240, 240),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A)),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(repeat.song.title, style = statsText(18f, tracking = -0.5f))
-                Text(repeat.song.artistName, style = statsText(12f, FontWeight.SemiBold, StatsInkMuted, 0f))
-                Text(
-                    pluralStringResource(R.plurals.rc_stats_repeat_times, repeat.plays, repeat.plays, shortDate(repeat.date)),
-                    style = statsText(13f, FontWeight.SemiBold, StatsAccent, 0f),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewFindsCard(
-    s: ListeningStats,
-    expanded: MutableMap<String, Boolean>,
-) {
-    val share = if (s.totalMs > 0) (s.newMs * 100 / s.totalMs).toInt() else 0
-    StatsCardBox(
-        expandKey = "new",
-        expanded = expanded,
-        detail = {
-            RankList(
-                rows =
-                    s.newSongs.map { song ->
-                        RankRow(
-                            song.title,
-                            pluralStringResource(R.plurals.rc_stats_song_row, song.plays, song.artistName, song.plays, shortDuration(song.playTimeMs)),
-                            song.plays.toLong(),
-                            song.thumbnailUrl,
-                        )
-                    },
-                circle = false,
-            )
-        },
-    ) {
-        Text(stringResource(R.string.rc_stats_new_title), style = statsText(15f))
-        Text(
-            pluralStringResource(R.plurals.rc_stats_new_songs, s.newSongCount, s.newSongCount),
-            style = statsText(32f, tracking = -1.2f),
-            modifier = Modifier.padding(vertical = 2.dp),
-        )
-        Text(stringResource(R.string.rc_stats_new_share, share), style = statsText(12f, FontWeight.SemiBold, StatsInkSecondary, 0f))
-        s.newSongs.firstOrNull()?.let { best ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {
-                AsyncImage(
-                    model = best.thumbnailUrl?.resize(160, 160),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A)),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(stringResource(R.string.rc_stats_new_best), style = statsText(11f, FontWeight.SemiBold, StatsInkMuted, 0f))
-                    Text(stringResource(R.string.rc_stats_song_from, best.title, best.artistName), style = statsText(14f, tracking = -0.2f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HabitsCard(
-    s: ListeningStats,
-    habits: ListeningHabits,
-) {
-    val perDay = s.totalMs / habits.activeDays.coerceAtLeast(1)
-    StatsCardBox {
-        Text(stringResource(R.string.rc_stats_habits_title), style = statsText(15f))
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HabitTile(
-                label = stringResource(R.string.rc_stats_habit_days),
-                value = stringResource(R.string.rc_stats_habit_days_value, habits.activeDays, habits.elapsedDays),
-                hint = stringResource(R.string.rc_stats_habit_days_average, shortDuration(perDay)),
-            )
-            HabitTile(
-                label = stringResource(R.string.rc_stats_habit_streak),
-                value = pluralStringResource(R.plurals.rc_stats_habit_streak_value, habits.longestStreak, habits.longestStreak),
-                hint = stringResource(R.string.rc_stats_habit_streak_hint),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HabitTile(
-                label = stringResource(R.string.rc_stats_habit_session),
-                value = shortDuration(habits.longestSessionMs),
-                hint =
-                    habits.longestSessionStart?.let {
-                        stringResource(R.string.rc_stats_date_at_time, shortDate(it.toLocalDate()), timeLabel(it.toLocalTime()))
-                    },
-            )
-            HabitTile(
-                label = stringResource(R.string.rc_stats_habit_biggest),
-                value = shortDuration(habits.biggestDayMs),
-                hint = habits.biggestDay?.let(::shortDate),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RowScope.HabitTile(
-    label: String,
-    value: String,
-    hint: String?,
-) {
-    Column(
-        modifier =
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF1A1A1A))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = statsText(12f, FontWeight.SemiBold, StatsInkMuted, 0f))
-        Text(value, style = statsText(22f, tracking = -0.8f), modifier = Modifier.padding(vertical = 2.dp))
-        if (hint != null) Text(hint, style = statsText(11f, FontWeight.Medium, StatsInkSecondary, 0f))
-    }
-}
-
-// "wed, nov 19" style, the way the chart's tooltip names a day
-private fun shortDate(date: LocalDate): String =
-    "${date.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.getDefault())}, ${monthShort(date.monthValue)} ${date.dayOfMonth}"
-
-private fun timeLabel(time: java.time.LocalTime): String =
-    time.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
-
-private fun hourLabel(h: Int): String =
-    java.time.LocalTime
-        .of(h, 0)
-        .format(
-            java.time.format.DateTimeFormatter
-                .ofLocalizedTime(java.time.format.FormatStyle.SHORT),
-        )
-
-// ---------------------------------------------------------------------------------------------
-// The picker sheet
-
-// what the picker has landed on, shared by its wheels and the done button pinned under them
-@Stable
-private class PickerChoice(
-    kind: StatsRange.Kind,
-    year: Int,
-    month: Int,
-) {
-    var kind by mutableStateOf(kind)
-    var year by mutableStateOf(year)
-    var month by mutableStateOf(month)
-}
-
-@Composable
-private fun ColumnScope.StatsPicker(
-    choice: PickerChoice,
-    firstDay: LocalDate,
-    today: LocalDate,
-) {
-    var k by choice::kind
-    var y by choice::year
-    var m by choice::month
-    val years = (firstDay.year..today.year).toList()
-    val months =
-        remember(y) {
-            val from = if (y == firstDay.year) firstDay.monthValue else 1
-            val to = if (y == today.year) today.monthValue else 12
-            (from..to).toList()
-        }
-    if (m !in months) m = months.last()
-
-    // two wheels and their titles are taller than a sheet gets on most phones, so the picker scrolls
-    Column(
-        modifier =
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp)
-                .padding(top = sheetHandleRoom(), bottom = 8.dp),
-    ) {
-        Text(stringResource(R.string.rc_stats_show_by), style = statsText(36f, tracking = -1.4f))
-        Spacer(Modifier.height(10.dp))
-        listOf(
-            StatsRange.Kind.Month to stringResource(R.string.rc_stats_kind_month),
-            StatsRange.Kind.Year to stringResource(R.string.rc_stats_kind_year),
-        ).forEach { (value, label) ->
-            val on = k == value
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .padding(vertical = 5.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (on) Color(0xFF4A4A4A) else Color(0xFF2A2A2A))
-                        .then(
-                            if (on) {
-                                Modifier.border(
-                                    BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
-                                    RoundedCornerShape(14.dp),
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ).clickable { k = value }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFD9D9D9)), contentAlignment = Alignment.Center) {
-                    if (on) Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFF2A2A2A)))
-                }
-                Spacer(Modifier.width(14.dp))
-                Text(label, style = statsText(18f), modifier = Modifier.weight(1f))
-                if (on) Text(stringResource(R.string.rc_stats_selected), style = statsText(13f, FontWeight.SemiBold, StatsInkMuted, 0f))
-            }
-        }
-        Box(
-            Modifier
-                .padding(vertical = 18.dp)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color(0xFF555555)),
-        )
-        Text(stringResource(R.string.rc_stats_what_year), style = statsText(36f, tracking = -1.4f))
-        Wheel(items = years, selected = y, label = { "$it" }, onSelected = { y = it })
-        AnimatedVisibility(visible = k == StatsRange.Kind.Month) {
-            Column {
-                Text(
-                    stringResource(R.string.rc_stats_what_month),
-                    style = statsText(36f, tracking = -1.4f),
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-                val thisMonthTag = stringResource(R.string.rc_stats_this_month_tag)
-                Wheel(
-                    items = months,
-                    selected = m,
-                    label = { mm ->
-                        monthFull(mm) +
-                            if (y == today.year && mm == today.monthValue) " $thisMonthTag" else ""
-                    },
-                    onSelected = { m = it },
-                )
-            }
-        }
-    }
-}
-
-/** A snapping wheel of [items]; the middle row, inside the outlined pill, is the choice. */
-@Composable
-private fun <T> Wheel(
-    items: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelected: (T) -> Unit,
-) {
-    val rowH = 40.dp
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = items.indexOf(selected).coerceAtLeast(0))
-    val fling = rememberSnapFlingBehavior(state, SnapPosition.Center)
-    val density = LocalDensity.current
-    val rowPx = with(density) { rowH.toPx() }
-    val centre by remember(items) {
-        derivedStateOf {
-            val first = state.firstVisibleItemIndex
-            (first + if (state.firstVisibleItemScrollOffset > rowPx / 2f) 1 else 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
-        }
-    }
-    LaunchedEffect(centre, items) { items.getOrNull(centre)?.let { if (it != selected) onSelected(it) } }
-
-    Box(modifier = Modifier.fillMaxWidth().height(rowH * 5).padding(vertical = 4.dp)) {
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .height(rowH)
-                    .border(BorderStroke(1.dp, Color(0xFF8A8A8A)), CircleShape),
-        )
-        androidx.compose.foundation.lazy.LazyColumn(
-            state = state,
-            flingBehavior = fling,
-            contentPadding = PaddingValues(vertical = rowH * 2),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            itemsIndexed(items) { i, item ->
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(rowH)
-                            .graphicsLayer {
-                                val info = state.layoutInfo
-                                val visible = info.visibleItemsInfo.firstOrNull { it.index == i }
-                                val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-                                val d =
-                                    if (visible !=
-                                        null
-                                    ) {
-                                        kotlin.math.abs(visible.offset + visible.size / 2f - mid) / (rowPx * 2.5f)
-                                    } else {
-                                        1f
-                                    }
-                                alpha = (1f - d).coerceIn(0.25f, 1f)
-                                val k = 1f - 0.12f * d.coerceIn(0f, 1f)
-                                scaleX = k
-                                scaleY = k
-                            },
-                    contentAlignment = Alignment.Center,
+            // 1. Top Header Bar
+            item(key = "header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(label(item), style = statsText(15f, if (i == centre) FontWeight.Bold else FontWeight.SemiBold))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(pal.card)
+                                .border(1.dp, pal.cardBorder, CircleShape)
+                                .clickable { navController.navigateUp() },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Kembali",
+                                tint = pal.textPrimary,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Statistik",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                color = pal.textPrimary,
+                            )
+                            Text(
+                                text = periodSubtitle,
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.5.sp,
+                                color = pal.textSecondary,
+                            )
+                        }
+                    }
+
+                    // Tombol Bagikan Statistik (9:16 PNG)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(pal.card)
+                            .border(1.dp, pal.cardBorder, CircleShape)
+                            .clickable { openShareCard() }
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Bagikan Statistik",
+                            tint = pal.textPrimary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = "Bagikan",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            color = pal.textPrimary,
+                        )
+                    }
+                }
+            }
+
+            // 2. Filter 4 Periode: Mingguan | Bulanan | Tahunan | Sepanjang Waktu
+            item(key = "periodTabs") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        StatsPeriodTab.entries.forEach { tab ->
+                            val selected = activeTab == tab
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) pal.accentBg else pal.card)
+                                    .border(1.dp, if (selected) Color.Transparent else pal.cardBorder, CircleShape)
+                                    .clickable {
+                                        haptics.play(SwaraHaptic.Select)
+                                        activeTab = tab
+                                    }
+                                    .padding(horizontal = 15.dp, vertical = 9.dp),
+                            ) {
+                                Text(
+                                    text = tab.label,
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 13.sp,
+                                    color = if (selected) pal.accentText else pal.textSecondary,
+                                )
+                            }
+                        }
+                    }
+
+                    // Navigasi Bulan / Tahun Historis
+                    if (activeTab == StatsPeriodTab.MONTHLY || activeTab == StatsPeriodTab.YEARLY) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(pal.card)
+                                .border(1.dp, pal.cardBorder, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        haptics.play(SwaraHaptic.Tick)
+                                        if (activeTab == StatsPeriodTab.MONTHLY) {
+                                            if (selectedMonth == 1) {
+                                                selectedMonth = 12
+                                                selectedYear -= 1
+                                            } else {
+                                                selectedMonth -= 1
+                                            }
+                                        } else {
+                                            selectedYear -= 1
+                                        }
+                                    },
+                            ) {
+                                Icon(Icons.Rounded.ChevronLeft, contentDescription = "Sebelumnya", tint = pal.textPrimary, modifier = Modifier.size(20.dp))
+                            }
+                            Text(
+                                text = periodSubtitle,
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                color = pal.textPrimary,
+                            )
+                            val canNext = if (activeTab == StatsPeriodTab.MONTHLY) {
+                                selectedYear < today.year || (selectedYear == today.year && selectedMonth < today.monthValue)
+                            } else {
+                                selectedYear < today.year
+                            }
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable(enabled = canNext) {
+                                        haptics.play(SwaraHaptic.Tick)
+                                        if (activeTab == StatsPeriodTab.MONTHLY) {
+                                            if (selectedMonth == 12) {
+                                                selectedMonth = 1
+                                                selectedYear += 1
+                                            } else {
+                                                selectedMonth += 1
+                                            }
+                                        } else {
+                                            selectedYear += 1
+                                        }
+                                    },
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ChevronRight,
+                                    contentDescription = "Berikutnya",
+                                    tint = if (canNext) pal.textPrimary else pal.textMuted.copy(alpha = 0.4f),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Tombol Besar "Putar Swara Wrap" (Terpusat di Tab Statistik!)
+            item(key = "wrapCta") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (pal.isLight) {
+                                    listOf(Color(0xFF0F172A), Color(0xFF1E3A5F))
+                                } else {
+                                    listOf(Color(0xFF1D283A), Color(0xFF0F172A))
+                                },
+                            ),
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                        .clickable {
+                            haptics.play(SwaraHaptic.ToggleOn)
+                            navController.navigate("recap")
+                        }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f)),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = Color(0xFF93C5FD),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Putar Swara Wrap",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = "Kilas balik interaktif + lagu terbaik & kartu bagikan",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = "Putar",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            val s = stats
+            if (loading && s == null) {
+                item(key = "loading") {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                    ) {
+                        CircularProgressIndicator(color = pal.textPrimary, strokeWidth = 2.5.dp)
+                    }
+                }
+            } else if (s == null || s.isEmpty) {
+                item(key = "empty") {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(pal.card)
+                            .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+                            .padding(horizontal = 24.dp, vertical = 36.dp),
+                    ) {
+                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = pal.textMuted, modifier = Modifier.size(38.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Belum ada data untuk $periodSubtitle",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = pal.textPrimary,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Mulai putar musik favoritmu dan semua statistik akan dihitung otomatis secara lokal di perangkat ini.",
+                            fontFamily = InterFontFamily,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = pal.textSecondary,
+                        )
+                    }
+                }
+            } else {
+                // 4. Horizontal Carousel 4 Kartu Sorotan
+                item(key = "highlights") {
+                    val minutesTotal = (s.totalMs / 60_000L).coerceAtLeast(0L)
+                    val topSong = s.topSongs.firstOrNull()
+                    val topArtist = s.topArtists.firstOrNull()
+                    val topAlbum = s.topAlbums.firstOrNull()
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        item(key = "hl_minutes") {
+                            HighlightMetricCard(
+                                pal = pal,
+                                label = "MENIT DIDENGARKAN",
+                                bigValue = "$minutesTotal",
+                                subtitle = "${s.plays} putar · ${s.songCount} lagu · ${s.artistCount} artis",
+                            )
+                        }
+                        if (topSong != null) {
+                            item(key = "hl_song") {
+                                HighlightMediaCard(
+                                    pal = pal,
+                                    label = "LAGU TERATAS",
+                                    title = topSong.title,
+                                    subtitle = "${topSong.artistName} · ${topSong.plays}x putar",
+                                    imageUrl = topSong.thumbnailUrl,
+                                    isCircle = false,
+                                )
+                            }
+                        }
+                        if (topArtist != null) {
+                            item(key = "hl_artist") {
+                                HighlightMediaCard(
+                                    pal = pal,
+                                    label = "ARTIS TERATAS",
+                                    title = topArtist.name,
+                                    subtitle = "${formatMinutesLabel(topArtist.playTimeMs)} · ${topArtist.plays} putar",
+                                    imageUrl = topArtist.thumbnailUrl,
+                                    isCircle = true,
+                                )
+                            }
+                        }
+                        if (topAlbum != null) {
+                            item(key = "hl_album") {
+                                HighlightMediaCard(
+                                    pal = pal,
+                                    label = "ALBUM TERATAS",
+                                    title = topAlbum.title,
+                                    subtitle = topAlbum.artistName,
+                                    imageUrl = topAlbum.thumbnailUrl,
+                                    isCircle = false,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 5. Lagu Teratas (Top 10)
+                if (s.topSongs.isNotEmpty()) {
+                    item(key = "topSongs") {
+                        StatsSectionCard(pal = pal, title = "Lagu Teratas") {
+                            s.topSongs.take(10).forEachIndexed { idx, song ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = if (idx == 0) Color(0xFF0F766E) else pal.textMuted,
+                                        modifier = Modifier.width(24.dp),
+                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(pal.cardElevated),
+                                    ) {
+                                        if (!song.thumbnailUrl.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = song.thumbnailUrl.resize(160, 160),
+                                                contentDescription = song.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = pal.textMuted, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = song.title,
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.5.sp,
+                                            color = pal.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = song.artistName,
+                                            fontFamily = InterFontFamily,
+                                            fontSize = 12.sp,
+                                            color = pal.textSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = formatMinutesLabel(song.playTimeMs),
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = pal.textSecondary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 6. Artis Teratas (Top 10)
+                if (s.topArtists.isNotEmpty()) {
+                    item(key = "topArtists") {
+                        StatsSectionCard(pal = pal, title = "Artis Teratas") {
+                            s.topArtists.take(10).forEachIndexed { idx, artist ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = if (idx == 0) Color(0xFF0F766E) else pal.textMuted,
+                                        modifier = Modifier.width(24.dp),
+                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .background(pal.cardElevated),
+                                    ) {
+                                        if (!artist.thumbnailUrl.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = artist.thumbnailUrl.resize(160, 160),
+                                                contentDescription = artist.name,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            Icon(Icons.Rounded.Person, contentDescription = null, tint = pal.textMuted, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = artist.name,
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.5.sp,
+                                            color = pal.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = "${artist.plays} kali diputar",
+                                            fontFamily = InterFontFamily,
+                                            fontSize = 12.sp,
+                                            color = pal.textSecondary,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = formatMinutesLabel(artist.playTimeMs),
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = pal.textSecondary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 7. Album Teratas (Grid 3 Kolom)
+                if (s.topAlbums.isNotEmpty()) {
+                    item(key = "topAlbums") {
+                        StatsSectionCard(pal = pal, title = "Album Teratas") {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                s.topAlbums.take(3).forEach { album ->
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1f)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(pal.cardElevated),
+                                        ) {
+                                            if (!album.thumbnailUrl.isNullOrBlank()) {
+                                                AsyncImage(
+                                                    model = album.thumbnailUrl.resize(300, 300),
+                                                    contentDescription = album.title,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            } else {
+                                                Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = pal.textMuted, modifier = Modifier.size(26.dp))
+                                            }
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = album.title,
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp,
+                                            color = pal.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = album.artistName,
+                                            fontFamily = InterFontFamily,
+                                            fontSize = 11.sp,
+                                            color = pal.textSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 8. Genre Teratas (Chip)
+                if (genres.isNotEmpty()) {
+                    item(key = "topGenres") {
+                        StatsSectionCard(pal = pal, title = "Genre Teratas") {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                genres.forEach { genre ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(pal.cardElevated)
+                                            .border(1.dp, pal.cardBorder, CircleShape)
+                                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                                    ) {
+                                        Text(
+                                            text = genre,
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp,
+                                            color = pal.textPrimary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 9. Pola Mendengarkanmu (Grid 2x2)
+                s.habits?.let { h ->
+                    item(key = "habits") {
+                        val dayFmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID")) }
+                        StatsSectionCard(pal = pal, title = "Pola Mendengarkanmu") {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    HabitTile(pal, "Hari Aktif", "${h.activeDays} hari", Modifier.weight(1f))
+                                    HabitTile(pal, "Streak Terpanjang", "${h.longestStreak} hari", Modifier.weight(1f))
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    HabitTile(pal, "Sesi Terlama", formatMinutesLabel(h.longestSessionMs), Modifier.weight(1f))
+                                    HabitTile(
+                                        pal,
+                                        "Hari Terbanyak",
+                                        h.biggestDay?.format(dayFmt) ?: "-",
+                                        Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "localNote") {
+                    Text(
+                        text = "Dihitung secara lokal di perangkat ini dengan Swara.",
+                        fontFamily = InterFontFamily,
+                        fontSize = 11.5.sp,
+                        color = pal.textMuted,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
         }
+    }
+
+    if (showShareDialog) {
+        SwaraUnifiedShareDialog(
+            previewBitmap = shareBitmap,
+            busy = shareBusy,
+            showVideoOption = false,
+            onShareTo = { targetPackages, highRes4k, _ ->
+                val current = stats ?: return@SwaraUnifiedShareDialog
+                scope.launch {
+                    shareBusy = true
+                    val bmp = SwaraWrapShareRenderer.renderCard(
+                        context = context,
+                        stats = current,
+                        userName = username.ifBlank { "Pendengar Swara" },
+                        kind = WrapShareCardKind.FINAL_SUMMARY,
+                        topGenreName = genres.firstOrNull(),
+                        highRes4k = highRes4k,
+                    )
+                    val file = SwaraWrapShareRenderer.writeTempPng(context, bmp, "swara_stats")
+                    shareBusy = false
+                    if (file != null) {
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            val targetPkg = targetPackages.firstOrNull { pkg ->
+                                runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+                            }
+                            if (targetPkg != null) setPackage(targetPkg)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Bagikan Statistik Swara"))
+                    }
+                }
+            },
+            onSaveGallery = { highRes4k ->
+                val current = stats ?: return@SwaraUnifiedShareDialog
+                scope.launch {
+                    shareBusy = true
+                    val bmp = SwaraWrapShareRenderer.renderCard(
+                        context = context,
+                        stats = current,
+                        userName = username.ifBlank { "Pendengar Swara" },
+                        kind = WrapShareCardKind.FINAL_SUMMARY,
+                        topGenreName = genres.firstOrNull(),
+                        highRes4k = highRes4k,
+                    )
+                    val saved = SwaraWrapShareRenderer.saveToGallery(context, bmp, "Swara_Statistik")
+                    shareBusy = false
+                    TopToaster.show(if (saved) "Kartu Statistik tersimpan di Galeri" else "Gagal menyimpan ke Galeri")
+                }
+            },
+            onDismiss = { showShareDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun HighlightMetricCard(
+    pal: SwaraPalette,
+    label: String,
+    bigValue: String,
+    subtitle: String,
+) {
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .width(210.dp)
+            .height(142.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(pal.card)
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.5.sp,
+            letterSpacing = 0.8.sp,
+            color = pal.textMuted,
+        )
+        Text(
+            text = bigValue,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 40.sp,
+            color = pal.textPrimary,
+            maxLines = 1,
+        )
+        Text(
+            text = subtitle,
+            fontFamily = InterFontFamily,
+            fontSize = 11.5.sp,
+            color = pal.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun HighlightMediaCard(
+    pal: SwaraPalette,
+    label: String,
+    title: String,
+    subtitle: String,
+    imageUrl: String?,
+    isCircle: Boolean,
+) {
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .width(210.dp)
+            .height(142.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(pal.card)
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.5.sp,
+                letterSpacing = 0.8.sp,
+                color = pal.textMuted,
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(if (isCircle) CircleShape else RoundedCornerShape(10.dp))
+                    .background(pal.cardElevated),
+            ) {
+                if (!imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = imageUrl.resize(160, 160),
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (isCircle) Icons.Rounded.Person else Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = pal.textMuted,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+        Column {
+            Text(
+                text = title,
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.5.sp,
+                color = pal.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = InterFontFamily,
+                fontSize = 11.5.sp,
+                color = pal.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatsSectionCard(
+    pal: SwaraPalette,
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(pal.card)
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+            .padding(16.dp),
+    ) {
+        Text(
+            text = title,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = pal.textPrimary,
+        )
+        Spacer(Modifier.height(10.dp))
+        content()
+    }
+}
+
+@Composable
+private fun HabitTile(
+    pal: SwaraPalette,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(pal.cardElevated)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFontFamily,
+            fontSize = 11.5.sp,
+            color = pal.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = value,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = pal.textPrimary,
+            maxLines = 1,
+        )
     }
 }

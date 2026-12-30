@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -124,6 +124,26 @@ private val InitialSeedArtistNames = listOf(
     "Coldplay",
     "SZA",
     "YOASOBI",
+    "Pamungkas",
+    "Feast",
+    "Reality Club",
+    "Raisa",
+    "Lyodra",
+    "Tiara Andini",
+    "Rizky Febian",
+    "Noah",
+    "NewJeans",
+    "SEVENTEEN",
+    "aespa",
+    "Ed Sheeran",
+    "Dua Lipa",
+    "Lana Del Rey",
+    "Frank Ocean",
+    "Daniel Caesar",
+    "Fujii Kaze",
+    "Kenshi Yonezu",
+    "Arctic Monkeys",
+    "Post Malone",
 )
 
 private val RelatedArtistsMap: Map<String, List<String>> = mapOf(
@@ -233,12 +253,14 @@ fun OnboardingArtistPickerStep(
                     ?.take(12)
                     ?.map { item ->
                         PickerArtist(
-                            key = item.title.lowercase(),
+                            key = item.id.takeIf { it.isNotBlank() } ?: item.title.lowercase().trim(),
                             name = item.title,
                             ytId = item.id,
                             thumbnailUrl = item.thumbnail,
                         )
-                    }.orEmpty()
+                    }
+                    ?.distinctBy { (it.ytId?.takeIf { id -> id.isNotBlank() } ?: it.key).lowercase() }
+                    .orEmpty()
             }.getOrDefault(emptyList())
         }
         remote.forEach { resolvedCache[it.key] = it }
@@ -251,6 +273,10 @@ fun OnboardingArtistPickerStep(
         val resolved = resolvedCache[artist.key] ?: artist
         if (resolved.key in selectedKeys) {
             selectedKeys.remove(resolved.key)
+            return
+        }
+        if (selectedKeys.size >= 20) {
+            haptics.play(SwaraHaptic.Tick)
             return
         }
         selectedKeys.add(resolved.key)
@@ -431,13 +457,14 @@ fun OnboardingArtistPickerStep(
         } else {
             val activeList = remember(searchQuery, searchResults, displayedArtists.toList()) {
                 val q = searchQuery.trim()
-                if (q.length >= 2 && searchResults.isNotEmpty()) {
+                val raw = if (q.length >= 2 && searchResults.isNotEmpty()) {
                     searchResults
                 } else if (q.isNotEmpty()) {
                     displayedArtists.filter { it.name.contains(q, ignoreCase = true) }
                 } else {
                     displayedArtists.toList()
                 }
+                raw.distinctBy { (it.ytId?.takeIf { id -> id.isNotBlank() } ?: it.key).lowercase() }
             }
             val canFinish = selectedKeys.size >= 3
 
@@ -458,7 +485,7 @@ fun OnboardingArtistPickerStep(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Pilih 3 atau lebih artis yang kamu sukai.",
+                            text = "Pilih 3–20 artis favoritmu",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
@@ -546,7 +573,10 @@ fun OnboardingArtistPickerStep(
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        items(activeList, key = { it.key }) { item ->
+                        itemsIndexed(
+                            activeList,
+                            key = { idx, item -> item.ytId?.takeIf { it.isNotBlank() } ?: "${item.key}_$idx" },
+                        ) { _, item ->
                             val resolved = resolvedCache[item.key] ?: item
                             val isPicked = resolved.key in selectedKeys
                             CircularArtistTile(
@@ -583,9 +613,9 @@ fun OnboardingArtistPickerStep(
                     ) {
                         Text(
                             text = if (canFinish) {
-                                "Selesai (${selectedKeys.size})"
+                                "Selesai (${selectedKeys.size}/20)"
                             } else {
-                                "Pilih minimal 3 artis (${selectedKeys.size}/3)"
+                                "Pilih minimal 3 artis (${selectedKeys.size}/20)"
                             },
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,

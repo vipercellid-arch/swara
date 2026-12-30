@@ -163,6 +163,23 @@ internal object RecapRepository {
         }
     }
 
+    suspend fun loadWindow(
+        db: MusicDatabase,
+        fromDate: LocalDate,
+        toExclusive: LocalDate,
+        displayRange: StatsRange,
+    ): ListeningStats = withContext(Dispatchers.IO) {
+        val from = fromDate.toStoredMillis()
+        val events = db.recapEvents(from, toExclusive.toStoredMillis())
+        val ids = events.mapTo(LinkedHashSet()) { it.songId }.toList()
+        val songs = ids.chunked(500).flatMap { db.getSongsByIds(it) }.associateBy { it.id }
+        val playedBefore = ids.chunked(500).flatMapTo(HashSet()) { db.songsPlayedBefore(it, from) }
+        val today = LocalDate.now()
+        withContext(Dispatchers.Default) {
+            aggregate(displayRange, events, songs, playedBefore, null, false, today)
+        }
+    }
+
     /**
      * The month the recap is about today, or why there isn't one yet. [force] (Experimental) opens
      * it anyway with whatever has been played: this month, else last month, else this year.

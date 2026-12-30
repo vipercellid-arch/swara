@@ -60,11 +60,8 @@ import com.swara.music.ui.screens.donate.showDonateSheet
 import androidx.compose.ui.draw.clip
 import com.swara.music.ui.component.damageBoundary
 import com.swara.music.ui.screens.setup.onboarding.OnbTitleTracking
-import com.swara.music.ui.screens.setup.welcome.GirlArt
-import com.swara.music.ui.screens.setup.welcome.GirlMotion
 import com.swara.music.ui.screens.setup.welcome.WelcomeColors
 import com.swara.music.ui.screens.setup.welcome.WelcomeDots
-import com.swara.music.ui.screens.setup.welcome.WelcomeGirl
 import com.swara.music.ui.screens.setup.welcome.WelcomeWords
 import com.swara.music.ui.utils.AppMotion
 import com.swara.music.ui.utils.HighRefreshWhile
@@ -164,12 +161,39 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
                         alpha = enter.value * (1f - leave)
                     },
             ) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.swara_mascot),
-                    contentDescription = "Swara",
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth(0.92f).height(420.dp),
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(168.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF3B82F6).copy(alpha = 0.28f),
+                                    Color(0xFF1E293B).copy(alpha = 0.55f),
+                                    Color(0xFF0B0E14).copy(alpha = 0.85f),
+                                ),
+                            ),
+                        )
+                        .border(
+                            1.5.dp,
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.42f),
+                                    Color(0xFF60A5FA).copy(alpha = 0.22f),
+                                    Color.White.copy(alpha = 0.08f),
+                                ),
+                            ),
+                            androidx.compose.foundation.shape.CircleShape,
+                        ),
+                ) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_mochy_mark),
+                        contentDescription = "Swara",
+                        tint = Color.White,
+                        modifier = Modifier.size(84.dp),
+                    )
+                }
                 Text(
                     text = "♪",
                     color = Color(0xFF60A5FA),

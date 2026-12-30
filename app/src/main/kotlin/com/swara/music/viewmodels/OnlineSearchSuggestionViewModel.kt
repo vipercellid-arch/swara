@@ -19,7 +19,12 @@ import com.swara.music.utils.dataStore
 import com.swara.music.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,7 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class OnlineSearchSuggestionViewModel
 @Inject
@@ -43,6 +48,8 @@ constructor(
     init {
         viewModelScope.launch {
             query
+                .debounce { if (it.isBlank()) 0L else 220L }
+                .distinctUntilChanged()
                 .flatMapLatest { query ->
                     if (query.isEmpty()) {
                         database.searchHistory().map { history ->
@@ -69,9 +76,11 @@ constructor(
                         }
                     } else {
                         val parsedUrl = YouTubeUrlParser.parse(query)
-                        val parsedItem = if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
-
-                        val result = if (parsedUrl != null) null else YouTube.searchSuggestions(query).getOrNull()
+                        val (parsedItem, result) = withContext(Dispatchers.IO) {
+                            val item = if (parsedUrl != null) fetchParsedUrlItem(parsedUrl) else null
+                            val res = if (parsedUrl != null) null else YouTube.searchSuggestions(query).getOrNull()
+                            item to res
+                        }
                         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
 

@@ -620,7 +620,7 @@ private fun LikedSourceSeparator(source: ImportSource?, modifier: Modifier = Mod
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(9.dp),
                 )
             }
@@ -629,7 +629,7 @@ private fun LikedSourceSeparator(source: ImportSource?, modifier: Modifier = Mod
         Text(
             text = source?.label?.replaceFirstChar { it.uppercase() } ?: "Swara",
             style = PlaylistStatsStyle,
-            color = Color.White.copy(alpha = 0.62f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
         Spacer(Modifier.width(10.dp))
@@ -637,7 +637,7 @@ private fun LikedSourceSeparator(source: ImportSource?, modifier: Modifier = Mod
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
         )
     }
 }
