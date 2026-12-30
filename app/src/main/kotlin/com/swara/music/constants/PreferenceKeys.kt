@@ -1341,6 +1341,7 @@ val HapticFocusKey = stringPreferencesKey("hapticFocus")
 val HideAudioQualityBadgeKey = booleanPreferencesKey("hideAudioQualityBadge")
 
 val DisableBlurKey = booleanPreferencesKey("disableBlur")
+val LiquidGlassKey = booleanPreferencesKey("liquidGlassEnabled")
 
 /**
  * How much work the glass blur does. Low is the lighter glass from before 8.1: the bottom bar

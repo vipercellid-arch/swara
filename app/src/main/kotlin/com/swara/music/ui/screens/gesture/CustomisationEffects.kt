@@ -95,11 +95,12 @@ internal fun BlurSection(modifier: Modifier = Modifier) {
     val (progressive, onProgressive) = rememberPreference(EnableProgressiveBlurKey, defaultValue = true)
     val (quality, onQuality) = rememberEnumPreference(BlurQualityKey, com.swara.music.ui.component.DefaultBlurQuality)
     val (strength, onStrength) = rememberPreference(BlurStrengthPxKey, defaultValue = DefaultBlurStrength)
+    val (liquidGlass, onLiquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
     val haptic = LocalHapticFeedback.current
     var lastTick by remember { mutableIntStateOf((strength / 5f).roundToInt()) }
     val blurOn = !disableBlur
     val defaultQuality = com.swara.music.ui.component.DefaultBlurQuality
-    val changed = disableBlur || !progressive || quality != defaultQuality || kotlin.math.abs(strength - DefaultBlurStrength) >= 0.5f
+    val changed = disableBlur || !liquidGlass || !progressive || quality != defaultQuality || kotlin.math.abs(strength - DefaultBlurStrength) >= 0.5f
 
     Column(modifier.fillMaxWidth()) {
         EffectCard(
@@ -110,6 +111,7 @@ internal fun BlurSection(modifier: Modifier = Modifier) {
             onReset = {
                 onDisableBlur(false)
                 onProgressive(true)
+                onLiquidGlass(true)
                 onQuality(defaultQuality)
                 onStrength(DefaultBlurStrength)
                 lastTick = (DefaultBlurStrength / 5f).roundToInt()
@@ -144,6 +146,15 @@ internal fun BlurSection(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+        Spacer(Modifier.height(11.dp))
+        Column(Modifier.graphicsLayer { alpha = if (blurOn) 1f else 0.45f }) {
+            PillSwitchRow(
+                title = stringResource(R.string.appearance_liquid_glass),
+                checked = liquidGlass,
+                onCheckedChange = onLiquidGlass,
+                enabled = blurOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
+            )
         }
         Spacer(Modifier.height(11.dp))
         CustomiseSliderCard(

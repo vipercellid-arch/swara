@@ -28,16 +28,16 @@
     <string name="appearance_canvas_wifi">Canvas hanya melalui Wi-Fi</string>
     <string name="appearance_canvas_wifi_desc">Jangan gunakan data seluler</string>
     <string name="appearance_global">Tampilan keseluruhan</string>
-    <string name="appearance_blur">Buram</string>
-    <string name="appearance_blur_desc">Efek kaca buram pada pemutar dan navigasi</string>
-    <string name="appearance_blur_quality">Kualitas efek buram</string>
+    <string name="appearance_blur">Efek Kaca</string>
+    <string name="appearance_blur_desc">Efek kaca hidup pada pemutar, navigasi, dan panel</string>
+    <string name="appearance_blur_quality">Kualitas efek kaca</string>
     <string name="appearance_blur_low_desc">Efek kaca lebih ringan seperti sebelum 8.1. Lebih lancar pada ponsel yang lebih lambat</string>
     <string name="appearance_blur_high_desc">Efek kaca buram yang lebih halus pada bilah dan pemutar</string>
     <string name="appearance_low">Rendah</string>
     <string name="appearance_high">Tinggi</string>
-    <string name="appearance_progressive_blur">Buram progresif</string>
+    <string name="appearance_progressive_blur">Progressive Blur</string>
     <string name="appearance_progressive_blur_desc">Gradasi efek buram yang halus dan progresif</string>
-    <string name="appearance_blur_strength">Kekuatan efek buram</string>
+    <string name="appearance_blur_strength">Kekuatan efek kaca</string>
     <string name="appearance_animation">Animasi</string>
     <string name="appearance_animation_desc">Transisi antarmuka dan efek buram elemen yang halus</string>
     <string name="playback_keep_playing">Tetap putar saat aplikasi ditutup</string>
@@ -63,7 +63,7 @@
     <string name="settings_hide_top_bar">Sembunyikan bilah atas</string>
     <string name="settings_hide_top_bar_desc">Bilah status ponsel di atas pemutar, ada di Kustomisasi</string>
     <string name="settings_audio_pass_desc">Keluaran, DAC USB, dan pemutaran bit-perfect, ada di Audio Lab</string>
-    <string name="settings_rec_blur">Atur pengaturan blur</string>
+    <string name="settings_rec_blur">Atur pengaturan efek kaca</string>
     <string name="settings_rec_crossfade">Atur pengaturan crossfade</string>
     <string name="settings_rec_equalizer">Atur pengaturan equalizer</string>
     <string name="customise_title">Kustomisasi</string>
@@ -140,4 +140,6 @@
 
     <string name="settings_rec_pause_muted">Jeda saat volume diturunkan habis</string>
     <string name="settings_rec_lastfm">Scrobble yang kamu putar ke Last.fm</string>
+    <string name="appearance_liquid_glass">Liquid Glass</string>
+    <string name="appearance_liquid_glass_desc">Kaca frosted refraktif pada navigasi, mini player, dan panel (Android 12+)</string>
 </resources>

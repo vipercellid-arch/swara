@@ -28,8 +28,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.swara.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 624
-        versionName = "2.1.14"
+        versionCode = 625
+        versionName = "2.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

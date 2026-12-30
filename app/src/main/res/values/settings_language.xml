@@ -49,16 +49,16 @@
     <string name="spotify_canvas_sign_in_subtitle">On Spotify\'s own page. Swara only uses it to find canvases</string>
     <string name="spotify_canvas_note">Your sign-in stays in Swara on this phone, and Spotify import uses the same one. Spotify doesn\'t officially allow this, so use it at your own risk.</string>
     <string name="appearance_global">Global Appearance</string>
-    <string name="appearance_blur">Blur</string>
-    <string name="appearance_blur_desc">Glass blur across player and navigation</string>
-    <string name="appearance_blur_quality">Blur quality</string>
+    <string name="appearance_blur">Glass Effects</string>
+    <string name="appearance_blur_desc">Live glass effects across player, navigation, and sheets</string>
+    <string name="appearance_blur_quality">Glass effect quality</string>
     <string name="appearance_blur_low_desc">Lighter glass, like before 8.1. Smoother on slower phones</string>
     <string name="appearance_blur_high_desc">Finer frosted glass on the bar and the player</string>
     <string name="appearance_low">Low</string>
     <string name="appearance_high">High</string>
     <string name="appearance_progressive_blur">Progressive blur</string>
     <string name="appearance_progressive_blur_desc">Smooth progressive gradient blur</string>
-    <string name="appearance_blur_strength">Blur strength</string>
+    <string name="appearance_blur_strength">Glass effect strength</string>
     <string name="appearance_animation">Animation</string>
     <string name="appearance_animation_desc">Smooth UI transitions and element blurs</string>
     <string name="playback_keep_playing">Keep playing even when closed</string>
@@ -129,7 +129,7 @@
     <string name="settings_hide_bottom_bar_desc">The phone\'s navigation bar under the player, in Customize</string>
     <string name="settings_audio_pass_desc">Output, USB DAC and bit-perfect playback, in Audio Lab</string>
     <string name="settings_crumb">Settings › %1$s</string>
-    <string name="settings_rec_blur">Make the glass clearer or frostier</string>
+    <string name="settings_rec_blur">Adjust glass effect settings</string>
     <string name="settings_rec_crossfade">Blend each song into the next</string>
     <string name="settings_rec_equalizer">Shape your sound with the equalizer</string>
     <string name="settings_rec_autoeq">Tune the sound to your headphones</string>
@@ -239,4 +239,6 @@
     <string name="settings_floating_lyrics">Floating lyrics</string>
     <string name="settings_floating_lyrics_desc">Keep the line being sung in a little bubble over other apps</string>
     <string name="settings_floating_lyrics_detail">Tap the cover for play and pause, or hold it to open Swara. Drag it and it snaps to the nearest edge. Drop it on Close to hide it until you\'re back in Swara, or on Don\'t show again to turn it off.</string>
+    <string name="appearance_liquid_glass">Liquid Glass</string>
+    <string name="appearance_liquid_glass_desc">Refractive frosted glass on navigation, mini player and sheets (Android 12+)</string>
 </resources>

@@ -679,7 +679,8 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     val minHeight = if (centred) 0.dp else with(LocalDensity.current) { frame.minHeightPx.toDp() }
     val glassState = LocalGlassState.current
     val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
-    val frostedActive = frame.frostedBlur && !disableBlur && glassState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+    val frostedActive = frame.frostedBlur && !disableBlur && liquidGlass && glassState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val baseGlassColor = frame.surface ?: MenuSurface
     val isLightGlass = baseGlassColor.luminance() > 0.5f
 

@@ -1827,13 +1827,16 @@ fun HomeScreen(
                     )
                 }
 
-                // Swara v2.1.14: Gentle Holiday Snowfall over top hero area
+                // Swara v2.2.1: Subtle header-only snowfall that fades out immediately upon scrolling
                 com.swara.music.ui.component.SwaraHolidaySnowfallOverlay(
                     flakeColor = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF93C5FD) else Color.White,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(340.dp)
-                        .align(Alignment.TopCenter),
+                        .height(160.dp)
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer {
+                            alpha = (1f - heroScrollProgressProvider() * 2.5f).coerceIn(0f, 1f)
+                        },
                 )
 
                 Row(

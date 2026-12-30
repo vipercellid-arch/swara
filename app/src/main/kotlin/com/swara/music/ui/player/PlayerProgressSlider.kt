@@ -95,6 +95,8 @@ fun PlayerProgressSlider(
     /** On the bar and the end time themselves: the editor lifts them off to edit them. */
     seekBarModifier: Modifier = Modifier,
     endTimeModifier: Modifier = Modifier,
+    /** Compact horizontal padding & height for tablet/landscape left-column controls. */
+    compact: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
@@ -228,10 +230,13 @@ fun PlayerProgressSlider(
     )
     val timeColor = remember(expand) { ColorProducer { Color.White.copy(alpha = TimeRestAlpha + (1f - TimeRestAlpha) * expand.value) } }
 
+    val barHorizontalPadding = if (compact) 6.dp else PlayerHorizontalPadding
+    val barRowHeight = if (compact) 22.dp else 28.dp
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(barRowHeight)
     ) {
         Slider(
             state = sliderState,
@@ -252,8 +257,8 @@ fun PlayerProgressSlider(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
-                .padding(horizontal = PlayerHorizontalPadding)
+                .height(barRowHeight)
+                .padding(horizontal = barHorizontalPadding)
                 .onSizeChanged { fill.widthPx = it.width.toFloat() }
                 .then(onSeekBarPlaced?.let { Modifier.onGloballyPositioned(it) } ?: Modifier)
                 // outside the failure overlay's offscreen layer, which cut the stretched ends off at the bar's own edges
@@ -268,9 +273,9 @@ fun PlayerProgressSlider(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PlayerHorizontalPadding + 4.dp)
+            .padding(horizontal = barHorizontalPadding + if (compact) 2.dp else 4.dp)
     ) {
-        val timeStyle = MaterialTheme.typography.labelMedium
+        val timeStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
         val restColor = Color.White.copy(alpha = TimeRestAlpha)
         AnimatedContent(
             targetState = if (failureLabel != null) FailureKey else if (showLoading) LoadingKey else null,

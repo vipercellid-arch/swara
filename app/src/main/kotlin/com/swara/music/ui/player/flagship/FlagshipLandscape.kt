@@ -321,9 +321,12 @@ internal fun FlagshipLandscape(
             .then(Modifier.studioCoverLayer(studioParts))
 
         val showLeftCompactControls = !onTv && (look == CoverLook.SQUARE || look == CoverLook.DISC)
+        val leftControlsBottomPad = if (maxHeight < 480.dp) 12.dp else 22.dp
+        val leftControlsReserve = bottomInset + leftControlsBottomPad + 156.dp
         val compactSide = minOf(
-            maxHeight * 0.47f,
-            (leftColWidth - startInset - 36.dp).coerceAtLeast(92.dp),
+            (maxHeight - leftControlsReserve - 16.dp).coerceAtLeast(72.dp),
+            maxHeight * 0.46f,
+            (leftColWidth - startInset - 36.dp).coerceAtLeast(72.dp),
         )
 
         when (look) {
@@ -331,6 +334,7 @@ internal fun FlagshipLandscape(
                 restSide = squareSide,
                 restStart = squareStart,
                 compactSide = compactSide,
+                compactBottomReserve = leftControlsReserve,
                 leftColWidth = leftColWidth,
                 startInset = startInset,
                 pageProgress = if (showLeftCompactControls) pageProgress else { { 0f } },
@@ -346,6 +350,7 @@ internal fun FlagshipLandscape(
                 restSide = squareSide,
                 restStart = squareStart,
                 compactSide = compactSide,
+                compactBottomReserve = leftControlsReserve,
                 leftColWidth = leftColWidth,
                 startInset = startInset,
                 pageProgress = pageProgress,
@@ -458,14 +463,14 @@ internal fun FlagshipLandscape(
             }
         }
 
-        // squared/disc with lyrics or queue open: large balanced 3-button bar aligned cleanly under left cover
+        // squared/disc with lyrics or queue open: compact seek bar + Prev/Play-Pause/Next transport + 3-button bar under left cover
         if (pageMounted && showLeftCompactControls) {
             val leftControlsWidth = (leftColWidth - startInset - 16.dp).coerceAtLeast(188.dp)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = startInset + 10.dp, bottom = bottomInset + 28.dp)
+                    .padding(start = startInset + 10.dp, bottom = bottomInset + leftControlsBottomPad)
                     .width(leftControlsWidth)
                     .graphicsLayer {
                         val p = pageProgress()
@@ -473,6 +478,17 @@ internal fun FlagshipLandscape(
                         translationY = (1f - p) * 14.dp.toPx()
                     },
             ) {
+                PlayerProgressSlider(
+                    active = sheetShowing && pageMounted,
+                    compact = true,
+                )
+                Spacer(Modifier.height(2.dp))
+                FlagshipTransportRow(
+                    layout = com.swara.music.constants.FlagshipTransportLayout.THREE,
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
                 bottom(Modifier.fillMaxWidth(), false)
             }
         }
@@ -520,7 +536,7 @@ internal fun FlagshipLandscape(
         // stacked like and chevron buttons in their own right-edge gutter so nothing can overlap them
         if (!onTv) CoverButtons(
             liked = track.liked,
-            lyricsOpen = pages.lyricsProgress > 0.35f,
+            pageOpen = pageProgress() > 0.35f,
             likeBurst = likeBurst,
             onChevron = onChevron,
             onChevronPlaced = onChevronPlaced,
@@ -937,6 +953,7 @@ private fun BoxScope.PhoneSquareCover(
     restSide: Dp,
     restStart: Dp,
     compactSide: Dp,
+    compactBottomReserve: Dp,
     leftColWidth: Dp,
     startInset: Dp,
     pageProgress: () -> Float,
@@ -970,7 +987,8 @@ private fun BoxScope.PhoneSquareCover(
                 val leftInnerStart = startInset.toPx() + 14.dp.toPx()
                 val leftInnerWidth = (leftColWidth.toPx() - leftInnerStart - 14.dp.toPx()).coerceAtLeast(cSide)
                 val compactX = leftInnerStart + (leftInnerWidth - cSide) / 2f
-                val compactY = ((fullH - 132.dp.toPx() - cSide) / 2f).coerceAtLeast(24.dp.toPx())
+                val upperAreaH = (fullH - compactBottomReserve.toPx()).coerceAtLeast(cSide + 12.dp.toPx())
+                val compactY = ((upperAreaH - cSide) / 2f).coerceAtLeast(12.dp.toPx())
                 val x = (restX + (compactX - restX) * p).roundToInt()
                 val y = (restY + (compactY - restY) * p).roundToInt()
                 val placeable = measurable.measure(Constraints.fixed(side, side))
@@ -1098,6 +1116,7 @@ private fun BoxScope.LandscapeDiscCover(
     restSide: Dp,
     restStart: Dp,
     compactSide: Dp,
+    compactBottomReserve: Dp,
     leftColWidth: Dp,
     startInset: Dp,
     pageProgress: () -> Float,
@@ -1124,7 +1143,8 @@ private fun BoxScope.LandscapeDiscCover(
                 val leftInnerStart = startInset.toPx() + 14.dp.toPx()
                 val leftInnerWidth = (leftColWidth.toPx() - leftInnerStart - 14.dp.toPx()).coerceAtLeast(cSide)
                 val compactX = leftInnerStart + (leftInnerWidth - cSide) / 2f
-                val compactY = 20.dp.toPx()
+                val upperAreaH = (fullH - compactBottomReserve.toPx()).coerceAtLeast(cSide + 12.dp.toPx())
+                val compactY = ((upperAreaH - cSide) / 2f).coerceAtLeast(12.dp.toPx())
                 val x = (restX + (compactX - restX) * p).roundToInt()
                 val y = (restY + (compactY - restY) * p).roundToInt()
                 val placeable = measurable.measure(Constraints.fixed(side, side))
@@ -1395,7 +1415,7 @@ private fun TitleLines(title: String, artist: String, modifier: Modifier, compac
 @Composable
 private fun CoverButtons(
     liked: Boolean,
-    lyricsOpen: Boolean,
+    pageOpen: Boolean,
     likeBurst: LikeBurstState,
     onChevron: () -> Unit,
     onChevronPlaced: (Rect) -> Unit,
@@ -1406,30 +1426,27 @@ private fun CoverButtons(
     modifier: Modifier = Modifier,
 ) {
     val connection = LocalPlayerConnection.current ?: return
-    val translationOn by com.swara.music.lyrics.LyricsTranslationHelper.translationOn.collectAsState()
+    val swaraHaptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     Column(
         verticalArrangement = Arrangement.spacedBy(ButtonGap),
         modifier = modifier,
     ) {
-        // Swara v2.1.7: Translate (A/文) appears ONLY while Lyrics panel is open
         androidx.compose.animation.AnimatedVisibility(
-            visible = lyricsOpen,
+            visible = pageOpen,
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(180)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) + androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(140)),
         ) {
             PressScaleActionButton(
-                icon = R.drawable.translate,
-                tint = if (translationOn) Color.Black else Color.White,
-                containerColor = if (translationOn) Color.White else Color.White.copy(alpha = 0.18f),
+                icon = if (liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
+                tint = Color.White,
+                containerColor = Color.White.copy(alpha = if (liked) 0.30f else 0.18f),
                 size = ButtonSize,
                 onClick = {
-                    if (translationOn) {
-                        com.swara.music.lyrics.LyricsTranslationHelper.triggerClearTranslations()
-                    } else {
-                        com.swara.music.lyrics.LyricsTranslationHelper.triggerManualTranslation()
-                    }
+                    swaraHaptics.play(if (liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
+                    likeBurst.likeFromButton(LikeSlot.LYRICS, liked, connection::toggleLike)
                 },
                 modifier = Modifier
+                    .likeButtonTarget(likeBurst, LikeSlot.LYRICS)
                     .onGloballyPositioned { if (!editing) studioAnchors?.capture(studioAnchors.sideButton, it) }
                     .then(if (studioPieces != null) Modifier.studioPiece(studioPieces, StudioPieces.SIDE) else Modifier),
             )

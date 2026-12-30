@@ -573,32 +573,43 @@ fun LyricsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
 
-        if (showHeader) Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .stableStatusBarsPadding()
-                .padding(horizontal = LyricsHeaderArtX)
-                // Matches where the morph layer actually draws the cover, so the hitbox sits on
-                // the artwork and the menu centres against it.
-                .padding(top = LyricsHeaderArtTopFromStatusBar, bottom = 10.dp)
-        ) {
-
-            Box(
+        if (showHeader) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .size(LyricsHeaderArtSize)
-                    .clip(RoundedCornerShape(10.dp))
+                    .fillMaxWidth()
+                    .stableStatusBarsPadding()
+                    .padding(horizontal = LyricsHeaderArtX)
+                    // Matches where the morph layer actually draws the cover, so the hitbox sits on
+                    // the artwork and the menu centres against it.
+                    .padding(top = LyricsHeaderArtTopFromStatusBar, bottom = 10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(LyricsHeaderArtSize)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { if (immersive) immersive = false else onClose() },
+                )
 
-                    .clickable { if (immersive) immersive = false else onClose() }
-            )
+                Spacer(modifier = Modifier.weight(1f))
 
-            Spacer(modifier = Modifier.weight(1f))
-
-
-
-
+                SwaraLyricsActionToolbar(
+                    hasLyrics = lines.isNotEmpty(),
+                    modifier = Modifier.graphicsLayer { alpha = 1f - immersion * 0.65f },
+                )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = LyricsHeaderArtX, end = 16.dp, bottom = 6.dp)
+                    .graphicsLayer { alpha = 1f - immersion * 0.65f },
+            ) {
+                SwaraLyricsActionToolbar(hasLyrics = lines.isNotEmpty())
+            }
         }
-
 
         val listPadding = remember { LyricsListPadding() }
         Box(
@@ -862,43 +873,6 @@ fun LyricsScreen(
                     }
                 }
             }
-
-            // Swara v2.1.14: Karaoke Mic (+ expandable 0-100% vocal slider) stacked directly above Translate button
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 18.dp, bottom = contentBottomInset + 18.dp),
-            ) {
-                SwaraLyricsKaraokeOverlay()
-                if (lines.isNotEmpty()) {
-                    val quickTranslationOn by LyricsTranslationHelper.translationOn.collectAsState()
-                    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (quickTranslationOn) Color.White else Color.Black.copy(alpha = 0.34f))
-                            .clickable {
-                                haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                if (quickTranslationOn) {
-                                    LyricsTranslationHelper.triggerClearTranslations()
-                                } else {
-                                    LyricsTranslationHelper.triggerManualTranslation()
-                                }
-                            },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.translate),
-                            contentDescription = "Terjemahkan lirik",
-                            tint = if (quickTranslationOn) Color.Black else Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
         }
 
     }
@@ -1104,6 +1078,50 @@ internal fun LyricsLoadingDots(
 
 
 @Composable
+private fun SwaraLyricsActionToolbar(
+    hasLyrics: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val quickTranslationOn by LyricsTranslationHelper.translationOn.collectAsState()
+    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        SwaraLyricsKaraokeOverlay()
+        if (hasLyrics) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (quickTranslationOn) Color.White
+                        else Color.White.copy(alpha = 0.15f),
+                    )
+                    .clickable {
+                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                        if (quickTranslationOn) {
+                            LyricsTranslationHelper.triggerClearTranslations()
+                        } else {
+                            LyricsTranslationHelper.triggerManualTranslation()
+                        }
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.translate),
+                    contentDescription = "Terjemahkan lirik",
+                    tint = if (quickTranslationOn) Color.Black else Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
     val karaokeEnabled by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
     val vocalLevel by com.swara.music.playback.audio.SwaraKaraokeState.vocalLevel.collectAsState()
@@ -1117,56 +1135,66 @@ private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
+            .height(36.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(
                 if (karaokeEnabled) Color.White.copy(alpha = 0.22f)
-                else Color.Black.copy(alpha = 0.34f),
+                else Color.White.copy(alpha = 0.15f),
             )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = if (karaokeEnabled) 4.dp else 0.dp),
     ) {
-        androidx.compose.animation.AnimatedVisibility(
-            visible = karaokeEnabled && sliderExpanded,
+        AnimatedVisibility(
+            visible = karaokeEnabled,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(start = 8.dp, end = 2.dp),
             ) {
                 Text(
                     text = if (vocalLevel <= 0.05f) "0%" else "${(vocalLevel * 100).toInt()}%",
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                )
-                androidx.compose.material3.Slider(
-                    value = vocalLevel,
-                    onValueChange = { v ->
-                        val step = (v * 10f).toInt()
-                        if (step != lastStep.intValue) {
-                            lastStep.intValue = step
-                            haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable {
+                            haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tap)
+                            sliderExpanded = !sliderExpanded
                         }
-                        com.swara.music.playback.audio.SwaraKaraokeState.setVocalLevel(v)
-                    },
-                    onValueChangeFinished = {
-                        haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                    },
-                    valueRange = 0f..1f,
-                    modifier = Modifier.width(126.dp).height(28.dp),
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.28f),
-                    ),
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
+                AnimatedVisibility(visible = sliderExpanded) {
+                    androidx.compose.material3.Slider(
+                        value = vocalLevel,
+                        onValueChange = { v ->
+                            val step = (v * 10f).toInt()
+                            if (step != lastStep.intValue) {
+                                lastStep.intValue = step
+                                haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+                            }
+                            com.swara.music.playback.audio.SwaraKaraokeState.setVocalLevel(v)
+                        },
+                        onValueChangeFinished = {
+                            haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                        },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.width(116.dp).height(26.dp),
+                        colors = androidx.compose.material3.SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.28f),
+                        ),
+                    )
+                }
             }
         }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(36.dp)
+                .size(if (karaokeEnabled) 28.dp else 36.dp)
                 .clip(CircleShape)
                 .background(if (karaokeEnabled) Color.White else Color.Transparent)
                 .clickable {
@@ -1187,9 +1215,10 @@ private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
             Icon(
                 painter = painterResource(R.drawable.mic),
                 contentDescription = "Mode Karaoke",
-                tint = if (karaokeEnabled) Color.Black else Color.White.copy(alpha = 0.90f),
-                modifier = Modifier.size(18.dp),
+                tint = if (karaokeEnabled) Color.Black else Color.White.copy(alpha = 0.92f),
+                modifier = Modifier.size(if (karaokeEnabled) 15.dp else 18.dp),
             )
         }
     }
 }
+
