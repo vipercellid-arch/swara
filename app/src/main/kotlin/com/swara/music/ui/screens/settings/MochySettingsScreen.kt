@@ -270,13 +270,13 @@ private val SettingsIndex = listOf(
     SettingsEntry("Force playback", "Experimental", "experimental_settings", "fallback skip error stream failed youtube"),
 )
 
-internal val BubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF2F3F7) else Color(0xFF1C1C1E)
-private val SelectedBubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE2E5EE) else Color(0xFF3A3A3E)
+internal val BubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF1C1C1E)
+private val SelectedBubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE4ECF7) else Color(0xFF3A3A3E)
 
 // the header holds the mochy mark with the big "Settings" under it, taller than search's title-only header
 private val SettingsTitleBlockHeight = 88.dp
 private val SettingsMarkSize = 32.dp
-internal val IconBgColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE5E7EE) else Color(0xFF333338)
+internal val IconBgColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFEEF2F7) else Color(0xFF333338)
 
 @Composable
 fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null) {

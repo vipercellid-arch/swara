@@ -337,7 +337,7 @@ private fun ProfileBackdrop(state: ProfileMorphState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = state.backdrop.value) }
+            .drawBehind { drawRect(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF2F4F8) else Color.Black, alpha = state.backdrop.value) }
             .recapDots(color = { ProfileDots }, alpha = { state.backdrop.value * state.backdrop.value }),
     )
 }

@@ -180,31 +180,81 @@ private val RelatedArtistsMap: Map<String, List<String>> = mapOf(
  */
 internal object OnboardingArtistPrefetcher {
     val cache = java.util.concurrent.ConcurrentHashMap<String, PickerArtist>()
-    private val sem = Semaphore(6)
+    private val sem = Semaphore(8)
     @Volatile
     private var started = false
+
+    private fun fetchDeezerArtistThumb(name: String): String? = runCatching {
+        val encoded = java.net.URLEncoder.encode(name.trim(), "UTF-8")
+        val url = java.net.URL("https://api.deezer.com/search/artist?q=$encoded&limit=1")
+        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 4000
+            readTimeout = 4500
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "SwaraMusic/2.3.4 (Android)")
+        }
+        try {
+            if (conn.responseCode in 200..299) {
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val root = org.json.JSONObject(body)
+                val arr = root.optJSONArray("data")
+                if (arr != null && arr.length() > 0) {
+                    val obj = arr.getJSONObject(0)
+                    obj.optString("picture_medium").takeIf { it.startsWith("http") }
+                        ?: obj.optString("picture_big").takeIf { it.startsWith("http") }
+                        ?: obj.optString("picture").takeIf { it.startsWith("http") }
+                } else null
+            } else null
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrNull()
+
+    suspend fun resolveArtistReliable(name: String, key: String): PickerArtist? {
+        cache[key]?.takeIf { !it.thumbnailUrl.isNullOrBlank() && !it.ytId.isNullOrBlank() }?.let { return it }
+        val ytFound = runCatching {
+            YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                .getOrNull()?.items?.filterIsInstance<ArtistItem>()
+                ?.firstOrNull { !it.thumbnail.isNullOrBlank() }
+                ?: YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                    .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+        }.getOrNull()
+
+        var ytId = ytFound?.id
+        var thumb = ytFound?.thumbnail?.takeIf { it.isNotBlank() }
+
+        if (thumb.isNullOrBlank()) {
+            thumb = fetchDeezerArtistThumb(name)
+        }
+        if (thumb.isNullOrBlank()) {
+            thumb = runCatching {
+                YouTube.search(name, YouTube.SearchFilter.FILTER_SONG)
+                    .getOrNull()?.items?.firstOrNull()?.thumbnail?.takeIf { it.isNotBlank() }
+            }.getOrNull()
+        }
+
+        if (ytId != null || !thumb.isNullOrBlank()) {
+            val resolved = PickerArtist(
+                key = key,
+                name = name,
+                ytId = ytId,
+                thumbnailUrl = thumb,
+            )
+            cache[key] = resolved
+            return resolved
+        }
+        return null
+    }
 
     fun warmUp(scope: kotlinx.coroutines.CoroutineScope) {
         if (started) return
         started = true
         InitialSeedArtistNames.forEach { name ->
             val key = name.lowercase()
-            if (cache.containsKey(key)) return@forEach
+            if (cache[key]?.thumbnailUrl?.isNotBlank() == true) return@forEach
             scope.launch(Dispatchers.IO) {
                 sem.withPermit {
-                    if (cache.containsKey(key)) return@withPermit
-                    val found = runCatching {
-                        YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
-                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
-                    }.getOrNull()
-                    if (found != null) {
-                        cache[key] = PickerArtist(
-                            key = key,
-                            name = name,
-                            ytId = found.id,
-                            thumbnailUrl = found.thumbnail,
-                        )
-                    }
+                    resolveArtistReliable(name, key)
                 }
             }
         }
@@ -246,24 +296,24 @@ fun OnboardingArtistPickerStep(
     val resolveSemaphore = remember { Semaphore(8) }
 
     fun ensureResolved(artist: PickerArtist) {
-        if (artist.thumbnailUrl != null && artist.ytId != null) return
-        if (resolvedCache.containsKey(artist.key)) return
+        if (!artist.thumbnailUrl.isNullOrBlank() && !artist.ytId.isNullOrBlank()) return
+        if (resolvedCache[artist.key]?.thumbnailUrl?.isNotBlank() == true) {
+            val cached = resolvedCache[artist.key]!!
+            val idx = displayedArtists.indexOfFirst { it.key == artist.key }
+            if (idx >= 0 && displayedArtists[idx].thumbnailUrl.isNullOrBlank()) {
+                displayedArtists[idx] = cached
+            }
+            return
+        }
         scope.launch(Dispatchers.IO) {
             resolveSemaphore.withPermit {
-                if (resolvedCache.containsKey(artist.key)) return@withPermit
-                val found = runCatching {
-                    YouTube.search(artist.name, YouTube.SearchFilter.FILTER_ARTIST)
-                        .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
-                }.getOrNull()
-                if (found != null) {
-                    val upgraded = PickerArtist(
-                        key = artist.key,
-                        name = artist.name,
-                        ytId = found.id,
-                        thumbnailUrl = found.thumbnail,
-                    )
+                val upgraded = OnboardingArtistPrefetcher.resolveArtistReliable(artist.name, artist.key)
+                    ?: run {
+                        delay(450L)
+                        OnboardingArtistPrefetcher.resolveArtistReliable(artist.name, artist.key)
+                    }
+                if (upgraded != null) {
                     withContext(Dispatchers.Main) {
-                        OnboardingArtistPrefetcher.cache[artist.key] = upgraded
                         resolvedCache[artist.key] = upgraded
                         val idx = displayedArtists.indexOfFirst { it.key == artist.key }
                         if (idx >= 0) {

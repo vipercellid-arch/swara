@@ -28,26 +28,51 @@ internal const val RecapMinSongs = 10
 internal const val RecapFirstDay = 3
 
 @Immutable
-data class StatsRange(val kind: Kind, val year: Int, val month: Int = 1) {
-    enum class Kind { Month, Year }
+data class StatsRange(val kind: Kind, val year: Int, val month: Int = 1, val day: Int = 1) {
+    enum class Kind { Week, Month, Year, AllTime }
 
-    val start: LocalDate get() = if (kind == Kind.Month) LocalDate.of(year, month, 1) else LocalDate.of(year, 1, 1)
-    val endExclusive: LocalDate get() = if (kind == Kind.Month) start.plusMonths(1) else start.plusYears(1)
+    val start: LocalDate get() = when (kind) {
+        Kind.Week -> LocalDate.of(year, month, day.coerceIn(1, Month.of(month).length(java.time.Year.isLeap(year.toLong()))))
+        Kind.Month -> LocalDate.of(year, month, 1)
+        Kind.Year -> LocalDate.of(year, 1, 1)
+        Kind.AllTime -> LocalDate.of(2020, 1, 1)
+    }
+    val endExclusive: LocalDate get() = when (kind) {
+        Kind.Week -> start.plusDays(7)
+        Kind.Month -> start.plusMonths(1)
+        Kind.Year -> start.plusYears(1)
+        Kind.AllTime -> LocalDate.of(year + 1, 1, 1)
+    }
 
     val monthName: String get() = Month.of(month).getDisplayName(TextStyle.FULL, Locale.getDefault())
 
-    /** What the recap calls the period: "October", or "2026" for a whole year. */
-    val label: String get() = if (kind == Kind.Month) monthName else "$year"
+    /** What the recap calls the period: "Minggu Ini", "Desember", "2026", or "Sepanjang Waktu". */
+    val label: String get() = when (kind) {
+        Kind.Week -> "Minggu Ini"
+        Kind.Month -> monthName
+        Kind.Year -> "$year"
+        Kind.AllTime -> "Sepanjang Waktu"
+    }
 
-    fun previous(): StatsRange =
-        if (kind == Kind.Month) monthOf(start.minusMonths(1)) else StatsRange(Kind.Year, year - 1)
+    fun previous(): StatsRange = when (kind) {
+        Kind.Week -> weekOf(start.minusDays(7))
+        Kind.Month -> monthOf(start.minusMonths(1))
+        Kind.Year -> StatsRange(Kind.Year, year - 1)
+        Kind.AllTime -> StatsRange(Kind.AllTime, year - 1)
+    }
 
-    /** Days in the month, or 12 for a year: how many buckets [ListeningStats.bucketMs] has. */
-    val bucketCount: Int get() = if (kind == Kind.Month) start.lengthOfMonth() else 12
+    /** Days in week/month, or 12 months for year/all-time. */
+    val bucketCount: Int get() = when (kind) {
+        Kind.Week -> 7
+        Kind.Month -> start.lengthOfMonth()
+        Kind.Year, Kind.AllTime -> 12
+    }
 
     companion object {
+        fun weekOf(startDate: LocalDate) = StatsRange(Kind.Week, startDate.year, startDate.monthValue, startDate.dayOfMonth)
         fun monthOf(date: LocalDate) = StatsRange(Kind.Month, date.year, date.monthValue)
         fun yearOf(date: LocalDate) = StatsRange(Kind.Year, date.year)
+        fun allTimeOf(date: LocalDate) = StatsRange(Kind.AllTime, date.year)
     }
 }
 
@@ -127,6 +152,7 @@ class ListeningStats(
     val previousTotalMs: Long? = null,
     val previousIsPartial: Boolean = false,
     val topAlbums: List<RecapAlbum> = emptyList(),
+    val dayOfYearMs: Map<LocalDate, Long> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = plays == 0
 
@@ -249,7 +275,11 @@ internal object RecapRepository {
             val at = storedMillisToDateTime(e.timestamp)
             weekday[at.dayOfWeek.value - 1] += ms
             hour[at.hour] += ms
-            val bucket = if (range.kind == StatsRange.Kind.Month) at.dayOfMonth - 1 else at.monthValue - 1
+            val bucket = when (range.kind) {
+                StatsRange.Kind.Week -> ChronoUnit.DAYS.between(range.start, at.toLocalDate()).toInt()
+                StatsRange.Kind.Month -> at.dayOfMonth - 1
+                StatsRange.Kind.Year, StatsRange.Kind.AllTime -> at.monthValue - 1
+            }
             if (bucket in buckets.indices) buckets[bucket] += ms
         }
 
@@ -414,6 +444,7 @@ private fun ListeningStats.withExtras(
         previousTotalMs = previousTotalMs,
         previousIsPartial = previousIsPartial,
         topAlbums = topAlbums,
+        dayOfYearMs = dayMs,
     )
 }
 

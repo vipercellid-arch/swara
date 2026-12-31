@@ -32,6 +32,7 @@ import java.util.Locale
 
 enum class WrapShareCardKind(val label: String) {
     FINAL_SUMMARY("Ringkasan Swara Wrap"),
+    STATS_SUMMARY("Ringkasan Statistik"),
     TOP5_ARTISTS("5 Artis Teratas"),
     TOP5_SONGS("5 Lagu Teratas"),
     RECEIPT("Struk Swara"),
@@ -59,9 +60,10 @@ object SwaraWrapShareRenderer {
         userName: String,
         kind: WrapShareCardKind,
         topGenreName: String? = null,
+        topGenres: List<String> = emptyList(),
         highRes4k: Boolean = false,
     ): Bitmap = withContext(Dispatchers.IO) {
-        val cacheKey = "${kind.name}_${stats.range.year}_${stats.range.label}_${stats.totalMs}_${stats.topSongs.firstOrNull()?.id.orEmpty()}_${highRes4k}"
+        val cacheKey = "${kind.name}_${stats.range.kind.name}_${stats.range.year}_${stats.range.label}_${stats.totalMs}_${stats.topSongs.firstOrNull()?.id.orEmpty()}_${highRes4k}"
         cardCache[cacheKey]?.takeIf { !it.isRecycled }?.let { return@withContext it }
         val w = if (highRes4k) 1440 else 1080
         val h = if (highRes4k) 2560 else 1920
@@ -74,16 +76,23 @@ object SwaraWrapShareRenderer {
         val markWhite = loadDrawableBitmap(context, R.drawable.ic_swara_mark_white, 64)
         val artistUrls = stats.topArtists.take(5).map { it.thumbnailUrl }
         val songUrls = stats.topSongs.take(5).map { it.thumbnailUrl }
+        val albumUrls = if (kind == WrapShareCardKind.STATS_SUMMARY) {
+            stats.topAlbums.take(3).map { it.thumbnailUrl }
+        } else {
+            emptyList()
+        }
 
-        val (artistBmps, songBmps) = coroutineScope {
+        val (artistBmps, songBmps, albumBmps) = coroutineScope {
             val aDef = async { artistUrls.map { u -> async { loadBitmapFast(u) } }.awaitAll() }
             val sDef = async { songUrls.map { u -> async { loadBitmapFast(u) } }.awaitAll() }
-            aDef.await() to sDef.await()
+            val alDef = async { albumUrls.map { u -> async { loadBitmapFast(u) } }.awaitAll() }
+            Triple(aDef.await(), sDef.await(), alDef.await())
         }
 
         val heroArtistBmp = artistBmps.firstOrNull { it != null } ?: songBmps.firstOrNull { it != null }
         val heroSongBmp = songBmps.firstOrNull { it != null } ?: artistBmps.firstOrNull { it != null }
-        val resolvedGenre = topGenreName?.takeIf { it.isNotBlank() } ?: resolveFallbackGenre(stats)
+        val resolvedGenre = topGenreName?.takeIf { it.isNotBlank() } ?: topGenres.firstOrNull() ?: resolveFallbackGenre(stats)
+        val resolvedGenres = if (topGenres.isNotEmpty()) topGenres.take(4) else listOf(resolvedGenre)
 
         when (kind) {
             WrapShareCardKind.TOP5_ARTISTS -> drawArchivalTopArtistsCard(
@@ -91,6 +100,9 @@ object SwaraWrapShareRenderer {
             )
             WrapShareCardKind.TOP5_SONGS -> drawArchivalTopSongsCard(
                 context, canvas, 1080, 1920, stats, heroSongBmp, songBmps, markWhite,
+            )
+            WrapShareCardKind.STATS_SUMMARY -> drawStatsCrimsonCard(
+                canvas, 1080, 1920, stats, resolvedGenres, artistBmps, songBmps, albumBmps, markWhite,
             )
             WrapShareCardKind.FINAL_SUMMARY,
             WrapShareCardKind.RECEIPT,
@@ -537,6 +549,203 @@ object SwaraWrapShareRenderer {
 
         canvas.drawText("Genre teratas", rightX, statY, statLabelPaint)
         canvas.drawText(trimText(topGenre, statValPaint, colW), rightX, statY + 106f, statValPaint)
+    }
+
+    // ============================================================================================
+    // 4. STATS SCREEN SUMMARY — RICH CRIMSON/BURGUNDY CARD (BitChord-inspired)
+    // ============================================================================================
+    private fun drawStatsCrimsonCard(
+        canvas: Canvas,
+        w: Int,
+        h: Int,
+        stats: ListeningStats,
+        genres: List<String>,
+        artistBitmaps: List<Bitmap?>,
+        songBitmaps: List<Bitmap?>,
+        albumBitmaps: List<Bitmap?>,
+        markWhite: Bitmap?,
+    ) {
+        val left = 68f
+        val right = w - 68f
+        val periodLabel = formatPeriodLabel(stats)
+        val minutes = (stats.totalMs / 60_000L).coerceAtLeast(0L)
+        val nf = NumberFormat.getIntegerInstance(Locale("id", "ID"))
+
+        // Rich Crimson / Burgundy to Obsidian Dark Gradient
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, w.toFloat() * 0.35f, h.toFloat(),
+                intArrayOf(0xFF6B1426.toInt(), 0xFF3A0B18.toInt(), 0xFF14060A.toInt()),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
+
+        // Top Bar: Period + Swara Brand
+        val periodPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFB4C2.toInt()
+            textSize = 30f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        canvas.drawText(trimText("Kilas Balik • $periodLabel", periodPaint, w - 320f), left, 114f, periodPaint)
+
+        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            textSize = 34f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("Swara", right, 114f, brandPaint)
+        if (markWhite != null) {
+            val brandW = brandPaint.measureText("Swara")
+            val iconRect = RectF(right - brandW - 50f, 82f, right - brandW - 12f, 120f)
+            canvas.drawBitmap(markWhite, null, iconRect, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+
+        // Hero Minutes Listened
+        val heroSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xCCFFFFFF.toInt()
+            textSize = 28f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val heroNumPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            textSize = 96f
+            letterSpacing = -0.03f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        canvas.drawText("Menit Mendengarkan", left, 198f, heroSubPaint)
+        canvas.drawText(nf.format(minutes), left, 294f, heroNumPaint)
+        val metaLine = "${nf.format(stats.plays)} putaran • ${nf.format(stats.songCount)} lagu • ${nf.format(stats.artistCount)} artis"
+        canvas.drawText(metaLine, left, 344f, heroSubPaint)
+
+        drawHairline(canvas, left, right, 384f)
+
+        // 2-Column Rich List: Lagu Teratas (left, square covers) | Artis Teratas (right, circle avatars)
+        val colGap = 40f
+        val colW = (right - left - colGap) / 2f
+        val rightX = left + colW + colGap
+
+        val secPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFB4C2.toInt()
+            textSize = 26f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        canvas.drawText("Lagu Teratas", left, 444f, secPaint)
+        canvas.drawText("Artis Teratas", rightX, 444f, secPaint)
+
+        val rankPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x88FFFFFF.toInt()
+            textSize = 28f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            textSize = 27f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val subItemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xA8FFFFFF.toInt()
+            textSize = 21f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x28FFFFFF.toInt() }
+
+        val rowStep = 122f
+        val rowStartY = 486f
+        val thumbSize = 84f
+
+        stats.topSongs.take(5).forEachIndexed { i, song ->
+            val top = rowStartY + i * rowStep
+            canvas.drawText("${i + 1}", left, top + 52f, rankPaint)
+            val artRect = RectF(left + 36f, top, left + 36f + thumbSize, top + thumbSize)
+            val save = canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(artRect, 16f, 16f, Path.Direction.CW) })
+            val bmp = songBitmaps.getOrNull(i)
+            if (bmp != null) drawCenterCropBitmap(canvas, bmp, artRect) else canvas.drawRect(artRect, placeholderPaint)
+            canvas.restoreToCount(save)
+
+            val tx = artRect.right + 18f
+            val maxTw = left + colW - tx
+            canvas.drawText(trimText(song.title, titlePaint, maxTw), tx, top + 38f, titlePaint)
+            canvas.drawText(trimText(song.artistName, subItemPaint, maxTw), tx, top + 68f, subItemPaint)
+        }
+
+        stats.topArtists.take(5).forEachIndexed { i, artist ->
+            val top = rowStartY + i * rowStep
+            canvas.drawText("${i + 1}", rightX, top + 52f, rankPaint)
+            val avRect = RectF(rightX + 36f, top, rightX + 36f + thumbSize, top + thumbSize)
+            val save = canvas.save()
+            canvas.clipPath(Path().apply { addOval(avRect, Path.Direction.CW) })
+            val bmp = artistBitmaps.getOrNull(i)
+            if (bmp != null) drawCenterCropBitmap(canvas, bmp, avRect) else canvas.drawOval(avRect, placeholderPaint)
+            canvas.restoreToCount(save)
+
+            val tx = avRect.right + 18f
+            val maxTw = right - tx
+            canvas.drawText(trimText(artist.name, titlePaint, maxTw), tx, top + 38f, titlePaint)
+            val artistMins = (artist.playTimeMs / 60_000L).coerceAtLeast(1L)
+            canvas.drawText("$artistMins mnt", tx, top + 68f, subItemPaint)
+        }
+
+        // Album Teratas (3-cover row)
+        var cursorY = rowStartY + 5 * rowStep + 22f
+        if (stats.topAlbums.isNotEmpty()) {
+            drawHairline(canvas, left, right, cursorY)
+            cursorY += 54f
+            canvas.drawText("Album Teratas", left, cursorY, secPaint)
+            cursorY += 26f
+            val albumCount = minOf(3, stats.topAlbums.size)
+            val gap = 24f
+            val cardW = (right - left - gap * 2f) / 3f
+            val coverSize = minOf(cardW, 250f)
+            for (i in 0 until albumCount) {
+                val alb = stats.topAlbums[i]
+                val ax = left + i * (cardW + gap)
+                val rect = RectF(ax, cursorY, ax + coverSize, cursorY + coverSize)
+                val save = canvas.save()
+                canvas.clipPath(Path().apply { addRoundRect(rect, 22f, 22f, Path.Direction.CW) })
+                val bmp = albumBitmaps.getOrNull(i)
+                if (bmp != null) drawCenterCropBitmap(canvas, bmp, rect) else canvas.drawRect(rect, placeholderPaint)
+                canvas.restoreToCount(save)
+                canvas.drawText(trimText(alb.title, titlePaint, coverSize), ax, rect.bottom + 34f, titlePaint)
+                canvas.drawText(trimText(alb.artistName, subItemPaint, coverSize), ax, rect.bottom + 62f, subItemPaint)
+            }
+            cursorY += coverSize + 96f
+        }
+
+        // Genre Teratas Chips
+        val chipY = minOf(cursorY + 24f, h - 220f)
+        canvas.drawText("Genre Teratas", left, chipY, secPaint)
+        val chipBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF.toInt() }
+        val chipBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x44FFFFFF.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+        }
+        val chipText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            textSize = 25f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        var cx = left
+        val cyTop = chipY + 24f
+        val chipH = 56f
+        genres.take(4).forEach { g ->
+            val label = trimText(g, chipText, 240f)
+            val tw = chipText.measureText(label)
+            val cw = tw + 44f
+            if (cx + cw <= right) {
+                val r = RectF(cx, cyTop, cx + cw, cyTop + chipH)
+                canvas.drawRoundRect(r, 28f, 28f, chipBg)
+                canvas.drawRoundRect(r, 28f, 28f, chipBorder)
+                canvas.drawText(label, cx + 22f, cyTop + 37f, chipText)
+                cx += cw + 16f
+            }
+        }
+
+        drawSwaraFooter(canvas, w, h, markWhite, "swaraapp.my.id")
     }
 
     internal fun resolveFallbackGenre(stats: ListeningStats): String {

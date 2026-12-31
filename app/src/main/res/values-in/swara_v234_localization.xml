@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_rec_floating_lyrics">Tampilkan lirik mengambang di atas aplikasi lain</string>
+    <plurals name="profile_unit_songs">
+        <item quantity="other">Lagu</item>
+    </plurals>
+    <plurals name="profile_unit_hours">
+        <item quantity="other">Jam</item>
+    </plurals>
+    <plurals name="profile_unit_minutes">
+        <item quantity="other">Menit</item>
+    </plurals>
+</resources>

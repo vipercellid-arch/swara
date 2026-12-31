@@ -313,19 +313,27 @@ private fun ListensCard(total: ListenTotal, width: Dp, onClick: () -> Unit, modi
         modifier = modifier
             .width(width)
             .clip(RoundedCornerShape(18.dp))
-            .background(ListensCardGrey)
+            .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color.White else ListensCardGrey)
             .clickable(onClick = onClick)
             .padding(start = 22.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
     ) {
         Row {
             Text(
                 text = stringResource(R.string.profile_total_listens),
-                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.04).em, color = Color.White),
+                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.04).em, color = com.swara.music.ui.screens.audiolab.LabColors.Primary),
                 modifier = Modifier.alignByBaseline(),
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = total.label,
+                text = when {
+                    java.util.Locale.getDefault().language.let { it == "id" || it == "in" } -> when (total.label) {
+                        "ALL TIME" -> "SEPANJANG WAKTU"
+                        "THIS MONTH" -> "BULAN INI"
+                        "THIS WEEK" -> "MINGGU INI"
+                        else -> total.label
+                    }
+                    else -> total.label
+                },
                 style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 9.5.sp, color = Color(0xFF8A8A8A)),
                 modifier = Modifier.alignByBaseline(),
             )

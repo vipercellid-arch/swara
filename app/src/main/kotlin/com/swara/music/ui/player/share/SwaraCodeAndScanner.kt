@@ -1252,8 +1252,15 @@ fun SwaraUniversalScannerSheet(
                 ) {
                     if (hasCamPermission) {
                         val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+                        val boundProviderRef = remember { java.util.concurrent.atomic.AtomicReference<ProcessCameraProvider?>(null) }
+                        val disposedFlag = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
                         DisposableEffect(Unit) {
-                            onDispose { cameraExecutor.shutdown() }
+                            onDispose {
+                                disposedFlag.set(true)
+                                runCatching { boundProviderRef.getAndSet(null)?.unbindAll() }
+                                runCatching { ProcessCameraProvider.getInstance(context).get().unbindAll() }
+                                runCatching { cameraExecutor.shutdownNow() }
+                            }
                         }
                         AndroidView(
                             factory = { ctx ->
@@ -1263,7 +1270,13 @@ fun SwaraUniversalScannerSheet(
                                 }
                                 val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                                 cameraProviderFuture.addListener({
-                                    val cameraProvider = cameraProviderFuture.get()
+                                    if (disposedFlag.get()) return@addListener
+                                    val cameraProvider = runCatching { cameraProviderFuture.get() }.getOrNull() ?: return@addListener
+                                    if (disposedFlag.get()) {
+                                        runCatching { cameraProvider.unbindAll() }
+                                        return@addListener
+                                    }
+                                    boundProviderRef.set(cameraProvider)
                                     val targetRot = previewView.display?.rotation ?: android.view.Surface.ROTATION_0
                                     val preview = Preview.Builder()
                                         .setTargetRotation(targetRot)

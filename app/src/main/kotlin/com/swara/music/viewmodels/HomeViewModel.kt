@@ -129,7 +129,7 @@ class HomeViewModel @Inject constructor(
     val starterSongs = MutableStateFlow<List<StarterSong>?>(null)
 
     /** Library artists (onboarding's picks on a new install), for the hero before there's any history. */
-    val libraryArtists = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true)
+    val libraryArtists = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true)
         .map { artists -> artists.filter { it.artist.isYouTubeArtist }.take(5) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Lazily, emptyList())
@@ -866,9 +866,9 @@ class HomeViewModel @Inject constructor(
             return
         }
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-        val picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+        val picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
             .filter { it.artist.isYouTubeArtist }
-            .take(5)
+            .take(6)
         try {
             starterSongs.value = coroutineScope {
                 picked.map { artist ->
@@ -912,7 +912,7 @@ class HomeViewModel @Inject constructor(
             "hindi", "punjabi", "bhojpuri", "desi", "carnatic", "hindustani",
             "soundtrack", "musical", "reggae", "caribbean", "latin", "salsa",
             "bachata", "cumbia", "sertanejo", "regional mexican", "children",
-            "kids", "lullab", "schlager", "anime",
+            "kids", "lullab", "schlager", "anime", "indonesian rock", "dance & electronic", "favorit selamanya",
         ).any { it in t }
     }
 
@@ -942,9 +942,9 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun buildOnboardingPersonalizedSections(): List<HomePage.Section> {
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-        var picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+        var picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
             .filter { it.artist.isYouTubeArtist }
-            .take(6)
+            .take(8)
         if (picked.isEmpty()) {
             val seedNames = context.dataStore.get(com.swara.music.constants.FavoriteArtistsSeedKey, "")
                 .split("|", ",")
@@ -969,9 +969,9 @@ class HomeViewModel @Inject constructor(
                         }
                     }
                 }
-                picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+                picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
                     .filter { it.artist.isYouTubeArtist }
-                    .take(6)
+                    .take(8)
             }
         }
         if (picked.isEmpty()) return emptyList()
@@ -1362,7 +1362,7 @@ class HomeViewModel @Inject constructor(
         // Swara v2.3.1: Observe onboarding artist picks so Home personalizes immediately
         viewModelScope.launch(Dispatchers.IO) {
             var hadPickedArtists = false
-            database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true)
+            database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true)
                 .map { list -> list.count { it.artist.isYouTubeArtist } }
                 .distinctUntilChanged()
                 .collect { count ->

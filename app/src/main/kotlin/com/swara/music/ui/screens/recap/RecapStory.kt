@@ -257,18 +257,20 @@ private fun shortMonthName(month: Int, isId: Boolean): String {
 
 private fun shortPeriodHeader(range: StatsRange, isId: Boolean): String {
     val yy = (range.year % 100).toString().padStart(2, '0')
-    return if (range.kind == StatsRange.Kind.Month) {
-        "${localizedMonthName(range.month, isId)} $yy"
-    } else {
-        "${range.year}"
+    return when (range.kind) {
+        StatsRange.Kind.Week -> if (isId) "Minggu Ini" else "This Week"
+        StatsRange.Kind.Month -> "${localizedMonthName(range.month, isId)} $yy"
+        StatsRange.Kind.Year -> "${range.year}"
+        StatsRange.Kind.AllTime -> if (isId) "Sepanjang Waktu" else "All Time"
     }
 }
 
 private fun fullPeriodTitle(range: StatsRange, isId: Boolean): String {
-    return if (range.kind == StatsRange.Kind.Month) {
-        "${localizedMonthName(range.month, isId)} ${range.year}"
-    } else {
-        "${range.year}"
+    return when (range.kind) {
+        StatsRange.Kind.Week -> if (isId) "Minggu Ini" else "This Week"
+        StatsRange.Kind.Month -> "${localizedMonthName(range.month, isId)} ${range.year}"
+        StatsRange.Kind.Year -> "${range.year}"
+        StatsRange.Kind.AllTime -> if (isId) "Sepanjang Waktu" else "All Time"
     }
 }
 
@@ -473,7 +475,7 @@ internal fun RecapStoryHost(
             data.stats.repeat?.song?.id?.let(::add)
             data.songs.take(6).forEach { add(it.id) }
         }.distinct()
-        snippetPlayer.preload(candidateIds, maxWaitMs = 4_200L)
+        snippetPlayer.preload(candidateIds, maxWaitMs = 6_000L)
         val remain = 900L - (System.currentTimeMillis() - started)
         if (remain > 0L) delay(remain)
         preloading = false
@@ -1007,12 +1009,19 @@ private fun IntroSlide(
 ) {
     ReplayHapticBeats(140, 320, accentAtMs = 460, paused = paused)
     val range = data.stats.range
-    val monthOrLabel = if (range.kind == StatsRange.Kind.Month) {
-        localizedMonthName(range.month, isId)
-    } else {
-        if (isId) "Kilas Balik" else "Your Year"
+    val monthOrLabel = when (range.kind) {
+        StatsRange.Kind.Week -> if (isId) "Kilas Balik" else "Your Week"
+        StatsRange.Kind.Month -> localizedMonthName(range.month, isId)
+        StatsRange.Kind.Year -> if (isId) "Kilas Balik" else "Your Year"
+        StatsRange.Kind.AllTime -> if (isId) "Kilas Balik" else "Your Journey"
     }
-    val yearStr = "${range.year}"
+    val yearStr = when (range.kind) {
+        StatsRange.Kind.Week -> if (isId) "Minggu Ini" else "This Week"
+        StatsRange.Kind.Month -> "${range.year}"
+        StatsRange.Kind.Year -> "${range.year}"
+        StatsRange.Kind.AllTime -> if (isId) "Semua Waktu" else "All Time"
+    }
+    val yearFontSize = if (range.kind == StatsRange.Kind.Week || range.kind == StatsRange.Kind.AllTime) 40.sp else 62.sp
     val locale = activeLocale(isId)
     val nf = remember(locale) { NumberFormat.getIntegerInstance(locale) }
 
@@ -1072,8 +1081,8 @@ private fun IntroSlide(
                 color = accent,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Black,
-                fontSize = 62.sp,
-                lineHeight = 64.sp,
+                fontSize = yearFontSize,
+                lineHeight = if (yearFontSize == 62.sp) 64.sp else 44.sp,
                 letterSpacing = (-2.0).sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -1330,6 +1339,8 @@ private fun BiggestDaySlide(
         CalendarHeatmapCard(
             range = stats.range,
             buckets = buckets,
+            dayOfYearMs = stats.dayOfYearMs,
+            peakDate = peakDate,
             peakIndex = peakHighlightIdx,
             accent = accent,
             isId = isId,
@@ -1398,19 +1409,18 @@ private fun BiggestDaySlide(
 private fun CalendarHeatmapCard(
     range: StatsRange,
     buckets: List<Long>,
+    dayOfYearMs: Map<LocalDate, Long>,
+    peakDate: LocalDate?,
     peakIndex: Int,
     accent: Color,
     isId: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val clock = LocalReplayClock.current
-    val maxVal = remember(buckets) { (buckets.maxOrNull() ?: 1L).coerceAtLeast(1L) }
-    val leadingOffset = remember(range) {
-        if (range.kind == StatsRange.Kind.Month) range.start.dayOfWeek.value - 1 else 0
-    }
-    val cols = if (range.kind == StatsRange.Kind.Month) 7 else 4
-    val dayHeaders = remember(isId) {
-        if (isId) listOf("S", "S", "R", "K", "J", "S", "M") else listOf("M", "T", "W", "T", "F", "S", "S")
+    val isYearMatrix = range.kind == StatsRange.Kind.Year || range.kind == StatsRange.Kind.AllTime
+    val monthLetters = remember(isId) {
+        if (isId) listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+        else listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
     }
 
     Column(
@@ -1418,33 +1428,152 @@ private fun CalendarHeatmapCard(
             .clip(RoundedCornerShape(22.dp))
             .background(Color.White.copy(alpha = 0.07f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {
-        if (range.kind == StatsRange.Kind.Month) {
+        if (isYearMatrix) {
+            // BitChord-style 12-row (J F M A M J J A S O N D) x 31-day horizontal heatmap matrix
+            val matrix = remember(dayOfYearMs) {
+                val arr = Array(12) { LongArray(31) }
+                dayOfYearMs.forEach { (d, ms) ->
+                    val m = (d.monthValue - 1).coerceIn(0, 11)
+                    val dayIdx = (d.dayOfMonth - 1).coerceIn(0, 30)
+                    arr[m][dayIdx] += ms
+                }
+                arr
+            }
+            val maxDayVal = remember(matrix) {
+                var best = 1L
+                for (m in 0 until 12) for (d in 0 until 31) if (matrix[m][d] > best) best = matrix[m][d]
+                best
+            }
+            val peakMonthIdx = (peakDate?.monthValue?.minus(1)) ?: peakIndex.coerceIn(0, 11)
+            val peakDayIdx = (peakDate?.dayOfMonth?.minus(1)) ?: 14
+            val isLeap = java.time.Year.isLeap(range.year.toLong())
+
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                dayHeaders.forEach { d ->
-                    Text(
-                        text = d,
-                        color = Color.White.copy(alpha = 0.42f),
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(24.dp),
-                    )
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .width(16.dp)
+                        .height(174.dp),
+                ) {
+                    monthLetters.forEach { ch ->
+                        Text(
+                            text = ch,
+                            color = Color.White.copy(alpha = 0.45f),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            lineHeight = 10.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Canvas(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(174.dp),
+                ) {
+                    val now = clock.ms()
+                    val cols = 31
+                    val rows = 12
+                    val cellW = size.width / cols
+                    val cellH = size.height / rows
+                    val tileSide = (minOf(cellW, cellH) * 0.72f).coerceAtLeast(3.dp.toPx())
+                    val corner = CornerRadius(tileSide * 0.30f, tileSide * 0.30f)
+
+                    for (m in 0 until rows) {
+                        val daysInMonth = java.time.Month.of(m + 1).length(isLeap)
+                        val rowAppear = replayEaseOutCubic(replayWindow(now, 430 + m * 28, 280))
+                        if (rowAppear <= 0.01f) continue
+
+                        for (d in 0 until daysInMonth) {
+                            val cx = cellW * (d + 0.5f)
+                            val cy = cellH * (m + 0.5f)
+                            val value = matrix[m][d]
+                            val isPeak = m == peakMonthIdx && d == peakDayIdx
+
+                            if (isPeak) {
+                                val pulse = if (clock === ReplayStillClock) 1f else 0.85f + 0.25f * sin((now / 260f).toDouble()).toFloat()
+                                drawCircle(
+                                    color = accent.copy(alpha = 0.36f * rowAppear),
+                                    radius = tileSide * 1.45f * pulse,
+                                    center = Offset(cx, cy),
+                                )
+                                drawCircle(
+                                    color = accent.copy(alpha = rowAppear),
+                                    radius = tileSide * 0.82f * rowAppear,
+                                    center = Offset(cx, cy),
+                                )
+                                drawCircle(
+                                    color = Color.White.copy(alpha = 0.95f * rowAppear),
+                                    radius = tileSide * 0.34f * rowAppear,
+                                    center = Offset(cx, cy),
+                                )
+                            } else {
+                                val ratio = (value.toFloat() / maxDayVal.toFloat()).coerceIn(0f, 1f)
+                                val alpha = if (value <= 0L) 0.11f else (0.28f + 0.64f * ratio)
+                                val color = if (value <= 0L) Color.White else accent
+                                val side = tileSide * rowAppear
+                                drawRoundRect(
+                                    color = color.copy(alpha = alpha * rowAppear),
+                                    topLeft = Offset(cx - side / 2f, cy - side / 2f),
+                                    size = Size(side, side),
+                                    cornerRadius = corner,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            return@Column
         }
+
+        val maxVal = remember(buckets) { (buckets.maxOrNull() ?: 1L).coerceAtLeast(1L) }
+        val leadingOffset = remember(range) {
+            if (range.kind == StatsRange.Kind.Month) range.start.dayOfWeek.value - 1 else 0
+        }
+        val cols = 7
+        val dayHeaders = remember(isId, range) {
+            if (range.kind == StatsRange.Kind.Week) {
+                (0 until 7).map { offset ->
+                    val dow = range.start.plusDays(offset.toLong()).dayOfWeek.value
+                    val labels = if (isId) listOf("S", "S", "R", "K", "J", "S", "M") else listOf("M", "T", "W", "T", "F", "S", "S")
+                    labels[(dow - 1).coerceIn(0, 6)]
+                }
+            } else {
+                if (isId) listOf("S", "S", "R", "K", "J", "S", "M") else listOf("M", "T", "W", "T", "F", "S", "S")
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            dayHeaders.forEach { d ->
+                Text(
+                    text = d,
+                    color = Color.White.copy(alpha = 0.48f),
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(24.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
 
         val totalSlots = leadingOffset + buckets.size
         val rows = (totalSlots + cols - 1) / cols
-        val canvasHeight = if (range.kind == StatsRange.Kind.Month) (rows * 30).dp else 96.dp
+        val canvasHeight = if (range.kind == StatsRange.Kind.Month) (rows * 30).dp else 54.dp
 
         Canvas(
             modifier = Modifier
@@ -1454,7 +1583,7 @@ private fun CalendarHeatmapCard(
             val now = clock.ms()
             val cellW = size.width / cols
             val cellH = size.height / rows.coerceAtLeast(1)
-            val dotRadius = (minOf(cellW, cellH) * 0.34f).coerceAtMost(13.dp.toPx())
+            val dotRadius = (minOf(cellW, cellH) * 0.34f).coerceAtMost(14.dp.toPx())
 
             for (idx in buckets.indices) {
                 val slot = leadingOffset + idx
@@ -2521,37 +2650,40 @@ private fun SummarySlide(
     val nf = remember(isId) { NumberFormat.getIntegerInstance(activeLocale(isId)) }
     val heroArtUrl = data.heroArtist?.thumbnailUrl ?: data.heroSong?.thumbnailUrl
 
-    Column(
-        verticalArrangement = Arrangement.Center,
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 8.dp, bottom = 44.dp),
+            .padding(top = 6.dp, bottom = 52.dp)
+            .replayEnter(delayMs = 100, durationMs = 500)
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF108578),
+                        Color(0xFF0A5268),
+                        Color(0xFF0B2948),
+                    ),
+                ),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 22.dp, vertical = 22.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .replayEnter(delayMs = 100, durationMs = 500)
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF0E6E78), Color(0xFF08424D), Color(0xFF061E26)),
-                    ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
-                .padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // Card Header: Hero artwork + Period Title ("Desember 2026")
+            // Top Row: Avatar + Big Period Title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .border(1.5.dp, accent.copy(alpha = 0.60f), CircleShape),
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(2.dp, Color.White.copy(alpha = 0.42f), CircleShape),
                 ) {
                     ReplayArtworkImage(
                         url = heroArtUrl,
@@ -2561,12 +2693,21 @@ private fun SummarySlide(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
+                        text = if (isId) "Kilas Balik" else "Your Wrap",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                    )
+                    Text(
                         text = periodTitle,
                         color = Color.White,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Black,
-                        fontSize = 22.sp,
-                        letterSpacing = (-0.6).sp,
+                        fontSize = 26.sp,
+                        letterSpacing = (-0.8).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = if (isId) {
@@ -2574,37 +2715,35 @@ private fun SummarySlide(
                         } else {
                             "${nf.format(stats.songCount)} songs • ${nf.format(stats.artistCount)} artists"
                         },
-                        color = Color.White.copy(alpha = 0.64f),
+                        color = Color.White.copy(alpha = 0.72f),
                         fontFamily = InterFontFamily,
                         fontSize = 12.5.sp,
                     )
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.12f)),
+                    .background(Color.White.copy(alpha = 0.18f)),
             )
-            Spacer(Modifier.height(14.dp))
 
-            // 2-Column Top Artists | Top Songs
+            // Middle: Spacious 2-Column Top 5 Artists | Top 5 Songs
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
                         text = if (isId) "Artis Teratas" else "Top Artists",
-                        color = accent,
+                        color = Color(0xFF9DF7E5),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                     )
                     data.artists.take(5).forEachIndexed { i, a ->
                         SummaryRankItem(rank = i + 1, label = a.name)
@@ -2612,15 +2751,15 @@ private fun SummarySlide(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
                         text = if (isId) "Lagu Teratas" else "Top Songs",
-                        color = accent,
+                        color = Color(0xFF9DF7E5),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                     )
                     data.songs.take(5).forEachIndexed { i, s ->
                         SummaryRankItem(rank = i + 1, label = s.title)
@@ -2628,74 +2767,72 @@ private fun SummarySlide(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.12f)),
+                    .background(Color.White.copy(alpha = 0.18f)),
             )
-            Spacer(Modifier.height(14.dp))
 
-            // Bottom Totals + Swara Logo
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column {
-                    Text(
-                        text = if (isId) "Total Menit" else "Minutes Listened",
-                        color = Color.White.copy(alpha = 0.60f),
-                        fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                    )
-                    Text(
-                        text = nf.format(totalMins),
-                        color = Color.White,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 24.sp,
-                        letterSpacing = (-0.6).sp,
-                    )
+            // Bottom Totals + Brand Mark
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column {
+                        Text(
+                            text = if (isId) "Menit Mendengarkan" else "Minutes Listened",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            text = nf.format(totalMins),
+                            color = Color.White,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 28.sp,
+                            letterSpacing = (-0.8).sp,
+                        )
+                    }
+
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = if (isId) "Genre Teratas" else "Top Genre",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            text = SwaraWrapShareRenderer.resolveFallbackGenre(data.stats),
+                            color = Color.White,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 20.sp,
+                        )
+                    }
                 }
 
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = if (isId) "Genre Teratas" else "Top Genre",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mochy_mark),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.90f),
+                        modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = SwaraWrapShareRenderer.resolveFallbackGenre(data.stats),
-                        color = Color.White,
+                        text = "Swara",
+                        color = Color.White.copy(alpha = 0.90f),
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
                     )
                 }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_mochy_mark),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = "Swara",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
-                )
             }
         }
     }

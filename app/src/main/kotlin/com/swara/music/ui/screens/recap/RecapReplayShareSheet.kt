@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -277,7 +278,8 @@ internal fun RecapReplayShareSheet(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(356.dp),
+                        .weight(1f, fill = false)
+                        .heightIn(min = 210.dp, max = 356.dp),
                 ) {
                     val baseDensity = LocalDensity.current
                     val previewWidth = (maxHeight * (9f / 16f)).coerceAtMost(maxWidth)

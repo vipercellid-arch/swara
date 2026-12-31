@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -140,7 +142,7 @@ fun StatsScreen(navController: NavController) {
                 db = database,
                 fromDate = today.minusDays(6),
                 toExclusive = today.plusDays(1),
-                displayRange = StatsRange.monthOf(today),
+                displayRange = StatsRange.weekOf(today.minusDays(6)),
             )
             StatsPeriodTab.MONTHLY -> RecapRepository.load(
                 db = database,
@@ -156,7 +158,7 @@ fun StatsScreen(navController: NavController) {
                     db = database,
                     fromDate = first,
                     toExclusive = today.plusDays(1),
-                    displayRange = StatsRange.yearOf(today),
+                    displayRange = StatsRange.allTimeOf(today),
                 )
             }
         }
@@ -189,8 +191,9 @@ fun StatsScreen(navController: NavController) {
                 context = context,
                 stats = current,
                 userName = username.ifBlank { "Pendengar Swara" },
-                kind = WrapShareCardKind.FINAL_SUMMARY,
+                kind = WrapShareCardKind.STATS_SUMMARY,
                 topGenreName = genres.firstOrNull(),
+                topGenres = genres,
                 highRes4k = false,
             )
             shareBusy = false
@@ -253,31 +256,7 @@ fun StatsScreen(navController: NavController) {
                         }
                     }
 
-                    // Tombol Bagikan Statistik (9:16 PNG)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(pal.card)
-                            .border(1.dp, pal.cardBorder, CircleShape)
-                            .clickable { openShareCard() }
-                            .padding(horizontal = 13.dp, vertical = 9.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = "Bagikan Statistik",
-                            tint = pal.textPrimary,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = "Bagikan",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.5.sp,
-                            color = pal.textPrimary,
-                        )
-                    }
+
                 }
             }
 
@@ -879,7 +858,7 @@ fun StatsScreen(navController: NavController) {
                 decorFitsSystemWindows = false,
             ),
         ) {
-            Box(
+            BoxWithConstraints(
                 contentAlignment = Alignment.BottomCenter,
                 modifier = Modifier
                     .fillMaxSize()
@@ -889,11 +868,14 @@ fun StatsScreen(navController: NavController) {
                         indication = null,
                     ) { showShareDialog = false },
             ) {
+                val maxSheetHeight = (maxHeight * 0.90f).coerceAtLeast(360.dp)
+                val maxPreviewHeight = (maxHeight * 0.56f).coerceIn(200.dp, 420.dp)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 520.dp)
+                        .heightIn(max = maxSheetHeight)
                         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                         .background(pal.card)
                         .border(1.dp, pal.cardBorder, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
@@ -954,8 +936,9 @@ fun StatsScreen(navController: NavController) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .fillMaxWidth(0.62f)
-                            .aspectRatio(9f / 16f)
+                            .weight(1f, fill = false)
+                            .heightIn(min = 190.dp, max = maxPreviewHeight)
+                            .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
                             .clip(RoundedCornerShape(20.dp))
                             .background(pal.cardElevated),
                     ) {
@@ -999,8 +982,9 @@ fun StatsScreen(navController: NavController) {
                                             context = context,
                                             stats = current,
                                             userName = username,
-                                            kind = WrapShareCardKind.FINAL_SUMMARY,
+                                            kind = WrapShareCardKind.STATS_SUMMARY,
                                             topGenreName = genres.firstOrNull(),
+                                            topGenres = genres,
                                             highRes4k = true,
                                         )
                                         val saved = SwaraWrapShareRenderer.saveToGallery(context, bmp, "Swara_Wrap")
@@ -1036,8 +1020,9 @@ fun StatsScreen(navController: NavController) {
                                             context = context,
                                             stats = current,
                                             userName = username,
-                                            kind = WrapShareCardKind.FINAL_SUMMARY,
+                                            kind = WrapShareCardKind.STATS_SUMMARY,
                                             topGenreName = genres.firstOrNull(),
+                                            topGenres = genres,
                                             highRes4k = false,
                                         )
                                         val file = SwaraWrapShareRenderer.writeTempPng(context, bmp, "swara_wrap")

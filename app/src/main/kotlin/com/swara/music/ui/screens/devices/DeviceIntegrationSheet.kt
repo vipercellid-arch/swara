@@ -430,10 +430,13 @@ private fun ColumnScope.HubungkanPerangkatContent(
             }
         }
 
-        // 2b. Form Hubungkan ke Perangkat Lain via IP & PIN
+        // 2b. Hubungkan via Pindai QR Kamera atau Pilih Perangkat Otomatis di Wi-Fi yang Sama
         AnimatedVisibility(visible = showManualConnect) {
+            val discoveredPeers = remember(around) { around.values.sortedBy { it.name.lowercase() } }
+            var selectedPeer by remember { mutableStateOf<LiveDevice?>(null) }
+
             Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
@@ -441,34 +444,47 @@ private fun ColumnScope.HubungkanPerangkatContent(
                     .border(1.dp, pal.cardBorder, RoundedCornerShape(20.dp))
                     .padding(16.dp),
             ) {
-                Text(
-                    text = "Hubungkan ke Perangkat Swara Lain",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = pal.textPrimary,
-                )
-                Text(
-                    text = "Ketik alamat IP dan PIN 6 digit yang tampil di perangkat tujuan.",
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
-                    color = pal.textSecondary,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    CompactInput(
-                        value = manualHost,
-                        onValueChange = { manualHost = it },
-                        placeholder = "IP (mis. 192.168.1.15)",
-                        modifier = Modifier.weight(1.6f),
-                    )
-                    CompactInput(
-                        value = manualPort,
-                        onValueChange = { manualPort = it.filter(Char::isDigit).take(5) },
-                        placeholder = "Port",
-                        keyboardType = KeyboardType.Number,
-                        modifier = Modifier.weight(0.7f),
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Hubungkan ke Perangkat Swara",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.5.sp,
+                            color = pal.textPrimary,
+                        )
+                        Text(
+                            text = "Pindai kode QR atau pilih perangkat yang terdeteksi di Wi-Fi yang sama.",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            color = pal.textSecondary,
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(pal.cardElevated)
+                            .clickable {
+                                haptics.play(SwaraHaptic.Tap)
+                                link.host.advertiseAgain()
+                                link.host.checkPeersNow()
+                            },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Cari Perangkat",
+                            tint = pal.textPrimary,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
                 }
+
                 // Tombol utama: Pindai QR Kamera langsung
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -491,62 +507,161 @@ private fun ColumnScope.HubungkanPerangkatContent(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Pindai QR (Kamera)",
+                        text = "Pindai Kode QR",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = pal.accentText,
                     )
                 }
+
+                // Daftar perangkat otomatis di Wi-Fi yang sama
                 Text(
-                    text = "Atau masukkan IP & PIN secara manual:",
+                    text = "PERANGKAT DI WI-FI INI (${discoveredPeers.size})",
                     fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    color = pal.textSecondary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.8.sp,
+                    color = pal.textMuted,
                 )
-                CompactInput(
-                    value = manualPin,
-                    onValueChange = { manualPin = it.filter(Char::isDigit).take(6) },
-                    placeholder = "PIN 6 digit perangkat tujuan",
-                    keyboardType = KeyboardType.Number,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(pal.accentBg)
-                        .clickable(enabled = !syncingNow && manualHost.isNotBlank() && manualPin.length == 6) {
-                            haptics.play(SwaraHaptic.Tap)
-                            syncingNow = true
-                            syncStatusText = "Menghubungkan ke ${manualHost.trim()}..."
-                            scope.launch {
-                                val res = SwaraDeviceSyncEngine.syncWithPeerEndpoint(
-                                    context = context,
-                                    database = link.database,
-                                    host = manualHost.trim(),
-                                    port = manualPort.toIntOrNull() ?: LinkWire.PhonePort,
-                                    pinCode = manualPin.trim(),
+
+                if (discoveredPeers.isEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pal.cardElevated)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Wifi,
+                            contentDescription = null,
+                            tint = pal.textMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Mencari perangkat Swara lain di Wi-Fi ini... Pastikan Swara terbuka di HP, Tablet, atau Swara TV tujuan.",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            color = pal.textSecondary,
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        discoveredPeers.forEach { peer ->
+                            val isSelected = selectedPeer?.id == peer.id
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isSelected) pal.accentBg.copy(alpha = 0.14f) else pal.cardElevated)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) pal.accentBg else pal.cardBorder,
+                                        RoundedCornerShape(14.dp),
+                                    )
+                                    .clickable {
+                                        haptics.play(SwaraHaptic.Select)
+                                        selectedPeer = peer
+                                        manualHost = peer.host
+                                        manualPort = peer.port.toString()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Devices,
+                                    contentDescription = null,
+                                    tint = pal.textPrimary,
+                                    modifier = Modifier.size(20.dp),
                                 )
-                                syncingNow = false
-                                res.onSuccess { summary ->
-                                    syncStatusText = "Berhasil digabung: +${summary.addedLikes} suka · +${summary.addedPlayEvents} riwayat · +${summary.addedArtists} artis"
-                                    onTransferComplete?.invoke()
-                                }.onFailure { err ->
-                                    syncStatusText = err.message ?: "Gagal terhubung. Pastikan kedua perangkat di Wi-Fi yang sama."
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = peer.name,
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = pal.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${peer.host} · Ketuk untuk masukkan PIN",
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 11.5.sp,
+                                        color = pal.textSecondary,
+                                    )
                                 }
                             }
                         }
-                        .padding(vertical = 13.dp),
-                ) {
-                    Text(
-                        text = if (syncingNow) "Menyinkronkan..." else "Hubungkan & Gabungkan Data",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                        color = pal.accentText,
-                    )
+                    }
+                }
+
+                // Input PIN hanya muncul saat perangkat di Wi-Fi dipilih
+                AnimatedVisibility(visible = selectedPeer != null) {
+                    val target = selectedPeer
+                    if (target != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Masukkan PIN 6 digit dari ${target.name}:",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                color = pal.textPrimary,
+                            )
+                            CompactInput(
+                                value = manualPin,
+                                onValueChange = { manualPin = it.filter(Char::isDigit).take(6) },
+                                placeholder = "PIN 6 digit",
+                                keyboardType = KeyboardType.Number,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(pal.accentBg)
+                                    .clickable(enabled = !syncingNow && manualPin.length == 6) {
+                                        haptics.play(SwaraHaptic.Tap)
+                                        syncingNow = true
+                                        syncStatusText = "Menghubungkan ke ${target.name}..."
+                                        scope.launch {
+                                            val res = SwaraDeviceSyncEngine.syncWithPeerEndpoint(
+                                                context = context,
+                                                database = link.database,
+                                                host = target.host,
+                                                port = target.port,
+                                                pinCode = manualPin.trim(),
+                                            )
+                                            syncingNow = false
+                                            res.onSuccess { summary ->
+                                                selectedPeer = null
+                                                manualPin = ""
+                                                link.host.checkPeersNow()
+                                                syncStatusText = "Berhasil digabung: +${summary.addedLikes} suka · +${summary.addedPlayEvents} riwayat · +${summary.addedArtists} artis"
+                                                onTransferComplete?.invoke()
+                                            }.onFailure { err ->
+                                                syncStatusText = err.message ?: "PIN salah atau gagal terhubung. Coba lagi."
+                                            }
+                                        }
+                                    }
+                                    .padding(vertical = 13.dp),
+                            ) {
+                                Text(
+                                    text = if (syncingNow) "Menyinkronkan..." else "Hubungkan & Gabungkan Data",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                    color = pal.accentText,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -683,7 +798,7 @@ private fun ColumnScope.HubungkanPerangkatContent(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Gunakan QR & PIN di atas pada HP, Tablet, atau Swara Windows di Wi-Fi yang sama untuk saling melengkapi lagu disukai, artis favorit, dan riwayat putar.",
+                        text = "Gunakan QR & PIN di atas pada HP, Tablet, atau Swara TV di Wi-Fi yang sama untuk saling melengkapi lagu disukai, artis favorit, dan riwayat putar.",
                         fontFamily = InterFontFamily,
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,

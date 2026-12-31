@@ -112,21 +112,27 @@ internal class RecapSnippetPlayer(
      * Resolves stream metadata concurrently for up to 3 candidate tracks and pre-buffers the first
      * playable track into [primedPlayer] sought to its chorus before Slide 1 opens.
      */
-    suspend fun preload(songIds: List<String>, maxWaitMs: Long = 4_200L) {
+    suspend fun preload(songIds: List<String>, maxWaitMs: Long = 6_000L) {
         if (released) return
         val unique = songIds.filter { it.isNotBlank() }.distinct().take(10)
         if (unique.isEmpty()) return
 
-        // Resolve all slide tracks concurrently in the background AND await primary + first batch
-        val allJob = scope.launch {
-            coroutineScope {
-                unique.map { id -> async { resolveClip(id) } }.awaitAll()
-            }
-        }
+        // Priority 1: resolve and fully buffer the opening track (including post-seek STATE_READY)
+        // BEFORE launching background resolves for remaining slides so bandwidth isn't contended.
+        val firstId = unique.first()
         withTimeoutOrNull(maxWaitMs) {
-            val firstId = unique.first()
             val firstClip = resolveClip(firstId) ?: return@withTimeoutOrNull
             if (released) return@withTimeoutOrNull
+
+            // Kick off remaining tracks in background now that primary clip URL is resolved
+            val rest = unique.drop(1)
+            if (rest.isNotEmpty()) {
+                scope.launch {
+                    coroutineScope {
+                        rest.map { id -> async { resolveClip(id) } }.awaitAll()
+                    }
+                }
+            }
 
             withContext(Dispatchers.Main) {
                 if (released) return@withContext
@@ -135,12 +141,16 @@ internal class RecapSnippetPlayer(
                 primedPlayer = exo
                 primedId = firstId
                 while (!released && exo.playbackState != Player.STATE_READY && exo.playbackState != Player.STATE_ENDED) {
-                    delay(24L)
+                    delay(20L)
                 }
                 if (!released && exo.playbackState == Player.STATE_READY) {
                     seekToChorus(exo)
-                    // Give decoder 60ms to fill PCM buffer at chorus position
-                    delay(60L)
+                    // Wait for ExoPlayer to finish buffering at the chorus offset so Frame 1 is instant
+                    delay(24L)
+                    while (!released && exo.playbackState != Player.STATE_READY && exo.playbackState != Player.STATE_ENDED) {
+                        delay(20L)
+                    }
+                    delay(40L)
                 }
             }
         }
