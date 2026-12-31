@@ -43,7 +43,7 @@ import com.swara.music.R
 import com.swara.music.link.DeviceKind
 import com.swara.music.link.phone.PhoneLinkHost
 import com.swara.music.link.phone.PhonePairing
-import com.swara.music.link.remote.RemoteControl
+import com.swara.music.db.MusicDatabase
 import com.swara.music.ui.component.AppSwitch
 import com.swara.music.ui.component.RemoteFocus
 import com.swara.music.ui.component.pressBounce
@@ -59,21 +59,21 @@ import dagger.hilt.components.SingletonComponent
 interface DevicesEntryPoint {
     fun phoneLinkHost(): PhoneLinkHost
 
-    fun remoteControl(): RemoteControl
+    fun musicDatabase(): MusicDatabase
 
     fun phonePairing(): PhonePairing
 }
 
 // the phone's link to its devices, its remote and its own pairing code, for sheets that live outside hilt's view models
 @Immutable
-class DevicesLink(val host: PhoneLinkHost, val remote: RemoteControl, val pairing: PhonePairing)
+class DevicesLink(val host: PhoneLinkHost, val database: MusicDatabase, val pairing: PhonePairing)
 
 @Composable
 fun rememberDevicesLink(): DevicesLink {
     val context = LocalContext.current.applicationContext
     return remember {
         val entry = EntryPointAccessors.fromApplication(context, DevicesEntryPoint::class.java)
-        DevicesLink(entry.phoneLinkHost(), entry.remoteControl(), entry.phonePairing())
+        DevicesLink(entry.phoneLinkHost(), entry.musicDatabase(), entry.phonePairing())
     }
 }
 

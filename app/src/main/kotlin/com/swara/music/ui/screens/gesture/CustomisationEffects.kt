@@ -88,92 +88,53 @@ private val PillTextStyle = TextStyle(
     letterSpacing = (-0.02).em,
 )
 
-// glass blur: on or off, progressive or flat bars, low or high quality, and how strong, with the app's own glass as the preview
+// Swara v2.3.2: Efek Kaca (Liquid Glass) baru — nonaktif secara default saat awal instal, warna selaras panel
 @Composable
 internal fun BlurSection(modifier: Modifier = Modifier) {
-    val (disableBlur, onDisableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
-    val (progressive, onProgressive) = rememberPreference(EnableProgressiveBlurKey, defaultValue = true)
-    val (quality, onQuality) = rememberEnumPreference(BlurQualityKey, com.swara.music.ui.component.DefaultBlurQuality)
-    val (strength, onStrength) = rememberPreference(BlurStrengthPxKey, defaultValue = DefaultBlurStrength)
-    val (liquidGlass, onLiquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
-    val haptic = LocalHapticFeedback.current
-    var lastTick by remember { mutableIntStateOf((strength / 5f).roundToInt()) }
-    val blurOn = !disableBlur
-    val defaultQuality = com.swara.music.ui.component.DefaultBlurQuality
-    val changed = disableBlur || !liquidGlass || !progressive || quality != defaultQuality || kotlin.math.abs(strength - DefaultBlurStrength) >= 0.5f
+    val (disableBlur, onDisableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (progressive, onProgressive) = rememberPreference(EnableProgressiveBlurKey, defaultValue = false)
+    val (quality, onQuality) = rememberEnumPreference(BlurQualityKey, BlurQuality.LOW)
+    val (liquidGlass, onLiquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
+    val glassOn = liquidGlass && !disableBlur
+    val betterPerf = quality == BlurQuality.LOW
+    val changed = glassOn || progressive || !betterPerf
 
     Column(modifier.fillMaxWidth()) {
         EffectCard(
-            title = stringResource(R.string.appearance_blur),
-            checked = blurOn,
-            onCheckedChange = { onDisableBlur(!it) },
+            title = "Efek Kaca (Liquid Glass)",
+            checked = glassOn,
+            onCheckedChange = { enabled ->
+                onLiquidGlass(enabled)
+                onDisableBlur(!enabled)
+            },
             canReset = changed,
             onReset = {
-                onDisableBlur(false)
-                onProgressive(true)
-                onLiquidGlass(true)
-                onQuality(defaultQuality)
-                onStrength(DefaultBlurStrength)
-                lastTick = (DefaultBlurStrength / 5f).roundToInt()
+                onLiquidGlass(false)
+                onDisableBlur(true)
+                onProgressive(false)
+                onQuality(BlurQuality.LOW)
             },
             preview = { BlurPreview() },
             previewWidth = BlurPreviewWidth,
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.graphicsLayer { alpha = if (blurOn) 1f else 0.45f },
+                modifier = Modifier.graphicsLayer { alpha = if (glassOn) 1f else 0.48f },
             ) {
                 PillSwitchRow(
-                    title = stringResource(R.string.appearance_progressive_blur),
+                    title = "Performa Lebih Baik untuk Kaca",
+                    checked = betterPerf,
+                    onCheckedChange = { low -> onQuality(if (low) BlurQuality.LOW else BlurQuality.HIGH) },
+                    enabled = glassOn,
+                )
+                PillSwitchRow(
+                    title = "Blur Progresif",
                     checked = progressive,
                     onCheckedChange = onProgressive,
-                    enabled = blurOn,
+                    enabled = glassOn,
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PillShape)
-                        .background(LabColors.Row)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                ) {
-                    Text(stringResource(R.string.appearance_blur_quality), style = PillTextStyle, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(7.dp))
-                    MiniSegmented(
-                        options = listOf(stringResource(R.string.appearance_low), stringResource(R.string.appearance_high)),
-                        selectedIndex = if (quality == BlurQuality.LOW) 0 else 1,
-                        onSelect = { onQuality(if (it == 0) BlurQuality.LOW else BlurQuality.HIGH) },
-                        enabled = blurOn,
-                    )
-                }
             }
         }
-        Spacer(Modifier.height(11.dp))
-        Column(Modifier.graphicsLayer { alpha = if (blurOn || liquidGlass) 1f else 0.45f }) {
-            PillSwitchRow(
-                title = stringResource(R.string.appearance_liquid_glass),
-                checked = liquidGlass,
-                onCheckedChange = onLiquidGlass,
-                enabled = true,
-            )
-        }
-        Spacer(Modifier.height(11.dp))
-        CustomiseSliderCard(
-            title = stringResource(R.string.appearance_blur_strength),
-            valueText = stringResource(R.string.customise_px, strength.roundToInt()),
-            startLabel = stringResource(R.string.customise_px, MinBlurStrength.roundToInt()),
-            endLabel = stringResource(R.string.customise_px, MaxBlurStrength.roundToInt()),
-            fraction = (strength - MinBlurStrength) / (MaxBlurStrength - MinBlurStrength),
-            onFractionChange = { f ->
-                val next = MinBlurStrength + f * (MaxBlurStrength - MinBlurStrength)
-                val tick = (next / 5f).roundToInt()
-                if (tick != lastTick) {
-                    lastTick = tick
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                }
-                onStrength(next)
-            },
-            enabled = blurOn,
-        )
     }
 }
 

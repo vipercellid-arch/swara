@@ -78,8 +78,8 @@ fun SwaraSheetSurface(
             frostedBlur = frostedBlur,
             onClosed = { currentOnDismiss() },
         ) {
-            val (disableBlurNow) = rememberPreference(DisableBlurKey, defaultValue = false)
-            val (liquidGlassNow) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+            val (disableBlurNow) = rememberPreference(DisableBlurKey, defaultValue = true)
+            val (liquidGlassNow) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
             val glassNow = frostedBlur && !disableBlurNow && liquidGlassNow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val lightNow = MaterialTheme.colorScheme.background.luminance() > 0.5f
             val primaryText = if (lightNow) Color(0xFF111114) else Color.White

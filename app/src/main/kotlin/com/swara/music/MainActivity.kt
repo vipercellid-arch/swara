@@ -1415,24 +1415,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
 
-                    // "controlling living room tv" sits over the app at the top left, and steps aside while the player is open
-                    val menuSheetState = com.swara.music.ui.component.LocalMenuState.current
-                    val bottomSheetState = com.swara.music.ui.component.LocalBottomSheetPageState.current
-                    val zoomSheetState = com.swara.music.ui.component.LocalZoomOutOverlayState.current
-                    val playerOpen by remember { derivedStateOf { playerBottomSheetState.progress > 0.2f } }
-                    val anyPopupOpen by remember {
-                        derivedStateOf { menuSheetState.isVisible || bottomSheetState.isVisible || zoomSheetState.isVisible }
-                    }
-                    if (!playerOpen && !anyPopupOpen) {
-                        Box(Modifier.fillMaxSize()) {
-                            com.swara.music.ui.screens.devices.ControllingPill(
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .windowInsetsPadding(WindowInsets.stableStatusBars)
-                                    .padding(top = 4.dp),
-                            )
-                        }
-                    }
+                    // Remote control pill removed in Swara v2.3.2 (pure LAN P2P data sync)
 
                     // action feedback ("Added to Queue", "Undo"...) drops in over the sheets too
                     com.swara.music.ui.component.TopToastHost()

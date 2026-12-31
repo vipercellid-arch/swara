@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val CardColor = Color(0xFF232323)
+private val CardColor: Color get() = com.swara.music.ui.screens.audiolab.LabColors.Card
 private val CardShape = RoundedCornerShape(16.dp)
 private val IconShape = RoundedCornerShape(8.dp)
 
@@ -34,7 +34,7 @@ private val IconShape = RoundedCornerShape(8.dp)
 internal fun IntegrationPageSubtitle(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.5f),
+        color = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 2.dp, bottom = 18.dp),
@@ -76,7 +76,7 @@ internal fun IntegrationRow(
         Column(Modifier.padding(start = 12.dp)) {
             Text(
                 text = name,
-                color = Color.White,
+                color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -85,7 +85,7 @@ internal fun IntegrationRow(
             )
             Text(
                 text = description,
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 maxLines = 1,

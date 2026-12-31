@@ -91,7 +91,7 @@ import com.swara.music.viewmodels.ListenTotal
 import com.swara.music.viewmodels.UserProfileViewModel
 
 internal val ProfilePhotoSize = 98.dp
-internal val ProfilePhotoGrey = Color(0xFF4F4F4F)
+internal val ProfilePhotoGrey: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFD5DAE2) else Color(0xFF4F4F4F)
 
 // both match the ID card's name and number (weight, tracking), so the copies flying between them
 // are the same text at both ends, only bigger or smaller
@@ -101,7 +101,7 @@ internal val ProfileNameStyle = TextStyle(
     fontSize = 60.sp,
     lineHeight = 1.1.em,
     letterSpacing = (-0.05).em,
-    color = Color.White,
+    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
 )
 
 internal val ProfileTagStyle = TextStyle(
@@ -109,22 +109,22 @@ internal val ProfileTagStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 11.sp,
     letterSpacing = (-0.05).em,
-    color = Color(0xFFB5B5B5),
+    color = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
 )
 
 internal fun profileTag(cardNumber: String) = ""
 
 private val NameTagGap = 10.dp
-private val PillGrey = Color(0xFF2E2E2E)
-private val DividerGrey = Color(0xFF262626)
-private val ListensCardGrey = Color(0xFF111111)
-private val FigureGrey = Color(0xFF707070)
+private val PillGrey: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE4E8F0) else Color(0xFF2E2E2E)
+private val DividerGrey: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFDCDFE8) else Color(0xFF262626)
+private val ListensCardGrey: Color get() = com.swara.music.ui.screens.audiolab.LabColors.Card
+private val FigureGrey: Color get() = com.swara.music.ui.screens.audiolab.LabColors.Secondary
 
 private val EmptyStyle = TextStyle(
     fontFamily = InterFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 13.sp,
-    color = Color.White.copy(alpha = 0.45f),
+    color = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
 )
 
 @Composable
@@ -270,7 +270,7 @@ private fun EditProfilePill(onClick: () -> Unit, modifier: Modifier = Modifier) 
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.5.sp,
             letterSpacing = (-0.03).em,
-            color = Color.White,
+            color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
         ),
         modifier = modifier
             .clip(CircleShape)
@@ -488,7 +488,7 @@ private fun PlaylistsSection(state: ProfileMorphState, viewModel: UserProfileVie
                             Icon(
                                 painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
                                 modifier = Modifier.size(size / 3),
                             )
                         },

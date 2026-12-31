@@ -42,7 +42,7 @@ internal fun smoothstep(from: Float, to: Float, x: Float): Float {
 /** whether glass can blur here: android 12 and up, and the user hasn't turned blur off */
 @Composable
 fun rememberCoverBlurAvailable(): Boolean {
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     return !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 

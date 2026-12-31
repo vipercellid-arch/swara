@@ -1011,7 +1011,7 @@ fun SwaraListenTogetherSheet(
         }
     }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     val blurEnabled = !disableBlur
     val cardGlassBg = if (blurEnabled) Color(0xFF17171F).copy(alpha = 0.62f) else Color(0xFF17171F)
     val cardGlassBorder = if (blurEnabled) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.05f)
@@ -2225,7 +2225,7 @@ fun SwaraPublicChatSheet(
         }
     }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     val blurEnabled = !disableBlur
     val cardGlassBorder = if (blurEnabled) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.05f)
     val chipGlassBg = if (blurEnabled) Color(0xFF23232E).copy(alpha = 0.68f) else Color(0xFF23232E)

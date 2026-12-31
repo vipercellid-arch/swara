@@ -447,7 +447,7 @@ fun GlassPillBackground(
 ) {
     var position by remember { mutableStateOf(Offset.Zero) }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     val (blurStrengthPx) = rememberPreference(com.swara.music.constants.BlurStrengthPxKey, defaultValue = 25f)
 
     val currentBlurRadius by rememberUpdatedState(blurRadius)
@@ -512,7 +512,7 @@ const val FlatBarScrimAlpha = 0.45f
 // whether bars blur progressively; off, they're flat with a hairline, and their own fading scrims turn into one tint
 @Composable
 fun rememberProgressiveBlur(): Boolean {
-    val (enabled) = rememberPreference(com.swara.music.constants.EnableProgressiveBlurKey, defaultValue = true)
+    val (enabled) = rememberPreference(com.swara.music.constants.EnableProgressiveBlurKey, defaultValue = false)
     return enabled
 }
 

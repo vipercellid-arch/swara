@@ -99,7 +99,7 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
         val layout = remember(maxWidth, maxHeight) { welcomeLayout(maxWidth, maxHeight) }
         val u = layout.unit
         val welcomeGlass = remember { GlassState() }
-        val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+        val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
         val glassActive = !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
         Box(
@@ -110,116 +110,9 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
             WelcomeDots(layout.dots)
             WelcomeWords(clock.seconds, layout.wordsSize, layout.wordsTop)
 
-            val welcomeIdle = androidx.compose.animation.core.rememberInfiniteTransition(label = "welcomeMascot")
-            val bobY by welcomeIdle.animateFloat(
-                initialValue = -7f,
-                targetValue = 7f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = tween(2200, easing = FastOutSlowInEasing),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-                ),
-                label = "bobY",
-            )
-            val swayDeg by welcomeIdle.animateFloat(
-                initialValue = -2.2f,
-                targetValue = 2.2f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = tween(3100, easing = FastOutSlowInEasing),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-                ),
-                label = "swayDeg",
-            )
-            val pulseScale by welcomeIdle.animateFloat(
-                initialValue = 0.985f,
-                targetValue = 1.025f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = tween(1800, easing = FastOutSlowInEasing),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-                ),
-                label = "pulseScale",
-            )
-            val noteRise by welcomeIdle.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = tween(2600, easing = FastOutSlowInEasing),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
-                ),
-                label = "noteRise",
-            )
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = (-64).dp)
-                    .graphicsLayer {
-                        translationY = leave * 56.dp.toPx() + bobY.dp.toPx()
-                        rotationZ = swayDeg
-                        scaleX = pulseScale
-                        scaleY = pulseScale
-                        alpha = enter.value * (1f - leave)
-                    },
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(168.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFF3B82F6).copy(alpha = 0.28f),
-                                    Color(0xFF1E293B).copy(alpha = 0.55f),
-                                    Color(0xFF0B0E14).copy(alpha = 0.85f),
-                                ),
-                            ),
-                        )
-                        .border(
-                            1.5.dp,
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.42f),
-                                    Color(0xFF60A5FA).copy(alpha = 0.22f),
-                                    Color.White.copy(alpha = 0.08f),
-                                ),
-                            ),
-                            androidx.compose.foundation.shape.CircleShape,
-                        ),
-                ) {
-                    androidx.compose.material3.Icon(
-                        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_mochy_mark),
-                        contentDescription = "Swara",
-                        tint = Color.White,
-                        modifier = Modifier.size(84.dp),
-                    )
-                }
-                Text(
-                    text = "♪",
-                    color = Color(0xFF60A5FA),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 44.dp, top = 28.dp)
-                        .graphicsLayer {
-                            translationY = -noteRise * 28.dp.toPx()
-                            alpha = (1f - noteRise).coerceIn(0f, 1f)
-                        },
-                )
-                Text(
-                    text = "♫",
-                    color = Color(0xFF93C5FD),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 48.dp, top = 56.dp)
-                        .graphicsLayer {
-                            translationY = -((noteRise + 0.45f) % 1f) * 24.dp.toPx()
-                            alpha = (1f - ((noteRise + 0.45f) % 1f)).coerceIn(0f, 1f)
-                        },
-                )
+            // Swara v2.3.2: Pre-fetch foto artis onboarding sejak layar sambutan agar tampil instan
+            LaunchedEffect(Unit) {
+                com.swara.music.ui.screens.setup.onboarding.OnboardingArtistPrefetcher.warmUp(this)
             }
         }
 

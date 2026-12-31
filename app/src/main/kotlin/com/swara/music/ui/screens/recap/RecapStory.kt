@@ -165,6 +165,7 @@ private enum class ReplaySlide {
     TOP5_ALBUMS,
     EXPLORED,
     SUMMARY,
+    OUTRO,
 }
 
 private data class SlidePalette(
@@ -216,6 +217,10 @@ private fun paletteFor(slide: ReplaySlide): SlidePalette = when (slide) {
     ReplaySlide.EXPLORED -> SlidePalette(
         accent = Color(0xFF38BDF8),
         gradient = listOf(Color(0xFF0F1F36), Color(0xFF0A111E), Color(0xFF07070B)),
+    )
+    ReplaySlide.OUTRO -> SlidePalette(
+        accent = Color(0xFFFDA4AF),
+        gradient = listOf(Color(0xFF280C1D), Color(0xFF140710), Color(0xFF08060A)),
     )
     ReplaySlide.SUMMARY -> SlidePalette(
         accent = Color(0xFFE5A96D),
@@ -345,6 +350,7 @@ private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
         ReplaySlide.TOP5_ALBUMS -> rotated(9)
         ReplaySlide.EXPLORED -> data.stats.newSongs.firstOrNull()?.id?.takeIf { it != rotated(9) } ?: rotated(10)
         ReplaySlide.SUMMARY -> rotated(11)
+    ReplaySlide.OUTRO -> rotated(0)
     }
 }
 
@@ -424,6 +430,7 @@ internal fun RecapStoryHost(
             if (data.stats.topAlbums.isNotEmpty()) add(ReplaySlide.TOP5_ALBUMS)
             add(ReplaySlide.EXPLORED)
             add(ReplaySlide.SUMMARY)
+        add(ReplaySlide.OUTRO)
         }
     }
 
@@ -656,7 +663,7 @@ internal fun RecapStoryHost(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                val activeFill = if (currentSlide == ReplaySlide.SUMMARY) {
+                                val activeFill = if (currentSlide == ReplaySlide.OUTRO) {
                                     1f
                                 } else {
                                     (elapsedMs / SLIDE_DURATION_MS).coerceIn(0f, 1f)
@@ -982,6 +989,7 @@ private fun ReplaySlideDispatch(
         ReplaySlide.TOP5_ALBUMS -> Top5AlbumsSlide(data, isId, accent, paused)
         ReplaySlide.EXPLORED -> ExploredSlide(data, isId, accent, paused)
         ReplaySlide.SUMMARY -> SummarySlide(data, isId, accent, paused)
+        ReplaySlide.OUTRO -> OutroSlide(data, isId, accent)
     }
 }
 
@@ -2736,6 +2744,17 @@ private fun StatChip(text: String) {
 /**
  * Direct route screen for "recap" (used by HomeScreen's holiday WRAP '26 > pill).
  */
+/**
+ * Swara v2.3.2: Jembatan periode aktif dari tab Statistik -> Putar Swara Wrap
+ * agar tab Mingguan / Bulanan / Tahunan / Sepanjang Waktu membuka Wrap sesuai periode aktifnya.
+ */
+object SwaraWrapPeriodBridge {
+    @Volatile
+    var pendingStats: ListeningStats? = null
+    @Volatile
+    var pendingUserName: String? = null
+}
+
 @Composable
 fun SwaraWrapRouteScreen(onBack: () -> Unit) {
     val database = LocalDatabase.current
@@ -2743,15 +2762,30 @@ fun SwaraWrapRouteScreen(onBack: () -> Unit) {
     var emptyMsg by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        val bridgedStats = SwaraWrapPeriodBridge.pendingStats.also { SwaraWrapPeriodBridge.pendingStats = null }
+        val bridgedName = SwaraWrapPeriodBridge.pendingUserName.also { SwaraWrapPeriodBridge.pendingUserName = null }
+        val now = LocalDate.now()
+        if (bridgedStats != null && bridgedStats.totalMs > 0L) {
+            storyData = RecapStoryData(
+                stats = bridgedStats,
+                monthProgress = 100,
+                username = bridgedName?.ifBlank { "Swara" } ?: "Swara",
+                photo = null,
+                cardNumber = "00000000000",
+                joinedText = now.format(DateLong),
+                joinedDate = now,
+                allTimeMs = bridgedStats.totalMs,
+            )
+            return@LaunchedEffect
+        }
         val res = runCatching {
-            RecapRepository.recapFor(database, LocalDate.now(), force = true)
+            RecapRepository.recapFor(database, now, force = true)
         }.getOrNull()
         if (res is RecapAvailability.Ready) {
-            val now = LocalDate.now()
             storyData = RecapStoryData(
                 stats = res.stats,
                 monthProgress = res.monthProgressPercent,
-                username = "Swara",
+                username = bridgedName?.ifBlank { "Swara" } ?: "Swara",
                 photo = null,
                 cardNumber = "00000000000",
                 joinedText = now.format(DateLong),
@@ -2791,5 +2825,58 @@ fun SwaraWrapRouteScreen(onBack: () -> Unit) {
         ) {
             CircularProgressIndicator(color = Color.White)
         }
+    }
+}
+
+@Composable
+private fun OutroSlide(
+    data: RecapStoryData,
+    isId: Boolean,
+    accent: Color,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_mochy_mark),
+            contentDescription = "Swara",
+            tint = Color.White,
+            modifier = Modifier.size(64.dp),
+        )
+        Spacer(Modifier.height(26.dp))
+        Text(
+            text = if (isId) "Sampai jumpa di periode berikutnya!" else "See you next period!",
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 30.sp,
+            lineHeight = 36.sp,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = if (isId) {
+                "Terus dengarkan musik favoritmu di Swara untuk membuka cerita baru berikutnya."
+            } else {
+                "Keep listening on Swara to unlock your next music story."
+            },
+            fontFamily = InterFontFamily,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            color = Color.White.copy(alpha = 0.78f),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = "Swara Wrap • ${data.stats.range.label}",
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            color = accent,
+        )
     }
 }

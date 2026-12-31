@@ -179,3 +179,37 @@
 -dontwarn com.google.android.odml.**
 -dontwarn org.tensorflow.**
 -dontwarn javax.annotation.**
+
+## Swara v2.3.2 R8 Safety Rules (Zero-crash shrinking + fast CI build)
+-keep class com.swara.music.db.** { *; }
+-keep class com.swara.music.models.** { *; }
+-keep class com.swara.music.link.** { *; }
+-keep class com.music.innertube.** { *; }
+-keep class com.swara.music.constants.** { *; }
+-keep class com.swara.music.importer.** { *; }
+-keep class com.swara.music.utils.SwaraCloudSync** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-keepclassmembers class * {
+    @androidx.annotation.Keep *;
+}
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn retrofit2.**
+-dontwarn io.ktor.**
+-dontwarn kotlinx.serialization.**
+-dontwarn org.slf4j.**
+-dontwarn com.google.errorprone.**
+-dontwarn javax.annotation.**
+-dontwarn javax.naming.**
+-dontwarn sun.misc.**
+-dontwarn java.lang.invoke.**
+-dontwarn org.codehaus.mojo.**
+-dontwarn org.checkerframework.**
+-dontwarn com.google.crypto.tink.**
+-dontwarn com.google.protobuf.**
+-dontwarn androidx.media3.**

@@ -314,7 +314,6 @@ private fun CustomiseSectionContent(section: CustomiseSection, bleedPager: Boole
             ) { HomeStylePreview(style = it, coverRadius = coverRadiusPx.dp) }
         }
         CustomiseSection.BLUR -> BlurSection()
-        CustomiseSection.ELEMENT_BLUR -> ElementBlurSection()
         CustomiseSection.ANIMATION -> AnimationSection()
         CustomiseSection.LYRICS -> LyricsStyleSection(modifier = pagerBleed)
         CustomiseSection.TOP_BAR -> TopBarSection()
@@ -585,7 +584,7 @@ private fun PlayerGestureCard() {
 private fun SwaraPerformanceSection() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var mode by remember { mutableStateOf(com.swara.music.utils.SwaraAppState.getPerformanceMode(context)) }
-    val (_, setDisableBlur) = rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = false)
+    val (_, setDisableBlur) = rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = true)
     val (_, setElementBlur) = rememberPreference(com.swara.music.constants.ElementBlurKey, defaultValue = true)
     val (musicHaptics, setMusicHaptics) = rememberPreference(com.swara.music.constants.MusicHapticsEnabledKey, defaultValue = false)
 

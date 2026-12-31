@@ -406,6 +406,8 @@ fun StatsScreen(navController: NavController) {
                         .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
                         .clickable {
                             haptics.play(SwaraHaptic.ToggleOn)
+                            SwaraWrapPeriodBridge.pendingStats = stats
+                            SwaraWrapPeriodBridge.pendingUserName = username.ifBlank { "Pendengar Swara" }
                             navController.navigate("recap")
                         }
                         .padding(horizontal = 18.dp, vertical = 16.dp),
@@ -804,6 +806,51 @@ fun StatsScreen(navController: NavController) {
                                 }
                             }
                         }
+                    }
+                }
+
+                item(key = "shareRecapBottomCta") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(pal.accentBg)
+                            .clickable {
+                                val current = stats ?: return@clickable
+                                haptics.play(SwaraHaptic.Tap)
+                                shareBitmap = null
+                                showShareDialog = true
+                                shareBusy = true
+                                scope.launch {
+                                    shareBitmap = SwaraWrapShareRenderer.renderCard(
+                                        context = context,
+                                        stats = current,
+                                        userName = username.ifBlank { "Pendengar Swara" },
+                                        kind = WrapShareCardKind.FINAL_SUMMARY,
+                                        topGenreName = genres.firstOrNull(),
+                                        highRes4k = false,
+                                    )
+                                    shareBusy = false
+                                }
+                            }
+                            .padding(vertical = 15.dp, horizontal = 18.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            tint = pal.accentText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Bagikan Kilas Balik",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            color = pal.accentText,
+                        )
                     }
                 }
 

@@ -183,6 +183,7 @@ private fun RowScope.BarTabView(
 ) {
     val viewConfiguration = LocalViewConfiguration.current
     val interaction = remember { MutableInteractionSource() }
+    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val lastTap = remember { longArrayOf(0L) }
     val litness = animateFloatAsState(if (lit) 1f else 0f, tween(200), label = "module_tab_lit")
     val press = rememberOneShot(bar.press, trigger = null)
@@ -199,6 +200,7 @@ private fun RowScope.BarTabView(
             .fillMaxHeight()
             .pressBounce(interaction, pressedScale = 0.85f)
             .clickable(interactionSource = interaction, indication = RemoteFocus) {
+                haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                 press.play()
                 tabTapped(lastTap, viewConfiguration.doubleTapTimeoutMillis, onDoubleTap, onTap)
             },

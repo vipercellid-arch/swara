@@ -307,7 +307,7 @@ class PhoneLinkHost @Inject constructor(
     }
 
     // drops a device on this side only, when it unlinked this phone or the person unlinked it here
-    internal fun forget(id: String) {
+    fun forget(id: String) {
         _live.update { it - id }
         change { list -> list.filterNot { it.id == id } }
         refresh()
@@ -341,21 +341,31 @@ class PhoneLinkHost @Inject constructor(
     }
 
     private fun route(request: LinkRequest): LinkResponse {
-        // Swara v2.3.0: Bidirectional CRDT LAN Auto-Merge endpoint (/swara-sync/merge)
+        // Swara v2.3.2: Bidirectional Room DB LAN Sync endpoint (/swara-sync/merge)
         if (request.path == "/swara-sync/merge" && request.method == "POST") {
             val bearer = request.header("authorization")?.removePrefix("Bearer ")?.trim()
+            val sentPin = request.header("x-swara-pin")?.trim()
+            val activePin = SwaraDeviceSyncEngine.sessionPin(context)
+            val pinValid = !sentPin.isNullOrBlank() && sentPin == activePin
             val peer = _devices.value.firstOrNull { !bearer.isNullOrBlank() && it.key == bearer }
                 ?: verifier.verify(request) { id -> _devices.value.firstOrNull { it.id == id }?.key }
                     ?.let { id -> _devices.value.firstOrNull { it.id == id } }
-                ?: return LinkResponse.status(401, "not paired")
-            if (!peer.mirrorLibrary) return LinkResponse.status(403, "library sharing is off")
-            seen(peer)
-            val incoming = SwaraSyncDelta.fromJson(request.bodyText())
-            val local = SwaraDeviceSyncEngine.loadLocalSnapshot(context)
-            val merged = SwaraDeviceSyncEngine.mergeDeltas(local, incoming)
-            SwaraDeviceSyncEngine.saveLocalSnapshot(context, merged.mergedDelta)
-            revision.incrementAndGet()
-            return LinkResponse.json(merged.mergedDelta.toJson())
+            if (peer == null && !pinValid) return LinkResponse.status(401, "not paired")
+            if (peer != null && !peer.mirrorLibrary) return LinkResponse.status(403, "library sharing is off")
+            if (peer != null) seen(peer)
+            return runCatching {
+                val incoming = SwaraSyncDelta.fromJson(request.bodyText())
+                val merged = runBlocking {
+                    val local = SwaraDeviceSyncEngine.buildLiveSnapshot(context, database)
+                    val summary = SwaraDeviceSyncEngine.mergeDeltas(local, incoming)
+                    SwaraDeviceSyncEngine.applyMergedDeltaToDatabase(context, database, local, summary.mergedDelta)
+                    summary
+                }
+                revision.incrementAndGet()
+                LinkResponse.json(merged.mergedDelta.toJson())
+            }.getOrElse { err ->
+                LinkResponse.status(500, err.message ?: "sync error")
+            }
         }
         // a device still on the old protocol sends its key in a header; told to update rather than turned away as unpaired, which made it forget this phone
         if (request.header(LinkWire.OldKeyHeader) != null) return LinkResponse.status(426, "update mochy on that device")

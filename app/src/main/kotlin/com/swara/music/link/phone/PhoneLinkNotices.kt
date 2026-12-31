@@ -26,10 +26,10 @@ internal object PhoneLinkNotices {
     private val main = Handler(Looper.getMainLooper())
 
     fun connected(context: Context, tvName: String) =
-        tell(context, context.getString(R.string.tv_link_notice_connected, tvName), context.getString(R.string.tv_link_notice_connected_detail))
+        tell(context, "Terhubung ke $tvName", "Sinkronisasi data aktif di jaringan Wi-Fi yang sama")
 
     fun synced(context: Context, tvName: String) =
-        tell(context, context.getString(R.string.tv_link_notice_synced, tvName), context.getString(R.string.tv_link_notice_synced_detail))
+        tell(context, "Data tersinkron dengan $tvName", "Lagu disukai, artis favorit, dan riwayat putar diperbarui")
 
     private fun tell(context: Context, title: String, detail: String) {
         main.post {

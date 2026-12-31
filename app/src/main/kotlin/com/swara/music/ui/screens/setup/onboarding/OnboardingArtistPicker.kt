@@ -173,6 +173,44 @@ private val RelatedArtistsMap: Map<String, List<String>> = mapOf(
     "YOASOBI" to listOf("Fujii Kaze", "Ado", "Kenshi Yonezu", "Official HIGE DANdism"),
 )
 
+
+/**
+ * Swara v2.3.2: Pre-fetcher paralel foto & ID artis onboarding (dimulai sejak WelcomeStep)
+ * agar ketika user masuk ke halaman Pilih Artis, foto sudah langsung tampil tanpa menunggu 20 detik.
+ */
+object OnboardingArtistPrefetcher {
+    val cache = java.util.concurrent.ConcurrentHashMap<String, PickerArtist>()
+    private val sem = Semaphore(6)
+    @Volatile
+    private var started = false
+
+    fun warmUp(scope: kotlinx.coroutines.CoroutineScope) {
+        if (started) return
+        started = true
+        InitialSeedArtistNames.forEach { name ->
+            val key = name.lowercase()
+            if (cache.containsKey(key)) return@forEach
+            scope.launch(Dispatchers.IO) {
+                sem.withPermit {
+                    if (cache.containsKey(key)) return@withPermit
+                    val found = runCatching {
+                        YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+                    }.getOrNull()
+                    if (found != null) {
+                        cache[key] = PickerArtist(
+                            key = key,
+                            name = name,
+                            ytId = found.id,
+                            thumbnailUrl = found.thumbnail,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun OnboardingArtistPickerStep(
     onFinished: (Set<String>) -> Unit,
@@ -188,11 +226,16 @@ fun OnboardingArtistPickerStep(
     val displayedArtists = remember {
         mutableStateListOf<PickerArtist>().apply {
             InitialSeedArtistNames.forEach { name ->
-                add(PickerArtist(key = name.lowercase(), name = name))
+                val key = name.lowercase()
+                add(OnboardingArtistPrefetcher.cache[key] ?: PickerArtist(key = key, name = name))
             }
         }
     }
-    val resolvedCache = remember { mutableStateMapOf<String, PickerArtist>() }
+    val resolvedCache = remember {
+        mutableStateMapOf<String, PickerArtist>().apply {
+            putAll(OnboardingArtistPrefetcher.cache)
+        }
+    }
     val selectedKeys = remember { mutableStateListOf<String>() }
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<PickerArtist>>(emptyList()) }
@@ -200,7 +243,7 @@ fun OnboardingArtistPickerStep(
     var showConfirmation by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
 
-    val resolveSemaphore = remember { Semaphore(4) }
+    val resolveSemaphore = remember { Semaphore(6) }
 
     fun ensureResolved(artist: PickerArtist) {
         if (artist.thumbnailUrl != null && artist.ytId != null) return
@@ -220,6 +263,7 @@ fun OnboardingArtistPickerStep(
                         thumbnailUrl = found.thumbnail,
                     )
                     withContext(Dispatchers.Main) {
+                        OnboardingArtistPrefetcher.cache[artist.key] = upgraded
                         resolvedCache[artist.key] = upgraded
                         val idx = displayedArtists.indexOfFirst { it.key == artist.key }
                         if (idx >= 0) {

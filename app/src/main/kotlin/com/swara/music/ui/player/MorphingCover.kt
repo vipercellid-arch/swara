@@ -1627,7 +1627,7 @@ private fun VideoBackdropBlur(
     // the cover's box on the sheet (x, y, width, height), where the upright copy goes
     coverRect: () -> FloatArray = { FloatArray(4) },
 ) {
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     val (force1500pxBlur) = rememberPreference(ForceYtBackdropBlur1500Key, defaultValue = false)
     if (disableBlur) return
 

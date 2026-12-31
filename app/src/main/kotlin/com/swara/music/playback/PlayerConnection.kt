@@ -435,17 +435,7 @@ class PlayerConnection(
         Timber.tag(TAG).d("Attached to new player instance: $newPlayer")
     }
 
-    // a device this phone steers takes the songs picked here; never on a tv, which steers nothing
-    private val remote: com.swara.music.link.remote.RemoteControl? by lazy {
-        if (context.isTelevision()) null
-        else dagger.hilt.android.EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            com.swara.music.link.remote.RemoteControlEntryPoint::class.java,
-        ).remoteControl()
-    }
-
     fun playQueue(queue: Queue) {
-        if (remote?.takeQueue(queue) == true) return
         if (!playerReadinessFlow.value) {
             Timber.tag(TAG).w("playQueue called before player ready; delegating to service")
         }

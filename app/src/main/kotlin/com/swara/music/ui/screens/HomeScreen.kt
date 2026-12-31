@@ -1909,11 +1909,18 @@ fun HomeScreen(
                                     ) {
                                         holidayHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                         val currentId = playerConnection.mediaMetadata.value?.id
-                                        val candidates = holidaySeeds.filter { it != lastHolidaySeed && it != currentId }
-                                        val seed = (candidates.ifEmpty { holidaySeeds }).shuffled().first()
+                                        val homeSongIds = buildList {
+                                            quickPicks?.forEach { add(it.id) }
+                                            homePage?.sections.orEmpty().forEach { sec ->
+                                                sec.items.filterIsInstance<SongItem>().forEach { add(it.id) }
+                                            }
+                                        }.distinct()
+                                        val pool = if (homeSongIds.isNotEmpty()) homeSongIds else holidaySeeds
+                                        val candidates = pool.filter { it != lastHolidaySeed && it != currentId }
+                                        val seed = (candidates.ifEmpty { pool }).shuffled().first()
                                         lastHolidaySeed = seed
                                         com.swara.music.ui.component.TopToaster.show(
-                                            text = "Memutar pilihan musik liburan...",
+                                            text = "Memutar lagu acak untukmu...",
                                             iconRes = R.drawable.ic_mochy_mark,
                                         )
                                         playerConnection.playQueue(
@@ -1931,18 +1938,7 @@ fun HomeScreen(
                                         .launchMarkTarget()
                                         .size(HomeMarkWidth, HomeMarkHeight),
                                 )
-                                if (seasonalEventOn) androidx.compose.foundation.Image(
-                                    painter = painterResource(R.drawable.ic_swara_santa_hat),
-                                    contentDescription = "Putar Musik Liburan & Tahun Baru",
-                                    modifier = Modifier
-                                        .size(29.dp)
-                                        .align(Alignment.TopStart)
-                                        .offset(x = (-3).dp, y = (-11).dp)
-                                        .graphicsLayer {
-                                            rotationZ = -11f
-                                            shadowElevation = 4.dp.toPx()
-                                        },
-                                )
+                                // Santa hat removed in Swara v2.3.2
                             }
 
                             // Holiday WRAP '26 > quick pill

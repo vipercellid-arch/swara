@@ -509,7 +509,7 @@ fun SwaraBlendSheet(
         fetchSavedBlends()
     }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
     val blurEnabled = !disableBlur
     val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val glassCardBg = if (blurEnabled) pal.card.copy(alpha = if (isLightTheme) 0.72f else 0.58f) else pal.card

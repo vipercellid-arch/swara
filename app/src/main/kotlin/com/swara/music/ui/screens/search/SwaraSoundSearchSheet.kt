@@ -508,7 +508,7 @@ fun SwaraSoundSearchDialog(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF141418))
+                            .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
                             .border(1.dp, Color(0xFF232326), CircleShape)
                             .clickable {
                                 stopAllListening()
@@ -518,14 +518,14 @@ fun SwaraSoundSearchDialog(
                         Icon(
                             painter = painterResource(R.drawable.close),
                             contentDescription = "Tutup",
-                            tint = Color.White,
+                            tint = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                             modifier = Modifier.size(20.dp),
                         )
                     }
 
                     Text(
                         text = "Pencarian Suara",
-                        color = Color.White,
+                        color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -535,7 +535,7 @@ fun SwaraSoundSearchDialog(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (showHistory) Color.White else Color(0xFF141418))
+                            .background(if (showHistory) Color.White else com.swara.music.ui.screens.audiolab.LabColors.Card)
                             .border(1.dp, Color(0xFF232326), CircleShape)
                             .clickable { showHistory = !showHistory },
                     ) {
@@ -654,26 +654,26 @@ fun SwaraSoundSearchDialog(
                                                 CircularProgressIndicator(
                                                     modifier = Modifier.size(12.dp),
                                                     strokeWidth = 1.8.dp,
-                                                    color = Color.White,
+                                                    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                                 )
-                                                Text("Memuat reff…", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                                Text("Memuat reff…", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             } else if (previewPlaying) {
                                                 val secLeft = ((1f - previewProgress) * 25f).toInt().coerceIn(0, 25)
                                                 Icon(
                                                     painter = painterResource(R.drawable.pause),
                                                     contentDescription = "Hentikan pratinjau",
-                                                    tint = Color.White,
+                                                    tint = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                                     modifier = Modifier.size(13.dp),
                                                 )
-                                                Text("Pratinjau · ${secLeft}d", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                                Text("Pratinjau · ${secLeft}d", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             } else {
                                                 Icon(
                                                     painter = painterResource(R.drawable.play),
                                                     contentDescription = "Putar pratinjau reff",
-                                                    tint = Color.White,
+                                                    tint = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                                     modifier = Modifier.size(13.dp),
                                                 )
-                                                Text("Ketuk Pratinjau", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                                Text("Ketuk Pratinjau", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                     }
@@ -682,7 +682,7 @@ fun SwaraSoundSearchDialog(
                                 Spacer(Modifier.height(20.dp))
                                 Text(
                                     text = result.title,
-                                    color = Color.White,
+                                    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                     fontSize = 23.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
@@ -775,7 +775,7 @@ fun SwaraSoundSearchDialog(
                                             .weight(1f)
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(Color(0xFF141418))
+                                            .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
                                             .border(1.dp, Color(0xFF232326), RoundedCornerShape(999.dp))
                                             .clickable {
                                                 val q = listOf(result.title, result.artist).filter { it.isNotBlank() }.joinToString(" ")
@@ -783,7 +783,7 @@ fun SwaraSoundSearchDialog(
                                                 onSearchQuery(q)
                                             },
                                     ) {
-                                        Text("Lihat Semua Hasil", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Lihat Semua Hasil", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -791,11 +791,11 @@ fun SwaraSoundSearchDialog(
                                             .weight(1f)
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(Color(0xFF141418))
+                                            .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
                                             .border(1.dp, Color(0xFF232326), RoundedCornerShape(999.dp))
                                             .clickable { startRecognizeMusic() },
                                     ) {
-                                        Text("Cari Lagi", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Cari Lagi", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -833,7 +833,7 @@ fun SwaraSoundSearchDialog(
 
                                 Text(
                                     text = statusText,
-                                    color = Color.White,
+                                    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center,
@@ -984,7 +984,7 @@ private fun SoundRecognitionHistoryView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Riwayat Lagu Dikenali", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Riwayat Lagu Dikenali", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             if (history.isNotEmpty()) {
                 Text(
                     text = "Hapus semua",
@@ -1015,7 +1015,7 @@ private fun SoundRecognitionHistoryView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF141418))
+                            .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
                             .border(1.dp, Color(0xFF232326), RoundedCornerShape(16.dp))
                             .clickable { onPick(item) }
                             .padding(10.dp),
@@ -1047,7 +1047,7 @@ private fun SoundRecognitionHistoryView(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.title,
-                                color = Color.White,
+                                color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,

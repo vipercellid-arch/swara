@@ -1,4 +1,4 @@
-name: Swara v2.3.1
+name: Swara v2.3.2
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Swara v2.3.1 & Swara TV APK
+    name: Build Swara v2.3.2 & Swara TV APK
     runs-on: ubuntu-latest
     steps:
       - name: Free Disk Space on Runner
@@ -64,14 +64,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Swara v2.3.1 APK (HP & Tablet)
+      - name: Build Swara v2.3.2 APK (HP & Tablet)
         run: |
           for attempt in 1 2 3; do
-            echo "=== Build Swara v2.3.1 APK (Attempt $attempt/3) ==="
+            echo "=== Build Swara v2.3.2 APK (Attempt $attempt/3) ==="
             if ./gradlew assembleUniversalGmsRelease --no-daemon --no-configuration-cache --console=plain --stacktrace > gms-build.log 2>&1; then
-              echo "SUCCESS: Swara v2.3.1 APK (HP & Tablet) built cleanly!"
+              echo "SUCCESS: Swara v2.3.2 APK (HP & Tablet) built cleanly!"
               mkdir -p release-apks
-              cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.3.1.apk
+              cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.3.2.apk
               rm -rf gms-build.log app/build/intermediates/merged_native_libs/universalGmsRelease app/build/intermediates/stripped_native_libs/universalGmsRelease app/build/intermediates/dex/universalGmsRelease app/build/intermediates/packaged_res/universalGmsRelease app/build/intermediates/compressed_assets/universalGmsRelease
               df -h /
               exit 0
@@ -91,14 +91,14 @@ jobs:
           df -h /
           exit 1
 
-      - name: Build Swara TV v2.3.1 APK (Google TV)
+      - name: Build Swara TV v2.3.2 APK (Google TV)
         run: |
           for attempt in 1 2 3; do
-            echo "=== Build Swara TV v2.3.1 APK (Attempt $attempt/3) ==="
+            echo "=== Build Swara TV v2.3.2 APK (Attempt $attempt/3) ==="
             if ./gradlew assembleUniversalTvRelease --no-daemon --no-configuration-cache --console=plain --stacktrace > tv-build.log 2>&1; then
-              echo "SUCCESS: Swara TV v2.3.1 APK built cleanly!"
+              echo "SUCCESS: Swara TV v2.3.2 APK built cleanly!"
               mkdir -p release-apks
-              cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.3.1.apk
+              cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.3.2.apk
               tail -n 15 tv-build.log
               exit 0
             fi
@@ -128,8 +128,8 @@ jobs:
       - name: Prepare APK Artifacts
         run: |
           mkdir -p release-apks
-          [ -f release-apks/Swara-v2.3.1.apk ] || cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.3.1.apk
-          [ -f release-apks/Swara-TV-v2.3.1.apk ] || cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.3.1.apk
+          [ -f release-apks/Swara-v2.3.2.apk ] || cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.3.2.apk
+          [ -f release-apks/Swara-TV-v2.3.2.apk ] || cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.3.2.apk
           ls -lh release-apks/
 
       - name: Upload APK Artifacts
@@ -164,7 +164,7 @@ jobs:
           path: swara-desktop-windows/dist/*.exe
 
   build-debug:
-    name: Build Swara v2.3.1 Debug APK (Fast Test)
+    name: Build Swara v2.3.2 Debug APK (Fast Test)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -193,7 +193,7 @@ jobs:
         run: |
           ./gradlew assembleUniversalGmsDebug --no-daemon --no-configuration-cache --console=plain
           mkdir -p debug-apk
-          cp app/build/outputs/apk/universalGms/debug/*.apk debug-apk/Swara-v2.3.1-debug.apk
+          cp app/build/outputs/apk/universalGms/debug/*.apk debug-apk/Swara-v2.3.2-debug.apk
           ls -lh debug-apk/
 
       - name: Upload Debug APK Artifact (NOT in Beta Pre-release)
@@ -205,7 +205,7 @@ jobs:
   publish-release:
     permissions:
       contents: write
-    name: Publish Swara v2.3.1 Beta Pre-release
+    name: Publish Swara v2.3.2 Beta Pre-release
     runs-on: ubuntu-latest
     needs: [ build-android, build-windows ]
     steps:
@@ -225,16 +225,16 @@ jobs:
           name: swara-windows
           path: all-artifacts/windows
 
-      - name: Publish GitHub Beta Pre-release (Swara v2.3.1)
+      - name: Publish GitHub Beta Pre-release (Swara v2.3.2)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p final-release
           find all-artifacts -type f \( -name "*.apk" -o -name "*.exe" \) ! -iname "*debug*" -exec cp {} final-release/ \;
           ls -lh final-release/
-          gh release delete v2.3.1 -R ${{ github.repository }} --yes 2>/dev/null || true
-          if [ -f docs/release-notes-v2.3.1.md ]; then
-            gh release create v2.3.1 final-release/* -R ${{ github.repository }} --prerelease               --title "Swara v2.3.1"               --notes-file docs/release-notes-v2.3.1.md               
+          gh release delete v2.3.2 -R ${{ github.repository }} --yes 2>/dev/null || true
+          if [ -f docs/release-notes-v2.3.2.md ]; then
+            gh release create v2.3.2 final-release/* -R ${{ github.repository }} --prerelease               --title "Swara v2.3.2"               --notes-file docs/release-notes-v2.3.2.md               
           else
-            gh release create v2.3.1 final-release/* -R ${{ github.repository }} --prerelease               --title "Swara v2.3.1"               --notes "Swara v2.3.1 Beta Pre-release"               
+            gh release create v2.3.2 final-release/* -R ${{ github.repository }} --prerelease               --title "Swara v2.3.2"               --notes "Swara v2.3.2 Beta Pre-release"               
           fi

@@ -72,7 +72,7 @@ fun PopupSheetState.showCreatorProfileSheet() {
                 modifier = Modifier
                     .size(88.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF1A1A22)),
+                    .background(com.swara.music.ui.screens.audiolab.LabColors.Card),
             )
             Spacer(Modifier.height(12.dp))
             Text("Xelvyn", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White)
@@ -156,7 +156,7 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = "Swara",
-                        tint = Color.White,
+                        tint = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                         modifier = Modifier.size(38.dp),
                     )
                 }
@@ -174,7 +174,7 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                 )
             }
 
@@ -192,7 +192,7 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                     fontSize = 14.5.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                 )
             }
 
@@ -217,7 +217,7 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                     painter = painterResource(R.drawable.creator_teves),
                     contentDescription = "Xelvyn",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF1A1A22)),
+                    modifier = Modifier.size(46.dp).clip(CircleShape).background(com.swara.music.ui.screens.audiolab.LabColors.Card),
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -267,7 +267,7 @@ private fun SectionHeader(title: String) {
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.3).sp,
-        color = Color.White.copy(alpha = 0.55f),
+        color = com.swara.music.ui.screens.audiolab.LabColors.Secondary,
     )
 }
 

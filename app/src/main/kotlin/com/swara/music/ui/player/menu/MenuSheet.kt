@@ -486,8 +486,8 @@ fun MenuSheetSurface(
 
         val sheetShape = if (floating) RoundedCornerShape(FloatingCorner) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         val glassState = com.swara.music.LocalGlassState.current
-        val (disableBlur) = com.swara.music.utils.rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = false)
-        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+        val (disableBlur) = com.swara.music.utils.rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = true)
+        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
         val menuGlassActive = !disableBlur && liquidGlass && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val isLightGlass = com.swara.music.ui.theme.SwaraThemeState.isLight
         val ambientTint = com.swara.music.LocalArtworkColor.current

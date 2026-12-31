@@ -906,8 +906,11 @@ class HomeViewModel @Inject constructor(
 
     private fun isUnrelatedGenericSection(title: String): Boolean {
         val t = title.lowercase()
-        return listOf("mandopop", "dangdut", "classical", "country", "cantopop", "bollywood", "c-pop")
-            .any { it in t }
+        return listOf(
+            "mandopop", "dangdut", "classical", "country", "cantopop",
+            "bollywood", "c-pop", "jazz", "indian", "tamil", "telugu",
+            "hindi", "punjabi", "bhojpuri", "desi", "carnatic", "hindustani",
+        ).any { it in t }
     }
 
     /**
@@ -934,9 +937,38 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun buildOnboardingPersonalizedSections(): List<HomePage.Section> {
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-        val picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+        var picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
             .filter { it.artist.isYouTubeArtist }
             .take(6)
+        if (picked.isEmpty()) {
+            val seedNames = context.dataStore.get(com.swara.music.constants.FavoriteArtistsSeedKey, "")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .take(5)
+            if (seedNames.isNotEmpty()) {
+                seedNames.forEach { name ->
+                    runCatching {
+                        val found = YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+                        if (found != null && found.id.startsWith("UC")) {
+                            database.insert(
+                                com.swara.music.db.entities.ArtistEntity(
+                                    id = found.id,
+                                    name = found.title,
+                                    thumbnailUrl = found.thumbnail,
+                                    channelId = found.id,
+                                    bookmarkedAt = java.time.LocalDateTime.now(),
+                                ),
+                            )
+                        }
+                    }
+                }
+                picked = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+                    .filter { it.artist.isYouTubeArtist }
+                    .take(6)
+            }
+        }
         if (picked.isEmpty()) return emptyList()
 
         val pages = coroutineScope {
