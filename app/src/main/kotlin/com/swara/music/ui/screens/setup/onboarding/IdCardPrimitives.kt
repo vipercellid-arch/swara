@@ -29,6 +29,14 @@ internal class IdCardAnchors {
     var nameLayout: TextLayoutResult? = null
     var number: LayoutCoordinates? = null
     var numberLayout: TextLayoutResult? = null
+
+    val isReady: Boolean
+        get() = root?.isAttached == true &&
+            photo?.isAttached == true &&
+            name?.isAttached == true &&
+            nameLayout != null &&
+            number?.isAttached == true &&
+            numberLayout != null
 }
 
 /** Normalized display name printed on the listener card. */

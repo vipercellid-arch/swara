@@ -60,6 +60,9 @@ import com.swara.music.ui.screens.donate.showDonateSheet
 import androidx.compose.ui.draw.clip
 import com.swara.music.ui.component.damageBoundary
 import com.swara.music.ui.screens.setup.onboarding.OnbTitleTracking
+import com.swara.music.ui.screens.setup.welcome.WelcomeColors
+import com.swara.music.ui.screens.setup.welcome.WelcomeDots
+import com.swara.music.ui.screens.setup.welcome.WelcomeWords
 import com.swara.music.ui.utils.AppMotion
 import com.swara.music.ui.utils.HighRefreshWhile
 import kotlinx.coroutines.flow.collectLatest
