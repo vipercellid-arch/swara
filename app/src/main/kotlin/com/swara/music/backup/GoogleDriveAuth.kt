@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ object GoogleDriveAuth {
 
     suspend fun authorize(context: Context): GoogleDriveAuthResult {
         return try {
-            val result = suspendCancellableCoroutine { cont ->
+            val result = suspendCancellableCoroutine<AuthorizationResult> { cont ->
                 Identity.getAuthorizationClient(context)
                     .authorize(buildRequest())
                     .addOnSuccessListener { res -> if (cont.isActive) cont.resume(res) }
@@ -86,7 +87,7 @@ object GoogleDriveAuth {
     /** Silently fetches a fresh access token when already authorized; throws CloudException(Expired) otherwise. */
     suspend fun silentAccessToken(context: Context): String {
         val result = try {
-            suspendCancellableCoroutine { cont ->
+            suspendCancellableCoroutine<AuthorizationResult> { cont ->
                 Identity.getAuthorizationClient(context)
                     .authorize(buildRequest())
                     .addOnSuccessListener { res -> if (cont.isActive) cont.resume(res) }

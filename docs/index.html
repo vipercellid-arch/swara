@@ -892,42 +892,171 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Mobile Navigation Toggle & Drawer */
+    .mobile-nav-actions {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-mobile-dl {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .nav-toggle {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--line);
+      background: rgba(250, 249, 246, 0.98);
+      backdrop-filter: blur(14px);
+      padding: 12px 18px 20px;
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    .mobile-drawer a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 4px;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .mobile-drawer a:last-child {
+      border-bottom: none;
+    }
+
     @media (max-width: 860px) {
       .nav-links {
         display: none;
       }
+      .mobile-nav-actions {
+        display: flex;
+      }
       .hero {
-        padding: 40px 0 56px;
+        padding: 32px 0 48px;
       }
       .hero-grid {
         grid-template-columns: 1fr;
-        gap: 36px;
+        gap: 32px;
       }
       .hero-stage {
-        max-width: 440px;
+        max-width: 420px;
+        margin: 0 auto;
+        width: 100%;
       }
-      .feature-row {
+      .feature-row,
+      .feature-row.wide-visual {
         grid-template-columns: 1fr;
-        gap: 20px;
+        gap: 18px;
+      }
+      .feature-index {
+        padding-top: 0;
+      }
+      .feature-copy p,
+      .spec-list {
+        max-width: 100%;
       }
       .feature-section {
-        padding: 52px 0;
+        padding: 44px 0;
       }
       .download-rows,
-      .contact-grid {
-        grid-template-columns: 1fr;
+      .contact-grid,
+      .qris-grid {
+        grid-template-columns: 1fr !important;
+        gap: 18px;
       }
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
+      html, body {
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
       .container {
-        padding: 0 18px;
+        padding: 0 16px;
+      }
+      .nav-inner {
+        height: 60px;
+      }
+      .hero h1 {
+        font-size: clamp(32px, 9.2vw, 44px);
+        line-height: 1.06;
+        margin-bottom: 16px;
+      }
+      .hero-kicker {
+        font-size: 11px;
+        margin-bottom: 14px;
+      }
+      .hero-desc {
+        font-size: 14.5px;
+        line-height: 1.65;
+        margin-bottom: 22px;
+      }
+      .hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .hero-actions .btn-primary,
+      .hero-actions .btn-secondary {
+        width: 100%;
+        min-height: 48px;
+        padding: 13px 18px;
       }
       .hero-stage {
         grid-template-columns: 1fr;
+        max-width: 340px;
+        gap: 16px;
       }
       .phone-wrap.offset {
         margin-top: 0;
+      }
+      .feature-copy h2 {
+        font-size: clamp(26px, 7.5vw, 34px);
+      }
+      .preview-card,
+      .wrap-preview,
+      .glass-bar-demo {
+        padding: 16px;
+        border-radius: 18px;
+      }
+      .wrap-cols {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .dl-card,
+      .contact-card,
+      .support-card {
+        padding: 18px !important;
+      }
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
       }
     }
 
@@ -953,7 +1082,19 @@
         <a href="#dukung">Dukung</a>
         <a href="#pesan">Pesan</a>
       </nav>
+      <div class="mobile-nav-actions">
+        <a href="#unduh" class="nav-mobile-dl">Unduh v2.3.5</a>
+        <button type="button" class="nav-toggle" id="mobileMenuBtn" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
     </div>
+    <nav class="mobile-drawer" id="mobileDrawer" aria-label="Navigasi mobile">
+      <a href="#fitur">Fitur Utama <span>→</span></a>
+      <a href="#unduh">Unduh APK (HP &amp; TV) <span>→</span></a>
+      <a href="#dukung">Dukung Swara (QRIS) <span>→</span></a>
+      <a href="#pesan">Kirim Pesan ke Telegram <span>→</span></a>
+    </nav>
   </header>
 
   <main>
@@ -1521,6 +1662,24 @@
       }
 
       syncTelegramLink();
+    })();
+  </script>
+
+  <script>
+    (function() {
+      var btn = document.getElementById("mobileMenuBtn");
+      var drawer = document.getElementById("mobileDrawer");
+      if (!btn || !drawer) return;
+      btn.addEventListener("click", function() {
+        var open = drawer.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      drawer.querySelectorAll("a").forEach(function(link) {
+        link.addEventListener("click", function() {
+          drawer.classList.remove("open");
+          btn.setAttribute("aria-expanded", "false");
+        });
+      });
     })();
   </script>
 </body>

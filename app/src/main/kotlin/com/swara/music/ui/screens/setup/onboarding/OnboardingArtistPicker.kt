@@ -435,7 +435,7 @@ fun OnboardingArtistPickerStep(
                                 if (found != null) {
                                     item.copy(
                                         ytId = found.id,
-                                        thumbnailUrl = found.thumbnail.takeIf { it.isNotBlank() } ?: item.thumbnailUrl,
+                                        thumbnailUrl = found.thumbnail?.takeIf { it.isNotBlank() } ?: item.thumbnailUrl,
                                     )
                                 } else {
                                     item
