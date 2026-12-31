@@ -155,15 +155,15 @@ internal fun SheetPrimaryButton(text: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(50.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.26f))
+            .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF14181F) else Color.White.copy(alpha = 0.26f))
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+        Text(text = text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
     }
 }
 
-private val StableGreen = Color(0xFF9CF58A)
+private val StableGreen: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF15803D) else Color(0xFF9CF58A)
 private const val StableLabel = "STABLE"
 
 /** "8.1.0 build#1165" -> "8.1.0", "8.0.2 (1100)" -> "8.0.2" */
@@ -233,7 +233,7 @@ private fun ColumnScope.UpdateSheetContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = com.swara.music.ui.player.menu.MenuOnSurface,
                     modifier = Modifier.size(38.dp),
                 )
             }
@@ -454,8 +454,8 @@ private fun StatusRow(
                 modifier = Modifier
                     .pressBounce(interaction)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .background(com.swara.music.ui.player.menu.MenuOnSurface.copy(alpha = 0.12f))
+                    .border(1.dp, com.swara.music.ui.player.menu.MenuOnSurface.copy(alpha = 0.18f), CircleShape)
                     .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onAction)
                     .padding(horizontal = 16.dp, vertical = 7.dp),
             )

@@ -19,7 +19,7 @@ const val GithubProfileUrl = "https://github.com/$GithubOwner"
 const val GithubRepoUrl = "https://github.com/$GithubOwner/$GithubRepo"
 const val InstagramUrl = "https://t.me/xelvny"
 // Threads names follow the Instagram one
-const val ThreadsUrl = "https://tiktok.com/@xel_vyn"
+const val ThreadsUrl = "https://www.tiktok.com/@miller_tipak?_r=1&_t=ZS-9Cg3CKYe09c"
 // dev spaces hides the discord row while this is blank
 const val DiscordUrl = "https://swaraapp.my.id"
 

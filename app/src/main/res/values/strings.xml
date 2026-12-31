@@ -450,7 +450,7 @@
     <string name="swara_donate_saved_ok">ViperCell QRIS saved to Gallery</string>
     <string name="swara_donate_saved_fail">Failed to save QRIS</string>
     <string name="swara_donate_thanks">Thank you so much for supporting Swara! Ad-free and free forever.</string>
-    <string name="swara_about_creator_role">@xel_vyn · Creator of Swara</string>
+    <string name="swara_about_creator_role">@xelvny · Creator of Swara</string>
     <string name="swara_about_title">About Swara</string>
     <string name="swara_about_version_by">Swara v%1$s · By Teves</string>
     <string name="swara_about_description">Swara is a modern music player crafted by Xelvyn with a full Audio Lab (3D Stage, 8D Audio, Dolby Atmos, Equalizer), local cross-device integration, full Tablet &amp; TV support, and zero ads.</string>
@@ -519,7 +519,7 @@
     <string name="swara_blend_save_playlist">Save as playlist</string>
     <string name="swara_blend_leave">Leave Blend</string>
     <string name="swara_profile_support_sub">QRIS xelvyn dev, Software</string>
-    <string name="swara_profile_creator_title">Created by Xelvyn (@xel_vyn)</string>
+    <string name="swara_profile_creator_title">Created by Xelvyn (@xelvny)</string>
     <string name="swara_profile_creator_sub">Creator Profile</string>
     <string name="swara_lib_collections">Collections</string>
     <string name="swara_lib_top50">Your Top 10</string>

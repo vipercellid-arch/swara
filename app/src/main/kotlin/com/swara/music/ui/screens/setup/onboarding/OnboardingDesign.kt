@@ -56,17 +56,18 @@ import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.ui.component.RemoteFocus
 
 internal object Onb {
-    val Page = Color(0xFF1C1C1C)
-    val Card = Color(0xFF2C2C2C)
-    val CardPressed = Color(0xFF353535)
-    val Field = Color(0xFF2C2C2C)
-    val Title = Color.White
-    val Subtitle = Color(0xFFBDBDBD)
-    val Muted = Color(0xFF8C8C8C)
-    val Faint = Color(0xFF6A6A6A)
-    val ButtonPrimary = Color(0xFF5E5E5E)
-    val ButtonSecondary = Color(0xFF353535)
-    val Badge = Color(0xFFD9D9D9)
+    private inline val isLight: Boolean get() = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val Page: Color get() = if (isLight) Color(0xFFF2F4F8) else Color(0xFF1C1C1E)
+    val Card: Color get() = if (isLight) Color(0xFFFFFFFF) else Color(0xFF242426)
+    val CardPressed: Color get() = if (isLight) Color(0xFFEAECEF) else Color(0xFF2C2C2E)
+    val Field: Color get() = if (isLight) Color(0xFFEAECEF) else Color(0xFF2C2C2E)
+    val Title: Color get() = if (isLight) Color(0xFF14181F) else Color.White
+    val Subtitle: Color get() = if (isLight) Color(0xFF545E6E) else Color(0xFFBDBDBD)
+    val Muted: Color get() = if (isLight) Color(0xFF6B7280) else Color(0xFF8C8C8C)
+    val Faint: Color get() = if (isLight) Color(0xFF9CA3AF) else Color(0xFF6A6A6A)
+    val ButtonPrimary: Color get() = if (isLight) Color(0xFF14181F) else Color(0xFF5E5E5E)
+    val ButtonSecondary: Color get() = if (isLight) Color(0xFFE4E8F0) else Color(0xFF2C2C2E)
+    val Badge: Color get() = if (isLight) Color(0xFF14181F) else Color(0xFFD9D9D9)
 
     /** wider than this and pages stop growing, centred, so a tablet doesn't get 1000dp lines */
     val MaxContentWidth = 560.dp

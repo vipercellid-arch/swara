@@ -52,6 +52,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -868,58 +872,209 @@ fun StatsScreen(navController: NavController) {
     }
 
     if (showShareDialog) {
-        SwaraUnifiedShareDialog(
-            previewBitmap = shareBitmap,
-            busy = shareBusy,
-            showVideoOption = false,
-            onShareTo = { targetPackages, highRes4k, _ ->
-                val current = stats ?: return@SwaraUnifiedShareDialog
-                scope.launch {
-                    shareBusy = true
-                    val bmp = SwaraWrapShareRenderer.renderCard(
-                        context = context,
-                        stats = current,
-                        userName = username.ifBlank { "Pendengar Swara" },
-                        kind = WrapShareCardKind.FINAL_SUMMARY,
-                        topGenreName = genres.firstOrNull(),
-                        highRes4k = highRes4k,
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showShareDialog = false },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            Box(
+                contentAlignment = Alignment.BottomCenter,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { showShareDialog = false },
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .background(pal.card)
+                        .border(1.dp, pal.cardBorder, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                        ) {}
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(pal.textMuted.copy(alpha = 0.45f)),
                     )
-                    val file = SwaraWrapShareRenderer.writeTempPng(context, bmp, "swara_stats")
-                    shareBusy = false
-                    if (file != null) {
-                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "image/png"
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            val targetPkg = targetPackages.firstOrNull { pkg ->
-                                runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
-                            }
-                            if (targetPkg != null) setPackage(targetPkg)
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            Text(
+                                text = "Bagikan Wrap",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = pal.textPrimary,
+                            )
+                            Text(
+                                text = periodSubtitle,
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.5.sp,
+                                color = pal.textSecondary,
+                            )
                         }
-                        context.startActivity(Intent.createChooser(intent, "Bagikan Statistik Swara"))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(pal.cardElevated)
+                                .clickable { showShareDialog = false },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Tutup",
+                                tint = pal.textPrimary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth(0.62f)
+                            .aspectRatio(9f / 16f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(pal.cardElevated),
+                    ) {
+                        val bmp = shareBitmap
+                        if (bmp != null && !bmp.isRecycled) {
+                            androidx.compose.foundation.Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Pratinjau Kartu Wrap",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            CircularProgressIndicator(
+                                color = pal.textPrimary,
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(pal.cardElevated)
+                                .border(1.dp, pal.cardBorder, CircleShape)
+                                .clickable(enabled = !shareBusy) {
+                                    val current = stats ?: return@clickable
+                                    haptics.play(SwaraHaptic.Tap)
+                                    scope.launch {
+                                        shareBusy = true
+                                        val bmp = SwaraWrapShareRenderer.renderCard(
+                                            context = context,
+                                            stats = current,
+                                            userName = username,
+                                            kind = WrapShareCardKind.FINAL_SUMMARY,
+                                            topGenreName = genres.firstOrNull(),
+                                            highRes4k = true,
+                                        )
+                                        val saved = SwaraWrapShareRenderer.saveToGallery(context, bmp, "Swara_Wrap")
+                                        shareBusy = false
+                                        showShareDialog = false
+                                        TopToaster.show(if (saved) "Disimpan ke Galeri." else "Gagal menyimpan gambar.")
+                                    }
+                                }
+                                .padding(vertical = 13.dp),
+                        ) {
+                            Text(
+                                text = if (shareBusy) "Menyiapkan..." else "Simpan",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = pal.textPrimary,
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(pal.accentBg)
+                                .clickable(enabled = !shareBusy) {
+                                    val current = stats ?: return@clickable
+                                    haptics.play(SwaraHaptic.Tap)
+                                    scope.launch {
+                                        shareBusy = true
+                                        val bmp = SwaraWrapShareRenderer.renderCard(
+                                            context = context,
+                                            stats = current,
+                                            userName = username,
+                                            kind = WrapShareCardKind.FINAL_SUMMARY,
+                                            topGenreName = genres.firstOrNull(),
+                                            highRes4k = false,
+                                        )
+                                        val file = SwaraWrapShareRenderer.writeTempPng(context, bmp, "swara_wrap")
+                                        shareBusy = false
+                                        if (file != null) {
+                                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
+                                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "image/png"
+                                                putExtra(Intent.EXTRA_STREAM, uri)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(Intent.createChooser(intent, "Bagikan Wrap"))
+                                        }
+                                    }
+                                }
+                                .padding(vertical = 13.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = null,
+                                tint = pal.accentText,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = "Bagikan",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = pal.accentText,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                 }
-            },
-            onSaveGallery = { highRes4k ->
-                val current = stats ?: return@SwaraUnifiedShareDialog
-                scope.launch {
-                    shareBusy = true
-                    val bmp = SwaraWrapShareRenderer.renderCard(
-                        context = context,
-                        stats = current,
-                        userName = username.ifBlank { "Pendengar Swara" },
-                        kind = WrapShareCardKind.FINAL_SUMMARY,
-                        topGenreName = genres.firstOrNull(),
-                        highRes4k = highRes4k,
-                    )
-                    val saved = SwaraWrapShareRenderer.saveToGallery(context, bmp, "Swara_Statistik")
-                    shareBusy = false
-                    TopToaster.show(if (saved) "Kartu Statistik tersimpan di Galeri" else "Gagal menyimpan ke Galeri")
-                }
-            },
-            onDismiss = { showShareDialog = false },
-        )
+            }
+        }
     }
 }
 

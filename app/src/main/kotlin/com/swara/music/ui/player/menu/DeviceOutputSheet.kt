@@ -98,6 +98,7 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
     val castingTo by remember { cast?.castDeviceName ?: MutableStateFlow(null) }.collectAsState()
     val isCasting by remember { cast?.isCasting ?: MutableStateFlow(false) }.collectAsState()
     val isConnecting by remember { cast?.isConnecting ?: MutableStateFlow(false) }.collectAsState()
+    val castVol by remember { cast?.castVolume ?: MutableStateFlow(1f) }.collectAsState()
     // the receiver tapped last, so its row can say it's connecting (a tv launching its player takes a few seconds)
     var tappedTarget by remember { mutableStateOf<String?>(null) }
     val (passthrough) = rememberPreference(UsbPassthroughKey, false)
@@ -139,15 +140,23 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
 
             VolumeCard(
                 icon = R.drawable.volume_up,
-                title = android.os.Build.MODEL ?: stringResource(R.string.ps_device_this_device),
-                value = deviceVolume.floatValue,
+                title = if (isCasting && !castingTo.isNullOrBlank()) {
+                    castingTo!!
+                } else {
+                    android.os.Build.MODEL ?: stringResource(R.string.ps_device_this_device)
+                },
+                value = if (isCasting) castVol else deviceVolume.floatValue,
                 onValueChange = { next ->
-                    deviceVolume.floatValue = next
-                    audioManager.setStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        (next * maxVolume).toInt(),
-                        0,
-                    )
+                    if (isCasting && cast != null) {
+                        cast.setVolume(next.coerceIn(0f, 1f))
+                    } else {
+                        deviceVolume.floatValue = next
+                        audioManager.setStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            (next * maxVolume).toInt(),
+                            0,
+                        )
+                    }
                 },
             )
 

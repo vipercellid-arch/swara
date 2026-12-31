@@ -557,9 +557,9 @@ fun MenuSheetSurface(
                 com.swara.music.ui.component.GlassPillBackground(
                     state = glassState,
                     blurRadius = { 30f },
-                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.78f else 0.70f),
-                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.36f else 0.30f),
-                    accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) },
+                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.90f else 0.86f),
+                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.50f else 0.44f),
+                    accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.10f) },
                     tileMode = android.graphics.Shader.TileMode.CLAMP,
                     bleed = true,
                     modifier = Modifier.matchParentSize(),

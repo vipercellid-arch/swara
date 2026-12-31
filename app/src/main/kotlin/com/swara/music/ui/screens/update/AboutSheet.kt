@@ -53,7 +53,7 @@ private const val CreatorTelegramUrl = "https://t.me/xelvny"
 
 private const val CreatorInstagramUrl = "https://www.instagram.com/t3ves_?evlk=MXJuZHQybmxjMTV4NA=="
 
-private const val CreatorTikTokUrl = "https://tiktok.com/@xel_vyn"
+private const val CreatorTikTokUrl = "https://www.tiktok.com/@miller_tipak?_r=1&_t=ZS-9Cg3CKYe09c"
 
 fun PopupSheetState.showCreatorProfileSheet() {
     show {
@@ -89,7 +89,7 @@ fun PopupSheetState.showCreatorProfileSheet() {
             )
             Spacer(Modifier.height(10.dp))
             AboutPillRow(
-                text = "TikTok (@xel_vyn)",
+                text = "TikTok (@miller_tipak)",
                 onClick = { context.openUrl(CreatorTikTokUrl) },
             )
             Spacer(Modifier.height(12.dp))
@@ -222,7 +222,7 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Xelvyn (@xel_vyn)",
+                        text = "Xelvyn (@xelvny)",
                         fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -249,6 +249,10 @@ private fun ColumnScope.AboutSheetContent(popup: PopupSheetState) {
                 AboutPillRow(
                     text = "Telegram Pembuat (t.me/xelvny)",
                     onClick = { context.openUrl(CreatorTelegramUrl) },
+                )
+                AboutPillRow(
+                    text = "TikTok Pembuat (@miller_tipak)",
+                    onClick = { context.openUrl(CreatorTikTokUrl) },
                 )
                 AboutPillRow(
                     text = stringResource(R.string.swara_about_support_qris),

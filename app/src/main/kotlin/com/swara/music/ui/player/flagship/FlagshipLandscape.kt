@@ -259,7 +259,7 @@ internal fun FlagshipLandscape(
 
     val lyricsProgress = remember(pages) { { pages.lyricsProgress.coerceIn(0f, 1f) } }
     val queueProgress = remember(pages) { { pages.queueProgress.coerceIn(0f, 1f) } }
-    val pageProgress = remember(pages) { { maxOf(pages.lyricsProgress, pages.queueProgress).coerceIn(0f, 1f) } }
+    val pageProgress = remember(pages) { { pages.headerProgress.coerceIn(0f, 1f) } }
     val lyricsMounted by remember(pages) {
         derivedStateOf { pages.lyricsProgress > 0.001f || pages.preparing == PlayerPage.LYRICS }
     }
@@ -447,6 +447,7 @@ internal fun FlagshipLandscape(
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                 val bestMs = com.swara.music.ui.player.computeBestPartMs(lyricsEntity?.lyrics, durationMs)
                                 connection.seekTo(bestMs)
+                                                if (!connection.player.playWhenReady) connection.player.play()
                             }
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     ) {
@@ -501,6 +502,7 @@ internal fun FlagshipLandscape(
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                 val bestMs = com.swara.music.ui.player.computeBestPartMs(compactLyrics?.lyrics, compactDurationMs)
                                 connection.seekTo(bestMs)
+                                                if (!connection.player.playWhenReady) connection.player.play()
                             }
                             .padding(horizontal = 12.dp, vertical = 5.dp),
                     ) {

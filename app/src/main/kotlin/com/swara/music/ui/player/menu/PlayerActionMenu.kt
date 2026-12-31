@@ -618,6 +618,7 @@ internal fun MenuRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     val contentAlpha = if (enabled) 1f else if (isLight) 0.55f else 0.35f
     val rowBg = if (LocalMenuGlassActive.current) {
         if (isLight) Color.Black.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.09f)
@@ -634,7 +635,10 @@ internal fun MenuRow(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = RemoteFocus,
-                onClick = onClick,
+                onClick = {
+                    haptics.play(com.swara.music.ui.haptics.SwaraHaptic.Tick)
+                    onClick()
+                },
             )
             .padding(horizontal = 14.dp, vertical = 14.dp)
     ) {
@@ -739,6 +743,11 @@ internal fun formatRemaining(millis: Long): String {
 @Composable
 private fun DeviceVolumeRow() {
     val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current
+    val cast = playerConnection?.service?.castConnectionHandler
+    val isCasting by (cast?.isCasting ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    val castVolume by (cast?.castVolume ?: kotlinx.coroutines.flow.MutableStateFlow(1f)).collectAsState()
+    val castDeviceName by (cast?.castDeviceName ?: kotlinx.coroutines.flow.MutableStateFlow<String?>(null)).collectAsState()
     val audioManager = remember {
         context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
     }
@@ -750,6 +759,7 @@ private fun DeviceVolumeRow() {
             audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / maxVolume
         )
     }
+    val shownVolume = if (isCasting) castVolume else volume
 
     val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     val rowBg = if (LocalMenuGlassActive.current) {
@@ -765,10 +775,10 @@ private fun DeviceVolumeRow() {
             .padding(horizontal = 14.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SheetIcon(R.drawable.volume_up)
+            SheetIcon(if (isCasting) R.drawable.cast else R.drawable.volume_up)
             Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = android.os.Build.MODEL ?: stringResource(R.string.ps_device_this_device),
+                text = if (isCasting) (castDeviceName ?: "Perangkat Cast") else (android.os.Build.MODEL ?: stringResource(R.string.ps_device_this_device)),
                 color = MenuOnSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -790,14 +800,18 @@ private fun DeviceVolumeRow() {
                 modifier = Modifier.size(16.dp),
             )
             LineSlider(
-                value = volume,
+                value = shownVolume,
                 onValueChange = { next ->
-                    volume = next
-                    audioManager.setStreamVolume(
-                        android.media.AudioManager.STREAM_MUSIC,
-                        (next * maxVolume).toInt(),
-                        0,
-                    )
+                    if (isCasting && cast != null) {
+                        cast.setVolume(next.coerceIn(0f, 1f))
+                    } else {
+                        volume = next
+                        audioManager.setStreamVolume(
+                            android.media.AudioManager.STREAM_MUSIC,
+                            (next * maxVolume).toInt(),
+                            0,
+                        )
+                    }
                 },
                 modifier = Modifier.weight(1f),
             )

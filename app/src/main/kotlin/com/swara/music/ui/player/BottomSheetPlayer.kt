@@ -938,7 +938,10 @@ private fun PlayerSheet(
                     showActionMenu = true
                 }
                 com.swara.music.ui.player.studio.PlayerMenuAction.SLEEP_TIMER -> showSleepTimer = true
-                com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> seeVideo = !seeVideo
+                com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> {
+                    seeVideo = !seeVideo
+                    com.swara.music.ui.player.video.SwaraInlineVideoState.toggle()
+                }
                 com.swara.music.ui.player.studio.PlayerMenuAction.REPEAT -> playerConnection.player.toggleRepeatMode()
                 com.swara.music.ui.player.studio.PlayerMenuAction.SHUFFLE ->
                     playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
@@ -1591,6 +1594,7 @@ private fun PlayerSheet(
                                                     swaraPlayerHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                                     val bestMs = computeBestPartMs(bestPartLyrics?.lyrics, durationMs)
                                                     playerConnection.seekTo(bestMs)
+                                                    if (!playerConnection.player.playWhenReady) playerConnection.player.play()
                                                 }
                                                 .padding(horizontal = 11.dp, vertical = 5.dp),
                                         ) {

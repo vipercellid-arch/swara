@@ -327,14 +327,19 @@ fun LiquidGlassCollapsedRow(
     val track = connection?.uiState?.trackInfo?.collectAsState()?.value
     val isPlaying = connection?.isEffectivelyPlaying?.collectAsState(initial = false)?.value == true
     val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val glassState = LocalGlassState.current
+    val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
+    val glassOn = liquidGlass && glassState != null
+    val accentWash = rememberChromeAccentWash()
     val pillBg = when {
-        pureBlack -> Color(0xE60B0B0D)
-        isLight -> Color(0xE6FFFFFF)
-        else -> Color(0xD8141418)
+        glassOn -> Color.Transparent
+        pureBlack -> Color(0xFF141416)
+        isLight -> Color(0xFFFFFFFF)
+        else -> Color(0xFF242426)
     }
-    val pillBorder = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.22f)
-    val contentTint = if (isLight) Color(0xFF111114) else Color.White
-    val subTint = if (isLight) Color(0xFF555560) else Color.White.copy(alpha = 0.68f)
+    val pillBorder = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = if (glassOn) 0.24f else 0.14f)
+    val contentTint = if (isLight) Color(0xFF14181F) else Color.White
+    val subTint = if (isLight) Color(0xFF545E6E) else Color.White.copy(alpha = 0.68f)
     val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
 
     Row(
@@ -344,7 +349,7 @@ fun LiquidGlassCollapsedRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
     ) {
-        // Left: Circular Active Tab Pill
+        // Left: Circular Active Tab Pill (Liquid Glass aware)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -362,6 +367,14 @@ fun LiquidGlassCollapsedRow(
                     )
                 },
         ) {
+            if (glassOn && glassState != null) {
+                FrostedChromeGlass(
+                    state = glassState,
+                    pureBlack = pureBlack,
+                    accentWash = accentWash,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             Icon(
                 painter = painterResource(activeTabIcon),
                 contentDescription = null,
@@ -370,10 +383,8 @@ fun LiquidGlassCollapsedRow(
             )
         }
 
-        // Center: Compact Mini Player Pill
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        // Center: Compact Mini Player Pill (Liquid Glass aware)
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .height(52.dp)
@@ -381,7 +392,6 @@ fun LiquidGlassCollapsedRow(
                 .clip(pillShape)
                 .background(pillBg)
                 .clickable(onClick = onOpenPlayer)
-                .padding(start = 8.dp, end = 10.dp)
                 .drawWithContent {
                     drawContent()
                     drawRoundRect(
@@ -391,56 +401,72 @@ fun LiquidGlassCollapsedRow(
                     )
                 },
         ) {
-            coil3.compose.AsyncImage(
-                model = track?.thumbnailUrl,
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .background(contentTint.copy(alpha = 0.08f)),
-            )
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            ) {
-                androidx.compose.material3.Text(
-                    text = track?.title?.ifBlank { "Swara" } ?: "Swara",
-                    color = contentTint,
-                    fontSize = 13.5.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                androidx.compose.material3.Text(
-                    text = track?.artist?.ifBlank { "Ketuk untuk memutar" } ?: "Ketuk untuk memutar",
-                    color = subTint,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            if (glassOn && glassState != null) {
+                FrostedChromeGlass(
+                    state = glassState,
+                    pureBlack = pureBlack,
+                    accentWash = accentWash,
+                    modifier = Modifier.matchParentSize(),
                 )
             }
-            Box(
-                contentAlignment = Alignment.Center,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        connection?.player?.let { p ->
-                            if (p.isPlaying) p.pause() else p.play()
-                        }
-                    },
+                    .fillMaxSize()
+                    .padding(start = 8.dp, end = 10.dp),
             ) {
-                Icon(
-                    painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                coil3.compose.AsyncImage(
+                    model = track?.thumbnailUrl,
                     contentDescription = null,
-                    tint = contentTint,
-                    modifier = Modifier.size(18.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .background(contentTint.copy(alpha = 0.08f)),
                 )
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                ) {
+                    androidx.compose.material3.Text(
+                        text = track?.title?.ifBlank { "Swara" } ?: "Swara",
+                        color = contentTint,
+                        fontSize = 13.5.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    androidx.compose.material3.Text(
+                        text = track?.artist?.ifBlank { "Ketuk untuk memutar" } ?: "Ketuk untuk memutar",
+                        color = subTint,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            connection?.player?.let { p ->
+                                if (p.isPlaying) p.pause() else p.play()
+                            }
+                        },
+                ) {
+                    Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = null,
+                        tint = contentTint,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
 
-        // Right: Circular Search Pill
+        // Right: Circular Search Pill (Liquid Glass aware)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -458,6 +484,14 @@ fun LiquidGlassCollapsedRow(
                     )
                 },
         ) {
+            if (glassOn && glassState != null) {
+                FrostedChromeGlass(
+                    state = glassState,
+                    pureBlack = pureBlack,
+                    accentWash = accentWash,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             Icon(
                 painter = painterResource(R.drawable.ic_ph_magnifying_glass_regular),
                 contentDescription = stringResource(R.string.search),

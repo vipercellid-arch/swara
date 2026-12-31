@@ -1075,6 +1075,7 @@ fun SwaraUniversalScannerSheet(
     playerConnection: PlayerConnection?,
     onRoomCodeScanned: (String) -> Unit = {},
     onBlendCodeScanned: (String) -> Unit = {},
+    onRawQrScanned: ((String) -> Boolean)? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1099,6 +1100,7 @@ fun SwaraUniversalScannerSheet(
     fun handleRawResult(raw: String) {
         if (raw.isBlank() || raw == lastHandledRaw) return
         lastHandledRaw = raw
+        if (onRawQrScanned?.invoke(raw) == true) return
         when (val target = SwaraCodeCodec.parseScannedText(raw)) {
             is SwaraScanTarget.Track -> {
                 scannedTrack = target.track

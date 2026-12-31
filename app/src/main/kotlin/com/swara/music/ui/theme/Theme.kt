@@ -180,7 +180,7 @@ fun rememberSwaraPalette(): SwaraPalette {
         if (isLight) {
             SwaraPalette(
                 isLight = true,
-                bg = Color(0xFFEEF2F6),
+                bg = Color(0xFFF2F4F8),
                 card = Color(0xFFFFFFFF),
                 cardElevated = Color(0xFFE3E9F0),
                 cardBorder = Color(0xFFCFD8E3),
@@ -196,16 +196,16 @@ fun rememberSwaraPalette(): SwaraPalette {
             SwaraPalette(
                 isLight = false,
                 bg = Color.Black,
-                card = Color(0xFF17171F),
-                cardElevated = Color(0xFF1F1F2A),
-                cardBorder = Color(0xFF2B2B38),
+                card = Color(0xFF1C1C1E),
+                cardElevated = Color(0xFF242426),
+                cardBorder = Color(0xFF2C2C2E),
                 textPrimary = Color.White,
                 textSecondary = Color(0xFF9CA3AF),
                 textMuted = Color(0xFF6B7280),
-                pillBg = Color(0xFF23232E),
+                pillBg = Color(0xFF262629),
                 accentBg = Color.White,
                 accentText = Color.Black,
-                divider = Color(0xFF24242F),
+                divider = Color(0xFF2A2A2D),
             )
         }
     }

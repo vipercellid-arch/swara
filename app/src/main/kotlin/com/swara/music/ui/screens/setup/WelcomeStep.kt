@@ -203,7 +203,7 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
                                 .clip(androidx.compose.foundation.shape.CircleShape),
                         )
                         Text(
-                            text = "Xelvyn (@xel_vyn)",
+                            text = "Xelvyn (@xelvny)",
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,

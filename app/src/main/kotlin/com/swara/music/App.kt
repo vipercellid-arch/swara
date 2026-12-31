@@ -346,7 +346,8 @@ class App : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         // read from the already-warmed preferences cache so the first image never blocks the main thread
-        val cacheSize = com.swara.music.utils.PreferencesCache.current(dataStore)[MaxImageCacheSizeKey] ?: 512
+        val rawCacheSize = com.swara.music.utils.PreferencesCache.current(dataStore)[MaxImageCacheSizeKey] ?: 40
+        val cacheSize = if (rawCacheSize == 0) 0 else rawCacheSize.coerceIn(16, 48)
         return ImageLoader.Builder(this).apply {
             components {
                 add(SvgDecoder.Factory())

@@ -438,7 +438,7 @@
     <string name="swara_donate_saved_ok">QRIS xelvyn dev, Software tersimpan ke Galeri</string>
     <string name="swara_donate_saved_fail">Gagal menyimpan QRIS</string>
     <string name="swara_donate_thanks">Terima kasih banyak sudah mendukung Swara! Bebas iklan dan gratis selamanya.</string>
-    <string name="swara_about_creator_role">@xel_vyn · Pembuat Swara</string>
+    <string name="swara_about_creator_role">@xelvny · Pembuat Swara</string>
     <string name="swara_about_title">Tentang Swara</string>
     <string name="swara_about_version_by">Swara v%1$s · Oleh Xelvyn</string>
     <string name="swara_about_description">Swara adalah pemutar musik modern buatan Teves dengan Lab Audio lengkap (Stage 3D, 8D Audio, Dolby Atmos, Equalizer), Hubungkan Perangkat (CRDT LAN lokal), dukungan penuh Tablet &amp; TV, serta bebas iklan.</string>
@@ -509,7 +509,7 @@
     <string name="swara_blend_save_playlist">Simpan sebagai playlist</string>
     <string name="swara_blend_leave">Keluar dari Blend</string>
     <string name="swara_profile_support_sub">QRIS xelvyn dev, Software</string>
-    <string name="swara_profile_creator_title">Dibuat oleh Xelvyn (@xel_vyn)</string>
+    <string name="swara_profile_creator_title">Dibuat oleh Xelvyn (@xelvny)</string>
     <string name="swara_profile_creator_sub">Profil Pembuat</string>
     <string name="swara_lib_collections">Koleksi</string>
     <string name="swara_lib_top50">Top 10 kamu</string>

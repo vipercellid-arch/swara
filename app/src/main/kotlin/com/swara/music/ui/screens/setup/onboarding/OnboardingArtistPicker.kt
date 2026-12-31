@@ -243,7 +243,7 @@ fun OnboardingArtistPickerStep(
     var showConfirmation by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
 
-    val resolveSemaphore = remember { Semaphore(6) }
+    val resolveSemaphore = remember { Semaphore(8) }
 
     fun ensureResolved(artist: PickerArtist) {
         if (artist.thumbnailUrl != null && artist.ytId != null) return
@@ -275,9 +275,11 @@ fun OnboardingArtistPickerStep(
         }
     }
 
-    // Resolve initial grid artist photos in background
-    LaunchedEffect(Unit) {
-        displayedArtists.toList().forEach { ensureResolved(it) }
+    // Resolve initial & newly inserted related artist photos in parallel
+    LaunchedEffect(displayedArtists.size) {
+        displayedArtists.toList().forEach { artist ->
+            if (artist.thumbnailUrl.isNullOrBlank()) ensureResolved(artist)
+        }
     }
 
     // Live YouTube Music search when user types in search box
@@ -307,8 +309,9 @@ fun OnboardingArtistPickerStep(
                     .orEmpty()
             }.getOrDefault(emptyList())
         }
-        remote.forEach { resolvedCache[it.key] = it }
-        searchResults = remote
+        val prioritized = remote.sortedByDescending { !it.thumbnailUrl.isNullOrBlank() }
+        prioritized.forEach { resolvedCache[it.key] = it }
+        searchResults = prioritized
         isSearchingOnline = false
     }
 

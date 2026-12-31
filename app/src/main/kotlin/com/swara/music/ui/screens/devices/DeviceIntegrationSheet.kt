@@ -215,6 +215,7 @@ private fun ColumnScope.HubungkanPerangkatContent(
     var manualPin by remember { mutableStateOf("") }
     var syncingNow by remember { mutableStateOf(false) }
     var syncStatusText by remember { mutableStateOf<String?>(null) }
+    var showQrScanner by remember { mutableStateOf(false) }
 
     AskForLocalNetwork(onGranted = { link.host.advertiseAgain() })
 
@@ -316,7 +317,7 @@ private fun ColumnScope.HubungkanPerangkatContent(
         ) {
             SyncActionTile(
                 icon = Icons.Rounded.QrCode2,
-                label = "QR & PIN Saya",
+                label = "Kode QR",
                 modifier = Modifier.weight(1f),
                 active = showQrCard,
                 onClick = {
@@ -327,7 +328,7 @@ private fun ColumnScope.HubungkanPerangkatContent(
             )
             SyncActionTile(
                 icon = Icons.Rounded.Lan,
-                label = "Hubungkan (PIN / IP)",
+                label = "Hubungkan",
                 modifier = Modifier.weight(1f),
                 active = showManualConnect,
                 onClick = {
@@ -468,6 +469,41 @@ private fun ColumnScope.HubungkanPerangkatContent(
                         modifier = Modifier.weight(0.7f),
                     )
                 }
+                // Tombol utama: Pindai QR Kamera langsung
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(pal.accentBg)
+                        .clickable(enabled = !syncingNow) {
+                            haptics.play(SwaraHaptic.Tap)
+                            showQrScanner = true
+                        }
+                        .padding(vertical = 13.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.QrCode2,
+                        contentDescription = null,
+                        tint = pal.accentText,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Pindai QR (Kamera)",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = pal.accentText,
+                    )
+                }
+                Text(
+                    text = "Atau masukkan IP & PIN secara manual:",
+                    fontFamily = InterFontFamily,
+                    fontSize = 12.sp,
+                    color = pal.textSecondary,
+                )
                 CompactInput(
                     value = manualPin,
                     onValueChange = { manualPin = it.filter(Char::isDigit).take(6) },
@@ -512,6 +548,55 @@ private fun ColumnScope.HubungkanPerangkatContent(
                         color = pal.accentText,
                     )
                 }
+            }
+        }
+
+        if (showQrScanner) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { showQrScanner = false },
+                properties = androidx.compose.ui.window.DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
+            ) {
+                com.swara.music.ui.player.share.SwaraUniversalScannerSheet(
+                    playerConnection = null,
+                    onRawQrScanned = { raw ->
+                        val parsed = android.net.Uri.parse(raw.trim())
+                        val qrHost = parsed.getQueryParameter("host")
+                        val qrPin = parsed.getQueryParameter("pin")
+                        val qrPort = parsed.getQueryParameter("port")?.toIntOrNull() ?: LinkWire.PhonePort
+                        if (!qrHost.isNullOrBlank() && !qrPin.isNullOrBlank()) {
+                            showQrScanner = false
+                            manualHost = qrHost
+                            manualPort = qrPort.toString()
+                            manualPin = qrPin.filter(Char::isDigit).take(6)
+                            syncingNow = true
+                            syncStatusText = "QR terbaca! Menghubungkan ke $qrHost..."
+                            scope.launch {
+                                val res = SwaraDeviceSyncEngine.syncWithPeerEndpoint(
+                                    context = context,
+                                    database = link.database,
+                                    host = qrHost,
+                                    port = qrPort,
+                                    pinCode = manualPin,
+                                )
+                                syncingNow = false
+                                res.onSuccess { summary ->
+                                    link.host.checkPeersNow()
+                                    syncStatusText = "Terhubung & digabung: +${summary.addedLikes} suka · +${summary.addedPlayEvents} riwayat · +${summary.addedArtists} artis"
+                                    onTransferComplete?.invoke()
+                                }.onFailure { err ->
+                                    syncStatusText = err.message ?: "Gagal terhubung via QR. Pastikan Wi-Fi sama."
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    },
+                    onDismiss = { showQrScanner = false },
+                )
             }
         }
 

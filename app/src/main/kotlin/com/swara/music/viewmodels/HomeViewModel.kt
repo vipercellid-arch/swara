@@ -908,8 +908,11 @@ class HomeViewModel @Inject constructor(
         val t = title.lowercase()
         return listOf(
             "mandopop", "dangdut", "classical", "country", "cantopop",
-            "bollywood", "c-pop", "jazz", "indian", "tamil", "telugu",
+            "bollywood", "c-pop", "j-pop", "jazz", "indian", "tamil", "telugu",
             "hindi", "punjabi", "bhojpuri", "desi", "carnatic", "hindustani",
+            "soundtrack", "musical", "reggae", "caribbean", "latin", "salsa",
+            "bachata", "cumbia", "sertanejo", "regional mexican", "children",
+            "kids", "lullab", "schlager", "anime",
         ).any { it in t }
     }
 
@@ -926,11 +929,13 @@ class HomeViewModel @Inject constructor(
                 val baseSections = current?.sections.orEmpty()
                     .filterNot { it.title == "Mulai dengarkan sekarang" || it.title == "Dari artis favoritmu" || it.title.startsWith("Mirip dengan ") || isUnrelatedGenericSection(it.title) }
                 val merged = personalized + baseSections
-                homePage.value = if (current != null) {
+                val updated = if (current != null) {
                     current.copy(sections = merged)
                 } else {
                     HomePage(chips = null, sections = merged, continuation = null)
                 }
+                homePage.value = updated
+                runCatching { homeFeedCache.saveHomePage(updated) }
             }
         }
     }
@@ -942,7 +947,7 @@ class HomeViewModel @Inject constructor(
             .take(6)
         if (picked.isEmpty()) {
             val seedNames = context.dataStore.get(com.swara.music.constants.FavoriteArtistsSeedKey, "")
-                .split(",")
+                .split("|", ",")
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
                 .take(5)

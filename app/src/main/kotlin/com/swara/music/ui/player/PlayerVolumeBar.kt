@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -130,6 +131,10 @@ internal fun PlayerVolumeBar(
 @Composable
 internal fun VolumeRow(listening: Boolean) {
     val volume = rememberMusicVolume(listening)
+    val cast = LocalPlayerConnection.current?.service?.castConnectionHandler
+    val isCasting by remember(cast) { cast?.isCasting ?: kotlinx.coroutines.flow.MutableStateFlow(false) }.collectAsState()
+    val castVol by remember(cast) { cast?.castVolume ?: kotlinx.coroutines.flow.MutableStateFlow(1f) }.collectAsState()
+    val shownVol = if (isCasting) castVol else volume.shown
     val interactionSource = remember { MutableInteractionSource() }
     val dragged by interactionSource.collectIsDraggedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
@@ -146,7 +151,7 @@ internal fun VolumeRow(listening: Boolean) {
             .padding(horizontal = VolumeRowInset),
     ) {
         Icon(
-            painter = painterResource(if (volume.shown <= 0f) R.drawable.volume_off else R.drawable.volume_down),
+            painter = painterResource(if (shownVol <= 0f) R.drawable.volume_off else R.drawable.volume_down),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier
@@ -154,15 +159,15 @@ internal fun VolumeRow(listening: Boolean) {
                 .speakerLight(held),
         )
         Slider(
-            value = volume.shown,
-            onValueChange = volume::drag,
-            onValueChangeFinished = volume::release,
+            value = shownVol,
+            onValueChange = { next -> if (isCasting && cast != null) cast.setVolume(next.coerceIn(0f, 1f)) else volume.drag(next) },
+            onValueChangeFinished = { if (!isCasting) volume.release() },
             interactionSource = interactionSource,
             thumb = { Spacer(Modifier.size(0.dp)) },
             track = {
                 SeekBarTrack(
                     style = SeekBarStyle.DEFAULT,
-                    fraction = volume.shown,
+                    fraction = shownVol,
                     activeColor = Color.White,
                     inactiveColor = Color.White.copy(alpha = 0.24f),
                     animateWave = false,

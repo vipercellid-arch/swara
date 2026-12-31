@@ -464,16 +464,17 @@ internal fun RecapStoryHost(
     }
 
     // Fast Preload: resolve & pre-buffer top song stream to STATE_READY at chorus before Slide 1 opens
-    LaunchedEffect(data) {
+    LaunchedEffect(data, slides) {
         val started = System.currentTimeMillis()
         val candidateIds = buildList {
+            slides.forEach { sl -> songForSlide(sl, data)?.let(::add) }
             data.heroSong?.id?.let(::add)
             data.heroArtist?.topSong?.id?.let(::add)
             data.stats.repeat?.song?.id?.let(::add)
-            data.songs.take(4).forEach { add(it.id) }
-        }
-        snippetPlayer.preload(candidateIds, maxWaitMs = 2_200L)
-        val remain = 750L - (System.currentTimeMillis() - started)
+            data.songs.take(6).forEach { add(it.id) }
+        }.distinct()
+        snippetPlayer.preload(candidateIds, maxWaitMs = 4_200L)
+        val remain = 900L - (System.currentTimeMillis() - started)
         if (remain > 0L) delay(remain)
         preloading = false
     }
@@ -492,9 +493,9 @@ internal fun RecapStoryHost(
     LaunchedEffect(preloading, currentIndex) {
         if (preloading) return@LaunchedEffect
         val slide = slides.getOrNull(currentIndex) ?: return@LaunchedEffect
-        val targetSong = songForSlide(slide, data)
+        val targetSong = songForSlide(slide, data)?.takeIf { it.isNotBlank() } ?: data.heroSong?.id
         if (!targetSong.isNullOrBlank()) {
-            snippetPlayer.play(targetSong, fadeInMs = 360L)
+            snippetPlayer.play(targetSong, fadeInMs = 320L)
         }
         val nextSlide = slides.getOrNull(currentIndex + 1)
         if (nextSlide != null) {
@@ -2290,7 +2291,7 @@ private fun Top5AlbumsSlide(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = if (isId) "Album yang menemanimu" else "Albums you lived in",
+            text = if (isId) "Album yang menemanimu di periode ini" else "Albums you lived in",
             color = Color.White,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Black,
@@ -2531,8 +2532,12 @@ private fun SummarySlide(
                 .fillMaxWidth()
                 .replayEnter(delayMs = 100, durationMs = 500)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF0E6E78), Color(0xFF08424D), Color(0xFF061E26)),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
                 .padding(18.dp),
         ) {
             // Card Header: Hero artwork + Period Title ("Desember 2026")
@@ -2657,17 +2662,17 @@ private fun SummarySlide(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = if (isId) "Total Putaran" else "Total Plays",
-                        color = Color.White.copy(alpha = 0.60f),
+                        text = if (isId) "Genre Teratas" else "Top Genre",
+                        color = Color.White.copy(alpha = 0.72f),
                         fontFamily = InterFontFamily,
                         fontSize = 11.5.sp,
                     )
                     Text(
-                        text = nf.format(stats.plays),
+                        text = data.genres.firstOrNull()?.name ?: "Pop",
                         color = Color.White,
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 20.sp,
                     )
                 }
             }

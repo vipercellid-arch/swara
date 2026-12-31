@@ -95,7 +95,7 @@ internal val ProfilePhotoGrey: Color get() = if (com.swara.music.ui.theme.SwaraT
 
 // both match the ID card's name and number (weight, tracking), so the copies flying between them
 // are the same text at both ends, only bigger or smaller
-internal val ProfileNameStyle = TextStyle(
+internal val ProfileNameStyle: TextStyle get() = TextStyle(
     fontFamily = InterFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 60.sp,
@@ -104,7 +104,7 @@ internal val ProfileNameStyle = TextStyle(
     color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
 )
 
-internal val ProfileTagStyle = TextStyle(
+internal val ProfileTagStyle: TextStyle get() = TextStyle(
     fontFamily = FontFamily.Monospace,
     fontWeight = FontWeight.SemiBold,
     fontSize = 11.sp,
@@ -120,7 +120,7 @@ private val DividerGrey: Color get() = if (com.swara.music.ui.theme.SwaraThemeSt
 private val ListensCardGrey: Color get() = com.swara.music.ui.screens.audiolab.LabColors.Card
 private val FigureGrey: Color get() = com.swara.music.ui.screens.audiolab.LabColors.Secondary
 
-private val EmptyStyle = TextStyle(
+private val EmptyStyle: TextStyle get() = TextStyle(
     fontFamily = InterFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 13.sp,

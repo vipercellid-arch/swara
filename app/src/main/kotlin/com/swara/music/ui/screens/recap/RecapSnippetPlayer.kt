@@ -112,19 +112,19 @@ internal class RecapSnippetPlayer(
      * Resolves stream metadata concurrently for up to 3 candidate tracks and pre-buffers the first
      * playable track into [primedPlayer] sought to its chorus before Slide 1 opens.
      */
-    suspend fun preload(songIds: List<String>, maxWaitMs: Long = 2_400L) {
+    suspend fun preload(songIds: List<String>, maxWaitMs: Long = 4_200L) {
         if (released) return
-        val unique = songIds.filter { it.isNotBlank() }.distinct().take(4)
+        val unique = songIds.filter { it.isNotBlank() }.distinct().take(10)
         if (unique.isEmpty()) return
 
+        // Resolve all slide tracks concurrently in the background AND await primary + first batch
+        val allJob = scope.launch {
+            coroutineScope {
+                unique.map { id -> async { resolveClip(id) } }.awaitAll()
+            }
+        }
         withTimeoutOrNull(maxWaitMs) {
             val firstId = unique.first()
-            // Kick off background resolution for secondary tracks while awaiting the primary track
-            scope.launch {
-                coroutineScope {
-                    unique.drop(1).map { id -> async { resolveClip(id) } }.awaitAll()
-                }
-            }
             val firstClip = resolveClip(firstId) ?: return@withTimeoutOrNull
             if (released) return@withTimeoutOrNull
 
@@ -175,11 +175,14 @@ internal class RecapSnippetPlayer(
     /** Starts [songId] immediately from primed standby deck if ready, or resolves & crossfades smoothly. */
     fun play(songId: String, fadeInMs: Long = 450L) {
         if (released || songId.isBlank()) return
-        if (songId == playingId && activePlayer != null) {
-            activePlayer?.playWhenReady = !isHeld
+        val existing = activePlayer
+        if (songId == playingId && existing != null &&
+            existing.playbackState != Player.STATE_IDLE &&
+            existing.playbackState != Player.STATE_ENDED
+        ) {
+            existing.playWhenReady = !isHeld
             if (!isMuted) {
-                val cur = activePlayer ?: return
-                scope.launch { fade(cur, to = 1f, durationMs = 220L) }
+                scope.launch { fade(existing, to = 1f, durationMs = 220L) }
             }
             return
         }

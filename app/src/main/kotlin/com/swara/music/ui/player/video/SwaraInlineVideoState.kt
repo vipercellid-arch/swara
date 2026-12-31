@@ -86,6 +86,13 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
     )
     val activeVideo = lookup.video
 
+    androidx.compose.runtime.LaunchedEffect(mediaId, lookup.searching, activeVideo) {
+        if (!lookup.searching && activeVideo == null) {
+            com.swara.music.ui.component.TopToaster.show("Musik ini tidak memiliki video")
+            SwaraInlineVideoState.setEnabled(false)
+        }
+    }
+
     // When MV exists, render silent video synced to the audio player inside the cover frame.
     // When MV does not exist, leave transparent so album cover (or animated canvas) shines through.
     if (activeVideo != null) {
