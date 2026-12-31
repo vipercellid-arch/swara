@@ -1,0 +1,37 @@
+name: Publish Swara v2.3.3-r2 (Instant)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/publish-r2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-r2:
+    name: Publish v2.3.3-r2 from Run 52906725127
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download APKs and Publish Draft-First
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p apks
+          gh run download 52906725127 -n swara-apks -D apks
+          ls -lh apks/
+          TAG="v2.3.3-r2"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          gh release create "$TAG" apks/Swara-v2.3.3.apk apks/Swara-TV-v2.3.3.apk --title "Swara v2.3.3 (Android & Swara TV)" --notes-file docs/release-notes-v2.3.3.md --draft
+          gh release edit "$TAG" --draft=false --latest
+          echo "SUCCESS: $TAG published as Latest!"
