@@ -539,7 +539,7 @@ object SwaraWrapShareRenderer {
         canvas.drawText(trimText(topGenre, statValPaint, colW), rightX, statY + 106f, statValPaint)
     }
 
-    private fun resolveFallbackGenre(stats: ListeningStats): String {
+    internal fun resolveFallbackGenre(stats: ListeningStats): String {
         val topArtist = stats.topArtists.firstOrNull()?.name.orEmpty()
         return if (topArtist.isNotBlank()) "Pop & Hits" else "Musik Favorit"
     }

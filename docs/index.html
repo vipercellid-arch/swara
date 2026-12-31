@@ -3,32 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Swara — Pemutar Musik Android &amp; Swara TV</title>
-  <meta name="description" content="Swara v2.3.3 — Pemutar musik minimalis tanpa iklan untuk Android (HP & Tablet) dan Swara TV. Lirik sinkron, Swara Wrap, Liquid Glass, Audio Lab, dan sinkronisasi P2P." />
-  <meta name="theme-color" content="#FAFAFA" />
-  <link rel="icon" type="image/png" sizes="512x512" href="favicon.png" />
+  <title>Swara — Aplikasi Musik Gratis untuk Android &amp; Swara TV</title>
+  <meta name="description" content="Swara v2.3.3 adalah pemutar musik gratis tanpa iklan untuk Android (HP & Tablet) dan Swara TV. Lirik sinkron, Swara Wrap, Liquid Glass, Audio Lab, dan sinkronisasi P2P." />
+  <meta name="theme-color" content="#F5F1E8" />
+  <link rel="icon" type="image/png" href="data:image/png;base64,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" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #FAFAFA;
-      --surface: #FFFFFF;
-      --surface-soft: #F3F4F6;
-      --ink: #111216;
-      --ink-secondary: #555D6B;
-      --ink-muted: #848D9C;
-      --border: #E6E8EE;
-      --border-strong: #D3D7E0;
-      --accent: #0E6E78;
-      --accent-soft: rgba(14, 110, 120, 0.08);
-      --radius-lg: 22px;
-      --radius-md: 14px;
-      --radius-pill: 999px;
-      --max-w: 920px;
+      --paper: #F5F1E8;
+      --paper-soft: #EDE7DA;
+      --paper-card: #FAF7F1;
+      --ink: #1A1816;
+      --ink-secondary: #5A534A;
+      --ink-muted: #8C8377;
+      --line: rgba(26, 24, 22, 0.11);
+      --line-strong: rgba(26, 24, 22, 0.22);
+      --accent: #B84A27;
+      --accent-dark: #973B1D;
+      --device-bg: #141416;
+      --device-surface: #1F1F22;
+      --device-border: rgba(255, 255, 255, 0.10);
+      --max-w: 1080px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     *, *::before, *::after {
@@ -43,8 +45,8 @@
     }
 
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--paper);
       color: var(--ink);
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
@@ -60,27 +62,40 @@
       font-family: inherit;
     }
 
+    .serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-weight: 400;
+    }
+
     .mono {
       font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-variant-numeric: tabular-nums;
+    }
+
+    .note-hand {
+      font-family: 'Caveat', cursive;
+      font-size: 24px;
+      line-height: 1.15;
+      color: var(--accent);
+      font-weight: 500;
     }
 
     .container {
       width: 100%;
       max-width: var(--max-w);
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
     }
 
-    /* Sticky Minimalist Header */
+    /* Quiet Editorial Topbar */
     header {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(250, 250, 250, 0.86);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(245, 241, 232, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
     }
 
     .nav-inner {
@@ -88,372 +103,615 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 20px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
+      font-weight: 600;
       font-size: 16px;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
 
-    .brand img {
+    .brand-logo {
       width: 30px;
       height: 30px;
       border-radius: 8px;
       object-fit: cover;
       display: block;
+      border: 1px solid var(--line);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 24px;
-      font-size: 14px;
+      gap: 28px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
       color: var(--ink-secondary);
       font-weight: 500;
+    }
+
+    .nav-links a {
+      transition: color 0.16s var(--ease);
     }
 
     .nav-links a:hover {
       color: var(--ink);
     }
 
-    .nav-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 16px;
-      border-radius: var(--radius-pill);
-      background: var(--ink);
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 600;
-      transition: transform 0.18s ease, opacity 0.18s ease;
-    }
-
-    .nav-cta:hover {
-      opacity: 0.9;
-      transform: translateY(-1px);
-    }
-
-    /* Hero */
+    /* Asymmetric Editorial Hero (auvalys.id composition) */
     .hero {
-      padding: 84px 0 64px;
-      text-align: center;
+      padding: 64px 0 80px;
     }
 
-    .hero-badge {
-      display: inline-flex;
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 48px;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: var(--radius-pill);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-secondary);
-      margin-bottom: 24px;
     }
 
-    .hero-badge .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+    .hero-kicker {
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero-kicker::before {
+      content: "";
+      width: 24px;
+      height: 1px;
       background: var(--accent);
+      display: inline-block;
     }
 
     .hero h1 {
-      font-size: clamp(34px, 6vw, 56px);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1.08;
-      max-width: 740px;
-      margin: 0 auto 20px;
+      font-size: clamp(46px, 6.2vw, 76px);
+      line-height: 0.98;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 24px;
     }
 
-    .hero p {
-      font-size: clamp(15.5px, 2.2vw, 18px);
+    .hero-underline {
+      width: 72px;
+      height: 2px;
+      background: var(--accent);
+      margin-bottom: 24px;
+    }
+
+    .hero-desc {
+      font-size: 16px;
+      line-height: 1.7;
       color: var(--ink-secondary);
-      max-width: 560px;
-      margin: 0 auto 34px;
-      line-height: 1.65;
+      max-width: 470px;
+      margin-bottom: 32px;
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
+      align-items: center;
       gap: 12px;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 13px 24px;
-      border-radius: var(--radius-pill);
+      gap: 10px;
+      padding: 14px 24px;
+      border-radius: 10px;
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--paper);
       font-size: 14.5px;
-      font-weight: 600;
+      font-weight: 500;
       border: 1px solid var(--ink);
       cursor: pointer;
-      transition: transform 0.18s ease, background 0.18s ease;
+      transition: background 0.16s var(--ease), transform 0.14s var(--ease);
     }
 
     .btn-primary:hover {
-      background: #23262E;
-      transform: translateY(-1px);
+      background: #2C2926;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
     }
 
     .btn-secondary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 13px 22px;
-      border-radius: var(--radius-pill);
-      background: var(--surface);
+      gap: 10px;
+      padding: 14px 22px;
+      border-radius: 10px;
+      background: transparent;
       color: var(--ink);
       font-size: 14.5px;
-      font-weight: 600;
-      border: 1px solid var(--border-strong);
+      font-weight: 500;
+      border: 1px solid var(--line-strong);
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease), transform 0.14s var(--ease);
     }
 
     .btn-secondary:hover {
       border-color: var(--ink);
-      background: var(--surface-soft);
-      transform: translateY(-1px);
+      background: var(--paper-soft);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
     }
 
     .hero-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px 20px;
-      font-size: 13px;
+      gap: 8px 18px;
+    }
+
+    /* Realistic Dual Phone Showcase in Hero */
+    .hero-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .phone-wrap.offset {
+      margin-top: 34px;
+    }
+
+    .phone-frame {
+      background: var(--device-bg);
+      border-radius: 26px;
+      padding: 10px;
+      border: 1px solid rgba(26, 24, 22, 0.18);
+      box-shadow: 0 22px 46px rgba(26, 24, 22, 0.13);
+      color: #F5F5F7;
+      overflow: hidden;
+    }
+
+    .phone-screen {
+      background: #171719;
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 356px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phone-caption {
+      font-size: 11px;
       color: var(--ink-muted);
+      letter-spacing: 0.04em;
     }
 
-    /* Section Base */
-    section {
-      padding: 72px 0;
-      border-top: 1px solid var(--border);
+    .ui-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
     }
 
-    .section-head {
-      margin-bottom: 40px;
-    }
-
-    .section-kicker {
-      font-size: 12px;
+    .ui-greeting {
+      font-size: 17px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
       margin-bottom: 10px;
     }
 
-    .section-title {
-      font-size: clamp(26px, 4vw, 36px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
+    .ui-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       margin-bottom: 12px;
     }
 
-    .section-desc {
-      font-size: 15.5px;
-      color: var(--ink-secondary);
-      max-width: 560px;
+    .ui-tile {
+      background: #242426;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #ECECEF;
     }
 
-    /* Sequential Scroll-Reveal Feature Stack (auvalys.id-style) */
-    .feature-stack {
+    .ui-art {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .ui-section-lbl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.52);
+      margin-bottom: 8px;
+    }
+
+    .ui-track-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .ui-track-row:last-child {
+      border-bottom: none;
+    }
+
+    .ui-track-title {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+
+    .ui-track-artist {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .ui-minibar {
+      margin-top: 10px;
+      background: rgba(36, 36, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+    }
+
+    /* Player Mockup */
+    .player-cover {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #2D3439 0%, #1C2024 55%, #121417 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
 
-    .feature-step {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 28px 28px;
-      display: grid;
-      grid-template-columns: 64px 1fr auto;
-      align-items: start;
-      gap: 20px;
+    .player-progress {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+
+    .player-progress > span {
+      display: block;
+      width: 62%;
+      height: 100%;
+      background: #FFFFFF;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px 0;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .play-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: #141416;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Editorial Feature Sections (auvalys.id sequential reveal) */
+    .feature-section {
+      border-top: 1px solid var(--line);
+      padding: 76px 0;
       opacity: 0;
-      transform: translateY(32px);
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.2s ease;
-      will-change: opacity, transform;
+      transform: translateY(28px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
     }
 
-    .feature-step.is-visible {
+    .feature-section.is-visible {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .feature-step:hover {
-      border-color: var(--border-strong);
+    .feature-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 1fr;
+      gap: 32px;
+      align-items: center;
     }
 
-    .step-num {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      color: var(--ink);
+    .feature-row.wide-visual {
+      grid-template-columns: 72px 1fr;
+    }
+
+    .feature-index {
+      font-size: 13px;
+      color: var(--accent);
+      align-self: start;
+      padding-top: 8px;
+    }
+
+    .feature-copy h2 {
+      font-size: clamp(30px, 3.8vw, 44px);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .feature-copy p {
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      max-width: 460px;
+      margin-bottom: 24px;
+    }
+
+    .spec-list {
+      list-style: none;
+      border-top: 1px solid var(--line);
+      margin-bottom: 20px;
+      max-width: 440px;
+    }
+
+    .spec-list li {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .spec-list li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .feature-visual {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Crafted Product Previews inside Features */
+    .preview-card {
+      background: var(--device-bg);
+      border-radius: 22px;
+      padding: 20px;
+      color: #F5F5F7;
+      border: 1px solid rgba(26, 24, 22, 0.16);
+      box-shadow: 0 20px 44px rgba(26, 24, 22, 0.10);
+    }
+
+    .wrap-preview {
+      background: linear-gradient(155deg, #0E6E78 0%, #08424D 52%, #061E26 100%);
+      border-radius: 20px;
+      padding: 22px;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 44px rgba(6, 30, 38, 0.18);
+    }
+
+    .wrap-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 16px 0;
+      padding: 14px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+    }
+
+    .wrap-cols ol {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .glass-bar-demo {
+      background: #1C1C1E;
+      border-radius: 20px;
+      padding: 24px 20px;
+      border: 1px solid rgba(26, 24, 22, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      color: #FFFFFF;
+    }
+
+    .glass-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .glass-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .glass-mini {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .sync-card {
+      background: #1C1C1E;
+      border-radius: 20px;
+      padding: 22px;
+      color: #FFFFFF;
+      border: 1px solid rgba(26, 24, 22, 0.16);
+    }
+
+    .pin-digits {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .pin-digits span {
+      width: 36px;
+      height: 42px;
+      border-radius: 10px;
+      background: #2C2C2E;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
       font-weight: 600;
     }
 
-    .step-body h3 {
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
+    /* Download Section — Direct One-Tap ONLY (No Copy Link) */
+    .section-block {
+      border-top: 1px solid var(--line);
+      padding: 80px 0;
     }
 
-    .step-body p {
-      font-size: 15px;
-      color: var(--ink-secondary);
-      line-height: 1.65;
+    .section-header {
+      margin-bottom: 40px;
       max-width: 580px;
     }
 
-    .step-tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 12px;
-      border-radius: var(--radius-pill);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
+    .section-header h2 {
+      font-size: clamp(32px, 4.4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
     }
 
-    /* Download Cards */
-    .download-grid {
+    .section-header p {
+      font-size: 15.5px;
+      color: var(--ink-secondary);
+    }
+
+    .download-rows {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 18px;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
     }
 
-    .dl-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+    .dl-panel {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
       padding: 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 22px;
+      gap: 24px;
     }
 
-    .dl-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
+    .dl-panel h3 {
+      font-size: 26px;
+      line-height: 1.15;
+      margin-bottom: 8px;
     }
 
-    .dl-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--ink);
-      flex-shrink: 0;
-    }
-
-    .dl-card h3 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    .dl-card p {
+    .dl-panel p {
       font-size: 14.5px;
       color: var(--ink-secondary);
+      margin-bottom: 16px;
     }
 
-    .dl-file {
-      font-size: 12.5px;
+    .dl-meta {
+      font-size: 12px;
       color: var(--ink-muted);
-      padding: 10px 12px;
-      background: var(--surface-soft);
-      border-radius: 10px;
-      word-break: break-all;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
     }
 
-    .dl-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .dl-actions .btn-primary,
-    .dl-actions .btn-secondary {
-      padding: 11px 18px;
-      font-size: 14px;
-    }
-
-    .dl-note {
-      margin-top: 18px;
-      font-size: 13.5px;
-      color: var(--ink-muted);
-    }
-
-    /* Two-column Support + Message */
-    .split-grid {
+    /* Support (QRIS) & Direct Telegram */
+    .contact-grid {
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 20px;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 28px;
       align-items: start;
     }
 
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+    .editorial-box {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
       padding: 28px;
     }
 
-    .panel h3 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .editorial-box h3 {
+      font-size: 26px;
+      line-height: 1.15;
       margin-bottom: 6px;
     }
 
-    .panel-sub {
+    .editorial-box .sub {
       font-size: 14px;
       color: var(--ink-secondary);
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
 
-    /* QRIS */
-    .qris-box {
+    .qris-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -461,54 +719,53 @@
       gap: 14px;
     }
 
-    .qris-frame {
-      padding: 14px;
+    .qris-canvas-box {
       background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      display: inline-flex;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
     }
 
     #qrisCanvas {
-      width: 200px;
-      height: 200px;
+      width: 204px;
+      height: 204px;
       display: block;
     }
 
-    .qris-merchant {
-      font-weight: 700;
+    .qris-name {
+      font-weight: 600;
       font-size: 15px;
     }
 
-    .qris-loc {
-      font-size: 13px;
+    .qris-city {
+      font-size: 12.5px;
       color: var(--ink-muted);
       margin-top: -10px;
     }
 
     /* Telegram Composer */
-    .chip-row {
+    .chip-group {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .chip {
-      padding: 7px 13px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
       color: var(--ink-secondary);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
     }
 
     .chip.active {
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--paper);
       border-color: var(--ink);
     }
 
@@ -518,8 +775,8 @@
 
     .field label {
       display: block;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 500;
       color: var(--ink-secondary);
       margin-bottom: 6px;
     }
@@ -528,19 +785,19 @@
     .field textarea {
       width: 100%;
       padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
       color: var(--ink);
       font-size: 14.5px;
       outline: none;
-      transition: border-color 0.16s ease, background 0.16s ease;
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease);
     }
 
     .field input:focus,
     .field textarea:focus {
       border-color: var(--ink);
-      background: var(--surface);
+      background: #FFFFFF;
     }
 
     .field textarea {
@@ -548,49 +805,49 @@
       resize: vertical;
     }
 
-    .preview-box {
+    .preview-msg {
+      background: var(--paper-soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
       padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--ink-secondary);
       white-space: pre-wrap;
-      margin-bottom: 16px;
-      border: 1px dashed var(--border-strong);
+      margin-bottom: 18px;
     }
 
-    /* Social Strip */
-    .social-row {
+    .social-links {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
     }
 
-    .social-pill {
+    .social-link {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 16px;
-      border-radius: var(--radius-pill);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 13.5px;
-      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      font-size: 13px;
+      font-weight: 500;
       color: var(--ink);
-      transition: border-color 0.16s ease, transform 0.16s ease;
+      transition: border-color 0.16s var(--ease);
     }
 
-    .social-pill:hover {
+    .social-link:hover {
       border-color: var(--ink);
-      transform: translateY(-1px);
     }
 
     /* Footer */
     footer {
-      border-top: 1px solid var(--border);
-      padding: 36px 0 48px;
-      font-size: 13.5px;
+      border-top: 1px solid var(--line);
+      padding: 36px 0 52px;
+      font-size: 13px;
       color: var(--ink-muted);
     }
 
@@ -599,7 +856,17 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
     }
 
     /* Toast */
@@ -607,18 +874,17 @@
       position: fixed;
       left: 50%;
       bottom: 24px;
-      transform: translateX(-50%) translateY(16px);
+      transform: translateX(-50%) translateY(14px);
       background: var(--ink);
-      color: #FFFFFF;
-      padding: 11px 18px;
-      border-radius: var(--radius-pill);
-      font-size: 13.5px;
+      color: var(--paper);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
       z-index: 100;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
     }
 
     .toast.show {
@@ -626,35 +892,47 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 860px) {
       .nav-links {
         display: none;
       }
       .hero {
-        padding: 56px 0 44px;
+        padding: 40px 0 56px;
       }
-      section {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+      .hero-stage {
+        max-width: 440px;
+      }
+      .feature-row {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .feature-section {
         padding: 52px 0;
       }
-      .feature-step {
-        grid-template-columns: 1fr;
-        gap: 14px;
-        padding: 22px;
-      }
-      .step-tag {
-        justify-self: start;
-      }
-      .download-grid,
-      .split-grid {
+      .download-rows,
+      .contact-grid {
         grid-template-columns: 1fr;
       }
-      .panel, .dl-card {
-        padding: 22px;
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 18px;
+      }
+      .hero-stage {
+        grid-template-columns: 1fr;
+      }
+      .phone-wrap.offset {
+        margin-top: 0;
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .feature-step {
+      .feature-section {
         opacity: 1;
         transform: none;
         transition: none;
@@ -666,229 +944,384 @@
   <header>
     <div class="container nav-inner">
       <a href="#beranda" class="brand">
-        <img src="swara-logo.png" alt="Logo Swara" />
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAApOklEQVR42rV9eZhdVZXvb+1zbt2xbt1KJVUBHPo1BA0OKBBR7AYaSCKtDAEhTQPyMfhkbAfa10DED7pBxFYZXlQgiIktJCEQIrQKIm0wYVToJsoghEBCQkiqKjXXrXvvOXu9P8609z773CR0v/t99aVSdzpn7zX+1m+tTb7n8XkXnI/ly1ehs7MCKSUIAIgQPcjye/CvUH5nCCKACSQAgAEWIAEwha9U3svMEELs9juYWXsOzNAeRAAzmBkcv4SVfxkAhW+j8O9+8nFSAizAkGAQABm+NvzM8PtZ+V7988PrlDL5u/G66LolMxzHwfjYGBYuPA1Lly6F8+Ybm69ZvnwFOju7IKWEIOXGdrsBwU/0NBNAIBCFX0wcPEekbSoZ/7b7PfV/Iu3aov+zsTHJ/9TPin6Xwe/M4XVFr2/zvZZFNQWFU5+A1DUxMzo6OvDcH57Daxs3gtxcB1c7a5AsAWAvN0AoGxAuNgQofnsovW0WXAiRkvLo9+jv0Q8zaxrAymul5FhqNekEhTeOePGZZaINMpD85HmONaed1KvXx6F0mxrKyt80DQXgEGF0fByiWq1Csh8sFpIXmapOIAgQiEWo0hwuPicSBWFIoIglLWU6ouWQ0iIqiWpDuQmyyDRLBkdmU1lEAgffTuF7mUHxTlBsEky9CTaHM6U+6yFie2CRekOgBQBfSnRWKhC+L7Wby34Edl5/YSRN5p5x/KPeYtaNRLY2U3Ula6+Jbyq6Ju2vkT0JJF9GfoAYDD/5HiIgtXF7/1C1kmyb1mZt/cjk604ue4FYfV69cmaoT2pGos2ip6Re1RTtO5MNiP7GHJoNJuPzpGFzAbBQDX38eYGGqbfBsbNmi0nRhULGz7EhBlC0QWjrmtYRkVw8Ze8AEEYJSCSa1T0P/ACx8ncmqw7tVqJCqWVt49nmzYKFhK4Z2ksZIEna9ZtSy0ya2AQ2XZGDLKGJfJvyN5mxIRwaxSQKSzRGJAvFyovTfiB2jLGEieQjQu/BxOEuKJ+h66XVsakLn6UhqhMDy1DSDXutvl9SFJaBicFZIUq0LrHtZyWgyJYSM+RUtYFCn5OyGrFhVDSAyVQaRU2Uq7DaaOOiTScWfTkjHVntqf03JUoa0UQqSok9jwwWnji10ZoSRb5MWQNN0K1BCadCVG0VicC0e9dCUdTJ8SWEix85Vma7b+e0ziQ3KZINiAOOcEki3Q7tZyQp6gJKJaExQ9coYorirlR0FUY8kBT7qMD0cObGJomXUNZZ9zdmcsV7EFRQbJN1n6i+XzKHCWqoNob7bPOQ+iIb+8qqQ459GcF0H6y4TFIjBmZr3E1RQhe9XknCmBlBNC0SgQlFPPrMIOoJw2cZ5i+EtG0m7HUYmi3juh02P0mklp0Nw81ZmyIVT0ea9KjhIZtaxMHvUiqfICU4ZSPUyCeKZhIHGj0XawyH8QZJgGRKUlkLthTdZXv+nMq4DeeZaUbj5Cy63jYwSuKEhbKY5pUpUbdqZ5XQLY6nFZkOvpiDz+Zww7SII3SSQTqb3ATpGhFILgdvl4FzZUYqKwZJMMnQ/rMW2hJTeFsEGV4DkwQHexVcm4wEJcoVhKaVpMTz0oLzpDeKkzCcs3JNAReQYXYr4g1gkI6gMGUkYrHyQrIKnnHs70X8bRxrGIc4UeKo2YzoDLxH1czE1zBkEjyzmcXrQF4SrhJSGQtHUTPHGgrDJCMjOoQKoyhmk0NtJ5DhL/WHGyxUjJgA8AFywMo2MGSwuLHFsWBDCgyhSjiHgByDQBQgj4G5kOEmiNh3Qtn4aLEYHF8FGVEZqbdFyaJFm4r4mkOtoMi0RZsp46QuESyyJpG2yIvMsN2QEQJBUhKapl7GgIvIVBAjWg4OJYHjm9aBLS2uJxFoCKlSEf0/kkIYku+H0hFGISRSjhAUiUYGEmmJTmJIINz4ZLE5NndJuBiZK6Fk9aHAGDhRytyEmwuLGeLAFEAww+fkPtKoU7BGLiuOOv6VFdtNUCQfmmqz6jc0jQltb1AYCM1TYm5igVXyCSIBIqG7HtXkRXAvqY6NLZCYYm6UzTRNcZABC81WR4skw99pN7m7RJZtl4pWKWG9mReFV5DsCCiO2dkoZHCqqKFiJTIje5VKVKRjhslrKX6tlL4B5FG8UHEqLykT3OAQHGT4qcUPtDIquIQaGGojK9CHiv7qcbQSJqfqD0YuQmwE9GZmR6oPSPu5WI5JJFtDyWKTZdfjzVYuEskyhgvHYeCrq7YQlMJ1tCRMhUtsOaGKOJoLLxVNVe0/sR5KK4WVlMmjQIq5Xaoe3SuF0h9voMzAkyjaANXZmaCcDLM3IyW3AiVGhKGgjbEjjTAZLcMNIqis+FqTIrLk9yYmE1UnOHHUmu6zAIgh4YdCYeYsFrsf5RpE9qKMloSSYSJt4Wqi5cIeblHKyqmFE8382KQvhc8wJKS2+5pNVpKrrBycQieqh8c6EimZlURNEU4FswsiMRnev1Q0I72o1Oae4hDUtC5KJk7WdRVK3kWBBpjhlG7/WCvAp+U9uChBBM4ooguiZL+lhHAosanCgSsC+yzBkL7UoIwksqMkTFcyWcqo/GrJmFbusCG8ih6wnp+or7ViSmRk7hFRgZNvU8NsPUyXcNk0K6GdZwV3SRIbI5pRXiONhIQ1G658PgmwZAhBcISD8fFx1KemAAacnIPOSic68gV4rVYinUoorP6jpmVxYZyTUDItuaRpDxsoJmdVr5jTEQ+n3SxDvX/FsRNZSp8As0iccBKlyJSUq5vH5kKnNgrBginxcpwMkR/AAkJASsbExCg+MecTOPKov0atVsPG1zfi0Ud/gzc2bUatVkXOzcHzPCvbgCzFD1IAHqY0yMdGxU7zG+aGSakEEunFV5kQySfrtp+YUlScZJuCaMfVzAkh5MgwRLi4iYsOYnXVH5r8HGuipGwYxaVYH81mEzfccAMuvuhCjR+0detWfP/7N+Gn//YzTEyMoqurCimlvXhvwRqj+oaWUasZtOVzUvUC7T1aaos4YkglgQHswHEOgfhaoqRWJT5wSGRw8vnCNeriRBACkQGM2f5VEUNlkdtxe1zXxcjwMK6+ehG+9tWvxosboZq1Wg3z58/Hscceg+3vbMef/vQnSMkoFosaUSqLSRFJv5aYZ1fUU5l9+jWUAiORMiekOF69uJO4YjXhSwqS1FmtsboBjJDKBokgSxca6BbZfQIlaq5iQ4ZWqP8XQqDRaOD9738/nnr6CRTyhZjzo0qjlBKO4wAAVq9ejeu/dQNeeGEDarUa8vl8YJYsNl6E5s+05cxsNSPcBmZmbaHS5AIN6uYwcOEwgCA2KmxqlVAB/MyifQItSAOWjsCsiAYYxLpq8YQyJErlxBARJut1HHLoISgVS5nsM8dxYq045ZRTsPa3/4Frr/kmCoU8BgcHA/qkqWEK80xloZmLyxk0RjLYa5nMDiXc5RjvVxJJMqpobAQERtgqmHenqzpVJPJ2Wq01lFoYi5CilxDB931UO6sazQQWfyGEgBACnuehs7MTixYtwqO/fgRnnfn3cF0nZMIZDIc25sRae46Yd+20xbwXFVuSUATPyJQj8E9jdbCR5KpUUM2hmE5OhCqm5wcMOyyQYkAonB82Q1boJNcUXu668DwPADB79mzccsvNWHj6aWg06ip4rZUzYdJasjhIRhIozcJ7FjlAhc5lBizHoc8gGQYopPiKyDdEeYCUICGMlEwvXFCEZxlwBXM63ueMhA1xZcledDdcGwiBxriui+3bt+OWW27FypUrMT4+jnK5Et4kxbmJlNIe5ezG0bKFYUGGiEVyGdctWOVgGGYwAgyJ08mX5ryjPIAoxWnTSX/qhpCRolOSdJmxf5TwmCHqnjC0AHieB9d18e///gtcetml2PzmFtS6u9FsNtEcHoWbCy6/1WxCchApVcrl2JG3jW4ssT9MYE8VwbicSkpFQQbQhiKsSb7HmUmg+jfXsB/hQoYFDZBVlJOCI1l5MWpCFhOViPaKIyd9Cdd1seTOO3HhhZegs7OCWncNzUYDnzriCHxm/jzsf8D+6Mh1YHh4GC+++CIee+w/sGHDBriui3K5As9rBebOUlJkIDuUjRadAg3zDZYZMSDJV2rf6tt1YIe5DXwKwI0lNDIzCopFiGCABE1MQlCKK1bSqOdrFBJK2AyRnZW7Ib34vg/HcfDQQw/hoosuxowZMzA+Po6//Mv/hRu/fQPmz5+vJW/Ro9Vq4cEHH8S3vnUDnn/+v1CrdSHX0RH7EFvNwkZ7Bys8KQs+yJChfU8sR2LfpfH5SlVO0aZoJYU08BXWUD5Kx8cKjwxhzTN2OEZhOi7RGdGFaCf5UkIIgR07duDSyy5DuVLB+Pg45sw5DL/+9SM4/vjjY/PkeR6azSYajQYajQYcx8Gpp56KtWt/i+uuuxbFUgG7dg1BCCfsQ5BpOEMh2eo2Mij+SNOhMafga1uFLqa/cHbejqggmlTwVQXiOIZlE95V1JhD2kdSAbFswh4Sm6KLJiIsXrwYWza/Bcdx0dc7A3f/7N8ws68PnudBCAEiguu66OjoQD6fRz6fjxO9SqWMRYsW4fG1a3HWmWdgdHQMo6NjcN2OuEzKrDNLUxwiK5tEJoV8KDwlK7GZ7XULTqFviSdnNllrCa5BYVmPjESHosyPZZrYa8bQobRxJrGJ4TgCY2NjWHXf/ah1d2N8dARXXnkF9t13X7RaLbiuG2fK/f39WLlyJX7wgx9i+fIV2LJlC/L5PABCq9XCrFmzsHTpT/DQQw/gE3MOxeDAAFqtJlzX1Qv+rFNXpK9AZgwQS4D9pLSuYDzEIlgTs04Ag2lLZNEGDpxwQomhmKOjbxwbr4nwcWnGbzZeX1LAzwh/EihZgsjBs88+i82bNyOfL2DWAbNw+umng5njxRdCYM2aNfjKV76CrVu3wfc9EAn09PTgkksuxtXf+AZyuRw83wcBmD9vHo479ljccccduPHG72Dz5s2odXdDhIlhJHGSDXaCwucxCXSRNSMFAMzWdkrVOCIRFxw6RaaE6WxS7Th0SjIuzpDW+BCHaGb4hSQ+V/XPRjUhoji7ffnll9FoNFGv1/Gxj38M1Wo1Di2FEFi/fj0WLlyI/v5BdHdPQ1/fPpg+YwY8X+Laa6/F5048AQODg3AcBwzA8wOzddFFF2H9+nW45JKL0Wq2MDwyCuG4QTGITQ8VQQhSq5VH8ENEuWLB1miXrKlHkj9wiBsJABbWmQrl6gmFVIAlihkLSrqmGFDS+Syp78hCNgcGBkEAPM/HfvvtFy9+9NpbFy9Gq+WhUqnA830M7hrA2OgY6pOTmDlzXzz8q4dx6qmnYnx8PIzGAg1rtVp4z3veg8WLF+ORRx7Gcccei6GhXWjUG8jl8gEtJqYTyqCMmoqMEng5sgAxVRKcziPYAq4qfxRqm2kWyquFUaGpCIAQX09UJCA5It6GtHBOEnui3UMPMZ0lREnVEFIIgVarhY2vvoZ8vghf+mg0GrjsHy7Dgw/+HOec8wXs3LkTfX374XePP44vXnABBBGklPClDxKBb2g0Gvj0p4/AI4/8Ej9dthTvff97sGuwH8w+XCdNo0rItkatl+ykXrWHja3wtcFkChZZIrvmIXSWLxI1iimGqh0MzZIMixJB8cFPALvdNGX09fWBiOA4Am+8sSmQ4rCd1XEcVCoVMIB6fQoHzpqF73/3e5g79zjcfvtt+NrXvoodO7ahb+Z+WLlyJa7+5tXI5XJoeV5sZogI9akp1KcaOPvss/HkE+uxaNFVcITA8NBgHLYmobHO8GbIJEXI7BEw68A608SIgtKhoLXuxGTY9zCJkQyS0sKcFGAOfqQSK+dyudDmy9AJJhIOAB/4wAeQywUh5h/+8Dx27uyHoEB6hRA46qij0JiaQL4jj507d+C1116D7/uo1+v413/9Ds444wzs2LEdM3r3wfXXXY9ly5ahVCii1WjCZxnyd4IrHB8fR7VaxXXX/QvW/vYxLFiwAGOjQ6jX64EPicuISksUhRi/la5OWhHHRJwsYahJnDAy4jj+9WOgSSMeqQSWMFxLzJVUkNfANAnhYseOnRgYGEAul4uxf3UjDj30UOwzc5+4RPnQQw8qkRLj3HPPxcyZ+4CZ0d/fj0svvRS+74OI0Gw2cdttt2HOYYdh164B1Go9uOiii/GLX/4K5XIZzakGvJYH6cvYqTdbLYyMjOKgD30Yq+67H6tXr8aBsw7A2Oho7Mh3WzlLwdnCeD1bADnAcXMd16h+wEbyoDgykwYzOu1aVSIUEeC6gTo7wgGIUCiU8PLLL+Ouu36CJ554Avl8HrNnz46xfyklyuUyNr7+OtavW4fOzipeeuklnH32WSgWi2g0GujtnYGenmlYuXIFZszow4YNL2DLls34/Oc/j2aziUKhgLlz52LNmjUYHhpBoVDAvavuxfve+z7MmTMHIKDZasLzfIUpJ8LIq4FDPn4wTjvtNDz77DN47bWNyOfz9o4dG5SvzM8gVfKRZkcTACeXK1wTM5XJDpbF7Q1kZwjoDjWpfknPx+joMKamJlGfmsBUfQJT9SlIZjQbDbz40ktYufJePLF+PQ6bcxj6+vrQbDbhOA4OOOAArFixEkIIbNmyBUPDQzjhhBPQ8j14no85c+ZgeHgEjz32G/TOmIknn3oS29/ZjgUnL8DExARm9PbimGP+Bg+seQCjo2PoyOWxfPnd2LlzJz7wwQ+ir3cmSqUiQA4azWa8YETAyOgYOqs1/PWRf4V7770Xk5o5Si+ijLNhYTwvY1ibo4YPY82cXC5/TQT2kwWoJBOktrZ66v0CkX3v6OjAOeecgzPOOAPz5s3HkUcehQMO2B9CEAYHBuD7Prq7p+PFF1/Cffetwsc//jEceOAHMDk5iX322QeOI/Dzn69Bb+9M/O7xtZg+fQY+fcQRqDfq8KXE8ccfj02vb8LTTz+J3pn74nePr8XAwCAWLFiAoeEh/MX7/wJz587Frx7+JbZv34Za93SsX7cOy1eswDPPPI0NG15ApVzCfu99DxqNZgxRCyEwPj6O977vfXjzjTfx9FNPoFAstR2rAAtLKDFJMYSZrFe0ZsVSJxdLnVwsV7lQqnKx1MmlcvJTtvxerlTb/nTVpjEAvvHGG9n2mJqa4qeffpq/cM45nMvledq06VwolLhS6eSnnnqamZknJia41WryZz/7OQaIe6b3ci7Xwffccw8zMw+PjPDE5CQ3Gg0+/fSFDICnz+hjALxo0TeYmXlHfz+3PMmbNm3iE088iUk4nOsocaHYySCHAXBv3z78yqsbeXhkjHfsHOCd/bt4x85B3vb2OzzVaPEPf/gjBsDVrm5tXUrlTi6WKpafMheKZS6WylwsVrhQrHCh2MmFYjn1ky+UWKhQKGlpcza8FLG6dvsg+2tc18Xhhx+OZUuX4s4770CjUUe+WMBUo4nzzz8PQ0NDcBwHvmQsuXMJDvrQhzE6OoZyuYJzzzsf96++H13VKur1BlqexLKf/hQLTjkVA/070DO9F9dffx2WLFmC3unT0d8/iBm9fVh13yqsWLkCxx17NIr5DrjCiSXUD31P8ONrVBlf7uGoBQv0YGl9N/wFQMVShe0MS860OIm9k9bkjYjgex4KhQLO/sLZqHZ1YmJ8HD3TenDYYYfh6KOPDiBl30e5VMLSZUtxwflfRPe06RjofweXX345vvvd72LX8DBqXVVsfO11zJs/H++8sxMdHTk0m3WsWrUKJ3zuBOzsH0SxWASBcdLJJ+PxtWtR6eyE12rh0d88io8efAjGRkcghECtuxtes4U/v/pnvPLKy9i6dSvmzJmDgw/+GOr1KQiRYDaNxhT6+mbisssuw4/vvAPVru6QDmNnL2j9aO02xwAjqVAss+5AKWXP0hkrWRw1p+iLUkrUJ8dT13Dttdfim9/8JsYmxiFZoqtSxbnnnY9lS5eiVuuG77ewbt16zD7oIIyNj6LWVcOGDS/gM/P/FiMjo3BzORD5WLPmQRx55JEYHNyFcrmEkZERHHPMMXjrra1oNKZwxBGfwi9+8SvU6/VAKELgrVDIoyPfAddxMTk5icnJSa03oNlsotZVw+ubXsf8eXMxMVkPgUA73ExKeZM5mZ/UjjajJWJSacRl+EaBUSSlXs7O6MCklIQp5vd01aahVutBV60H06f3AQDefns7orRBsIuW18KVV16Bnp4eeL7E6OgoFi9ejJzrAEzYtWsEH/3IwXjggdWoVEqQktFsSpx11pnYuHEjyqUSxkbG0TujFzfddBO8VhOdnVWsX7cOP1+zBrVqF1qNFqKKx8REHbsGh/HOOzsxNjYBZsD3JVotH81mCz3TejAw0I8LL/wShoaHkXNzoQPONikIm0GIOINRYafeiygZDjrZOdXvm/TzUpL5mhrCumYkEwkYLa8Fz2vC85poeS0AQC7XEfM0iYDx8ToOnDULJ58cZKGd1W7cf99qvPzyKygWihAE9A8M4vDDP4m7774HjgPk8wVsf3s7vvwPXw7yDNfFzv4BHDd3Hk5f+HcYHR2Bm+vAsmVLUZ+aCukwfsyaICI4JCBA8D0fXrOFYrGEUrmM5Svuwbx5c/HcH55DudQJKb0sexIsrYR1OoxKp2AprFCPYCYIFmFHiVk0kFAHrbDqYJg0iVAxca0UISm5QNabPXwZdscwodnycOaZZyLXkYfrutg1NIAlS5agUMijFbIj3tmxA/PmHYdFV12F0ZFBdHf34NFHH8EjDz+McrkM35eoT07ivHPPCStlBfz+93/AK39+BR35PDzPhx9yUKWUkCzRaDXhuC66e7rxn88/hzPPWIgLv/S/8dbWreisVOFLH5kjl6KKZlj7JZFVC2Ctn1g14AJhLYCFMmqGVSJ3MnUkZf8j9hcxkKFiIBFrjkkPj6IOIYCxsXF86lOfxNFH/w3GRodR6ezC0mXL8KcXX0KhUIirYQODQzh5wSmYuc++aLY8MBNWr3kAJALbOzY2jo985GB8+EMfRmOqgbHxMbzy51eCAo3HcXTjeS20PA+1WheGh3fhin/6PzjppBPw2GO/QbnciUKhCE96Vog+mpAYt+ASp6aj6BVG0oZCqCsliDJYItHWsplcGF2MIfKZvM60lVLvyjFCsSDUC7Agx3VxwQXnwfN8uG4HhnYN4l/++VqUKyUwM6amptBqecjn80Fm6ksI4eCtLVswORnYcs/zUSyWMevAWfC8Flj6eHvbNjiOgJR+XMgvlcrI5Vz85K4f4/jPzMPtt98G4eRQrtRSBC/mDFIJUSa/QxtX0IYFItpGTHGd1JblmWM+SGEgGpuQojsGpkeNt4UQGBoawty58zFnzhyMjuxCV206Vq1ahauvvhqVShnd3d3onTEDy++5B9u3v41cviMoVebcIPEPN5Ilo1brjr9tcnISnhfUDnK5HGq1GtavW4e/W3gavv71y/HOjn50VruDznbfS6Z2sT5B0VrHaDPakvaAgeYmoKjZzypg6x7UP1RTJg2eUmvJSYO10rQnORjGJziuQnmej0KxhCuvugqnff4UMEt0Vrvw7W99C+t+tw5HH3U0Nm7ciNUPPICOjkJY1vMwe/ZByOfzGB4eDgryvofJyYnwSwn5QgGe56O7uxvbtr6Fm2/+PpavWA6WjHKlK66WpUJHpcszKENa+s2kWqaV2NuHqy9uqlk43uSkOz9rd9mCppKWPScSQpAs4bMfzHSLIRKBoV27MG/ePFz+j1/Hd278Nqpd3eis1vDE+vV4Yv06AECpXIXjOmg2GygWyzjttIUYGxsPO+0Zk5OT2LTpdRARhHBx6CGHwvM93HrLzfjxj5dgYKAfxVIFRA58X2aaiajzhc1OFTVXJdJlkfY0W1Y0IBlAShr/UIWbo9+lhVkW1IdDFnA8I4UMMM9wZj6D/aB9VZ3jQMLF0K5hXHHFVRgdGcFtt/0IrltAV1c3HEeAAbRaPuqTdXitKXzv+zfhgx+cjaGhYQhByOfz2LbtLfzxj38CEaGnZxpe/fOrWLRoEf7rP59DriOPSmcXPC/Qnph7os31UZrMo3WIhNPci6hPwDJnjrD7Lh03HjMc0+silZJ6tENG56OBG+mTVFij26UujAMTJCXHiQtHYQMBPjNGR0Zx/XXfxkc/+lH8YPEP8OprG9FqTYV5RAGzP3ggrrjiSsybPx8D/YNw3ByajSn09PTgvvvuw8jwEMqVKiYmJvHVr30FYKBSqcKXMqisqYRkJoV9Ga5BNGomHt+jrgmnCjC0p4zjLBMUwMjGTJ2sfizLvsbNfMY4G1t+wgjsv/QlBASkGv4qVMZdw8M4/fQz8Lef/Ryef/45vL5xIxiM/fffH4ccMgelYgkD/YMQjoOpqTq6at149tlncPttP0I+hI+llCgWS0GBP6y6kdK5GfmJyE8lg1OkEnInrYpg3da0Wx9pjG3INEHWwdkMZWSHfYyAOm5A7TPR6HpkJbwkaKPwDUYjazH2wOAuuK7A4Z/8NP7qr4+GZIlmo4mJ8XFMTNQhnICO2D1tGt7a9hYuufhLmJiYiPF7tZSZEAxY7a+GOv86umNS+N9EKj2cla7HdsyObOFV18PN3sGgL4Y5mSWkmkF18VM2FDrj1+zHkszwpQ9fGXUQE78kx5xLCQYJgu9LDA8PB130UaOgIPjSR4cjML23F089+ST+8fIv441Nb6BUrliLJ8xGy2lU61Pn2mUMbGWVMZhMJsm07e00g9NhqO0TLHS8FKwqkvG/ezCAOaa2sIAvZYCxxA445I1KJUmjkAoe9mI5IohIWr4PYqCrqwv9O3fg5pu+h7vuugu+ZJQqXfA9z7oAgTb4lhZaGDCz2YhNIalX6l1B79LuY482AHa2nL7UyWiWPbsWjolXvu8HTliG/DPJIKkMWwqpihS39XOYZMmAqgjg/ntX4tZbb8aWLZuRL5aRIwe+58GcF5c2jWqLFSM9wVshYpHG+4Blbti7fjCzvgE2W71ni7qbowtY5VomcxmYGdLzISlafB1vgcItbXoeCvkCyqUifv/7Z3DrLbdg/frfwXFclCtV+L4H9qVShCMLJQRhrpAw3EiLfqJNkqkzDLQ1eheSbxNlIqVF6b+rTNHRJ6ThI3agiUSQNXqeD8eJxheEgB/rGaXv+xDCwbTuadj85hv45x/+X6xatQrMEqVyJ9hn+C1fCWEoU/PIyN4lSKGpkxEBBompYH1mBu+diGf6g+gz3T2R96y5CzanYwwii50XI5mdMDQ0hGarBV/6QeeKDMxAtIlBgcSHZIlqtQvNqSncueQ23HH7jzAwMIB8oQRHOJCe8m3KmOTYrsuIPp4eRxPn6ZzMmk6dnWMiArBPV+E2lPwIPbA1lms+oF3TGrdh71LGeyNpEQqz2vcZwsnhmWeexeDAYMzPF4IgfZlESL6PQrkE13Hx2G8exY9+uBgbNrwAN5dHuVKF53nwpZ9EMcSWBCkIJGQ8tDV9axRniWoQLWM2tVSbKyy6RW3RUCS5AzL4VEQQ/21Hslu7p+NB+XwBmze/gZ/85C709vZBSolGs4lmy0Oj2QKTQFethjc3vYEvX3YxLrrwi9iw4Y8olata07Y+kUSf2K8exBAPINHAQvv0MxW/4gxWCO+Jd6Rk2Alz+0SM8oUSW+Kx/7FHVjTitVr4pyuuxN+f9QXkcrlgcB8I27a+hXt+9lPcfffPMDk5gUKxHDdvBMdFRXkJhxN/VbOo92ER8bvybmwMo9priaQ99xH6Bvx/XHQ1NY/49s3GJA760IfxiTmfQLWrhu3b38bja9di58534Oby6AjbjKDF4uYgPCNabLs26mxTGKVWJIOd9jLKUf1LjCWRZYiaPps5gH9sG8B7gGHs3UYniU1ywwJCAFP1SZ1lIFzkC4W47EdKs7c631rf6ARAyILLbfeUNLWzjrlrfmQ39xkNJzLGZZLmN8LIjmBO5VY75Tl9QJqxw2pzsm0CgrbQJr5kSD/CokyhWEpmEhHgSx9SAc2gQh8stYAyOeaKsiPQNsJCNt5OBCszxZubNac36hUL7o0SMTAjH84IVjhEQzVGlzFAKYvRlebF2Aau6s3ZwUC96AKD+oH0ORwlCS3iIrIc2pYyGdCGHzGkHYKw+bdo3h0bh9NpXjeBn1NdnkwhBMZQO6y1qliswYpPUY8/hFQSsYyQitrUPgH7bE1ViwT06VN6x2AAtqlF/tR9os35TgpMsDtM3va8fpqB2miu2vEQCiEl9k9lxmrdlaCfmaRHXAz9c9zUh1kKDO0r/7D6iwg91cppCjs7hZ7GPcpqJmpcg60liAyU0xJrIyuG12ZhyzRmpeDpWprJiTtn9TwdpQ4eOXOyCKV6fcJcZNKOI2mffpsDerXN5OTcABVhJWINEtai+Li4HfBYGMmoBAJS8+XUe7I5XW6DyCZnfoUIZ9zdSNq0AOZk2i2zAEX/Esephf7dIu4os5FStDKlLRFjNdoAt8eJIkiWdNxc58yok1ajG9FOfdtNTP0uovFMDMYA2Eh19OlkDZxxXJU6c14ZAp60cSE1Ci3LerjpNRWanc56o36DZGUA6PabtP6xxJaSJYHSv3+P6622g+cYRglRZ22o1T8VQNRPV0XSGR+O6VGpmdF5YLp/oLa2IzKBFjQ0kluRMBVIRxRTDo2j8ZYyM8xTT2gipCd0mQWR5OZFcj7xXsAipKH3ytBUFkaoiNR3EiUnxmoTsFgagoFU/7Sam7RNCZkMMM6o8cZlyBhpTGSYUskMqVU6u7YosTwUew/TuVL6vW1AWM0/cEoz2Vo+0c4JiJND5dQnhQ2oWkomhT6jPh+XbiPTG016lxk1BLYkYikJIu0wmqwN1U5YUjJA1ReQOtgoVinOzidi+2kZfmfsBrXLvNiYS450i21SaiWbJbP6kHgGBot4gke00UIlclnOJiAVfeUIjIs6WlifjGtKYnLyhCp9lJx1ZGGFCSjDvFVrrCRrqgSmpizG6KSNEKYWqoWWoJHgeN/UUiSbeYC2EWHbFasbL4Pad3QwqBUHSjBf1USbc6jVU76jlXBtiUrEhIhUW2Yc8ZeEkhRvRsp8pCaQU1KeDCMRZiPeZtYkls1mWSVBslbcCMaMZvWoK4Wqoo0VUMNjGZ/MF0fqNtZbYvPiYSQmP1Q740AhMETZgmtbWdvgbVuUY3bNp0ccaPEHkmNiSV8gQko7WBsO2yasVPCg9MRZSm1KElCwwdY371nt/ecYdtVySqJw8q1xFg0ocy11P2kU5VNoYJtNSZ+UoQZlnDE9XShJknLuFwnF10iD8mGgQBpVRO29kilpTzf+qyyIiO0stLAzqYAZXKEYdZV6KAljbja150yYJl3Yn9gDDDy1s0Ipb1P2GBfl/eoxg0k3jhkOqxEN9NzBnNUG/chEVa7UzJiiSlk8jBzWADZ74aAkYDKJtzLqvjaaP9SasIoW7p4PihQ+Q+ahP0TaOTTqZF0yDkMiSrOSE1W1JXeUgrjNQSEmsEjISI5Umgwo5Vj1BE01ZVCoi2TNmIFk9gwpa6NhXQDcPaFQq+idNE/Rg9qslFpDzflpBIb4CEVSgCxSBsHqqKJuZOzXp0EiEeWECClCinY+WLQJMoY29c2TqZxHJY9lnTvDJqAm9MiNwuO09qwob0nxI8q8cQi6xQ9S6lSNCIdJwrOkH1mZkakd2mzJ1DLCVR1C4nC0vHZwGwEQQom22CicZJRwTMpKNP6eyHp2AkWwHJknQyWfI6IpVbF9pfQNclaRhtIIpRXGNiplbJ5LHCUnJOL5pFBsqjQzpyxcMKqzUhrqZlsoQhn1Rs6I+iKWnYJBZhlrofk4dWR9sq5ChCfJFouVYKhdRsMZWapcbTkxbdDEtGYJMMk40UmSJySMB/OYLVP1U8SoZEpPO/q4DbRTS6bm7AeVh0xZhSzW/ZBepo1ih+BwiqmpMYiTTzoZ9fo4RDg9xBrtEGXWBTSuTJtTprN3SepIA5Skz0IIU50vshjK7wLB1o48NNp6Eq0y6Ou7bVM1zG7Y0kuCMDU1hhNPPBFi+YrlOPnkBWg06taJ5O3sINQI3Qa87cEGMO0e2dz7egCs0Y4JpeudPEbVLuODzXIpZ6yP3ZoQhOOg2ajjpJNOxIoVK/D/ACJ0RZYl4D6yAAAAAElFTkSuQmCC" alt="Logo Swara" class="brand-logo" />
         <span>Swara</span>
       </a>
       <nav class="nav-links" aria-label="Navigasi utama">
         <a href="#fitur">Fitur</a>
         <a href="#unduh">Unduh</a>
         <a href="#dukung">Dukung</a>
-        <a href="#pesan">Hubungi</a>
+        <a href="#pesan">Pesan</a>
       </nav>
-      <a href="#unduh" class="nav-cta">Unduh v2.3.3</a>
     </div>
   </header>
 
   <main>
     <!-- Hero -->
-    <section class="hero" id="beranda" style="border-top:none;">
-      <div class="container">
-        <div class="hero-badge">
-          <span class="dot" aria-hidden="true"></span>
-          <span>Rilis v2.3.3 · Android &amp; Swara TV</span>
-        </div>
-        <h1>Musik jernih, tanpa iklan, langsung di perangkatmu.</h1>
-        <p>Swara adalah pemutar musik minimalis dengan lirik sinkron, Swara Wrap, efek Liquid Glass, Audio Lab, dan sinkronisasi P2P antar HP, Tablet, serta Android TV.</p>
-        <div class="hero-actions">
-          <a
-            href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-v2.3.3.apk"
-            download="Swara-v2.3.3.apk"
-            class="btn-primary dl-trigger"
-            data-filename="Swara-v2.3.3.apk"
-          >
-            <svg width="18" height="18" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M128 32v128"/><path d="M80 112l48 48 48-48"/><path d="M40 208h176"/></svg>
-            <span>Unduh Swara Android</span>
-          </a>
-          <a
-            href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-TV-v2.3.3.apk"
-            download="Swara-TV-v2.3.3.apk"
-            class="btn-secondary dl-trigger"
-            data-filename="Swara-TV-v2.3.3.apk"
-          >
-            <svg width="18" height="18" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="32" y="56" width="192" height="128" rx="16"/><path d="M88 216h80"/></svg>
-            <span>Unduh Swara TV</span>
-          </a>
-        </div>
-        <div class="hero-meta">
-          <span>Gratis selamanya</span>
-          <span>·</span>
-          <span>Tanpa iklan &amp; pelacak</span>
-          <span>·</span>
-          <span>Android 8.0+ &amp; Google TV</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Sequential Scroll-Reveal Feature Showcase -->
-    <section id="fitur">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Pengenalan Fitur</div>
-          <h2 class="section-title">Dirancang tenang untuk mendengar musik setiap hari.</h2>
-          <p class="section-desc">Gulir ke bawah untuk melihat tiap pembaruan inti yang hadir di Swara v2.3.3.</p>
+    <section class="hero" id="beranda">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-kicker mono">Swara · Aplikasi musik gratis untuk Android &amp; Swara TV</div>
+          <h1 class="serif">Putar lagunya.<br />Lirik dan rasa ikut jalan.</h1>
+          <div class="hero-underline" aria-hidden="true"></div>
+          <p class="hero-desc">Swara adalah aplikasi musik untuk HP, Tablet Android, dan Android TV. Lirik sinkron waktu nyata, Swara Wrap bulanan, efek Liquid Glass, Audio Lab, dan sinkronisasi P2P tanpa iklan.</p>
+          <div class="hero-actions">
+            <a
+              href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-v2.3.3.apk"
+              download="Swara-v2.3.3.apk"
+              class="btn-primary dl-trigger"
+              data-filename="Swara-v2.3.3.apk"
+            >
+              <svg width="17" height="17" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M128 32v128"/><path d="M80 112l48 48 48-48"/><path d="M40 208h176"/></svg>
+              <span>Unduh untuk Android</span>
+            </a>
+            <a
+              href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-TV-v2.3.3.apk"
+              download="Swara-TV-v2.3.3.apk"
+              class="btn-secondary dl-trigger"
+              data-filename="Swara-TV-v2.3.3.apk"
+            >
+              <span>Unduh untuk Swara TV</span>
+            </a>
+          </div>
+          <div class="hero-meta mono">
+            <span>Versi 2.3.3</span>
+            <span>Android 8.0+</span>
+            <span>Tanpa iklan</span>
+          </div>
         </div>
 
-        <div class="feature-stack">
-          <article class="feature-step">
-            <div class="step-num mono">01</div>
-            <div class="step-body">
-              <h3>Pemutar Flagship &amp; Video Musik Langsung</h3>
-              <p>Lirik sinkron real-time dengan gestur mulus. Di Tablet mode lanskap, panel kiri terkunci rapi saat berpindah antara Lirik dan Antrean, serta tombol <em>Lihat video</em> langsung memutar video musik resmi di pemutar.</p>
-            </div>
-            <span class="step-tag">HP &amp; Tablet</span>
-          </article>
-
-          <article class="feature-step">
-            <div class="step-num mono">02</div>
-            <div class="step-body">
-              <h3>Swara Wrap &amp; Statistik Mendalam</h3>
-              <p>Kilas balik bulanan dan tahunan bernuansa emerald-teal dengan preview lagu otomatis di setiap slide, lengkap dengan kartu berbagi 9:16 yang langsung bisa disimpan atau dibagikan.</p>
-            </div>
-            <span class="step-tag">Statistik</span>
-          </article>
-
-          <article class="feature-step">
-            <div class="step-num mono">03</div>
-            <div class="step-body">
-              <h3>Liquid Glass v3 &amp; Tema Terang-Gelap</h3>
-              <p>Efek kaca buram halus untuk navigasi, mini-player melayang saat scroll, dan menu lagu. Mati secara default saat instal awal agar semua panel seragam warnanya, dan bisa diaktifkan kapan saja.</p>
-            </div>
-            <span class="step-tag">Tampilan</span>
-          </article>
-
-          <article class="feature-step">
-            <div class="step-num mono">04</div>
-            <div class="step-body">
-              <h3>Hubungkan Perangkat (P2P Wi-Fi &amp; QR)</h3>
-              <p>Pindahkan pustaka, playlist, dan riwayat putar antar HP, Tablet, atau Swara TV lewat Wi-Fi lokal. Cukup pindai kode QR dengan kamera atau masukkan kode PIN 6 digit tanpa akun cloud.</p>
-            </div>
-            <span class="step-tag">P2P Lokal</span>
-          </article>
-
-          <article class="feature-step">
-            <div class="step-num mono">05</div>
-            <div class="step-body">
-              <h3>Audio Lab, Cast &amp; Swara TV</h3>
-              <p>Dilengkapi Equalizer parametrik, Audio Spasial, dan Crossmix. Kontrol volume perangkat Cast langsung dari aplikasi, serta antarmuka khusus layar lebar untuk Android TV dan Google TV.</p>
-            </div>
-            <span class="step-tag">Audio &amp; TV</span>
-          </article>
-
-          <article class="feature-step">
-            <div class="step-num mono">06</div>
-            <div class="step-body">
-              <h3>Ringan, Hemat Penyimpanan &amp; Auto-Update</h3>
-              <p>Cache gambar dibatasi efisien hingga 40 MB agar penyimpanan tetap lega sambil menjaga pemutaran tetap instan. Pembaruan versi terbaru bisa diunduh di latar belakang langsung dari aplikasi.</p>
-            </div>
-            <span class="step-tag">Performa</span>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Download Section (Android & Swara TV ONLY) -->
-    <section id="unduh">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Unduhan Langsung</div>
-          <h2 class="section-title">Pilih versi untuk perangkatmu.</h2>
-          <p class="section-desc">Semua paket resmi Swara v2.3.3 bebas iklan dan langsung terunduh ke perangkatmu.</p>
-        </div>
-
-        <div class="download-grid">
-          <div class="dl-card">
-            <div>
-              <div class="dl-top">
+        <!-- Crafted Swara Device Previews (Ready to swap with real screenshots anytime) -->
+        <div class="hero-stage" aria-label="Pratinjau antarmuka Swara">
+          <div class="phone-wrap">
+            <div class="phone-frame">
+              <div class="phone-screen">
                 <div>
-                  <h3>Swara untuk Android</h3>
-                  <p>Untuk HP &amp; Tablet Android 8.0 ke atas. Mendukung mode potret dan lanskap tablet.</p>
+                  <div class="ui-topbar mono">
+                    <span>14.05</span>
+                    <span>Swara</span>
+                  </div>
+                  <div class="ui-greeting">Selamat sore</div>
+                  <div class="ui-grid-2">
+                    <div class="ui-tile">
+                      <span class="ui-art" style="background:linear-gradient(135deg,#0E6E78,#061E26);"></span>
+                      <span>Lagu Disukai</span>
+                    </div>
+                    <div class="ui-tile">
+                      <span class="ui-art" style="background:linear-gradient(135deg,#B84A27,#5B2311);"></span>
+                      <span>Putar Cepat</span>
+                    </div>
+                  </div>
+                  <div class="ui-section-lbl">Lanjutkan mendengarkan</div>
+                  <div class="ui-track-row">
+                    <span class="ui-art" style="background:#2E3A42;"></span>
+                    <div>
+                      <div class="ui-track-title">Sempurna</div>
+                      <div class="ui-track-artist">Andra &amp; The Backbone</div>
+                    </div>
+                  </div>
+                  <div class="ui-track-row">
+                    <span class="ui-art" style="background:#3C2F28;"></span>
+                    <div>
+                      <div class="ui-track-title">Monokrom</div>
+                      <div class="ui-track-artist">Tulus</div>
+                    </div>
+                  </div>
+                  <div class="ui-track-row">
+                    <span class="ui-art" style="background:#263532;"></span>
+                    <div>
+                      <div class="ui-track-title">Hati-Hati di Jalan</div>
+                      <div class="ui-track-artist">Tulus</div>
+                    </div>
+                  </div>
                 </div>
-                <div class="dl-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><rect x="64" y="24" width="128" height="208" rx="16"/><line x1="112" y1="196" x2="144" y2="196"/></svg>
+                <div class="ui-minibar">
+                  <span style="font-weight:500;">Monokrom · Tulus</span>
+                  <span style="opacity:0.7;">&#9654;</span>
                 </div>
               </div>
-              <div class="dl-file mono" style="margin-top:16px;">Swara-v2.3.3.apk · Universal</div>
             </div>
-            <div class="dl-actions">
+            <div class="phone-caption mono">A · Beranda</div>
+          </div>
+
+          <div class="phone-wrap offset">
+            <div class="phone-frame">
+              <div class="phone-screen" style="background:linear-gradient(180deg,#252220 0%,#141416 100%);">
+                <div>
+                  <div class="ui-topbar mono">
+                    <span>Flagship</span>
+                    <span>Lirik</span>
+                  </div>
+                  <div class="player-cover">
+                    <span class="mono" style="font-size:10px;opacity:0.6;">SEDANG DIPUTAR</span>
+                    <div>
+                      <div style="font-size:15px;font-weight:600;line-height:1.2;">Monokrom</div>
+                      <div style="font-size:11px;opacity:0.65;">Tulus · 2016</div>
+                    </div>
+                  </div>
+                  <div style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.9);margin-bottom:4px;">
+                    Lembaran foto hitam-putih<br />
+                    <span style="opacity:0.42;">Aku coba ingat lagi warna bajumu</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="player-progress"><span></span></div>
+                  <div class="player-controls">
+                    <span style="font-size:12px;">&#9664;&#9664;</span>
+                    <span class="play-circle">&#10074;&#10074;</span>
+                    <span style="font-size:12px;">&#9654;&#9654;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="phone-caption mono">B · Pemutar Flagship</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequential Scroll-Reveal Feature 01 -->
+    <section class="feature-section" id="fitur">
+      <div class="container feature-row">
+        <div class="feature-index mono">01</div>
+        <div class="feature-copy">
+          <h2 class="serif">Pemutar Flagship dan video musik langsung</h2>
+          <p>Lirik berjalan mengikuti ketukan lagu. Di Tablet mode lanskap, panel kiri tetap terkunci rapi saat kamu berpindah antara Lirik dan Antrean. Ketuk <em>Lihat video</em> dari menu pemutar untuk langsung menonton video musik resmi.</p>
+          <ul class="spec-list mono">
+            <li>Panel kiri Tablet lanskap tidak ikut bergeser</li>
+            <li>Tombol Lihat video langsung di menu pemutar</li>
+            <li>Bagian Terbaik langsung melanjutkan pemutaran</li>
+          </ul>
+          <div class="note-hand">lirik ikut jalan, video tinggal ketuk</div>
+        </div>
+        <div class="feature-visual">
+          <div class="preview-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <span class="mono" style="font-size:11px;color:rgba(255,255,255,0.5);">MODE LANSKAP TABLET</span>
+              <span class="mono" style="font-size:11px;color:#E59A7E;">Lirik &amp; Video</span>
+            </div>
+            <div style="display:grid;grid-template-columns:0.9fr 1.1fr;gap:16px;align-items:center;">
+              <div style="background:#242426;border-radius:14px;padding:14px;">
+                <div style="width:100%;aspect-ratio:1/1;border-radius:10px;background:linear-gradient(135deg,#3A332D,#1C1B1A);margin-bottom:10px;"></div>
+                <div style="font-size:13px;font-weight:600;">Sempurna</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.55);">Andra &amp; The Backbone</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.35;">
+                <span style="opacity:0.38;">Kau begitu sempurna</span>
+                <span style="font-weight:600;color:#FFFFFF;">Di mataku kau begitu indah</span>
+                <span style="opacity:0.38;">Kau membuat diriku akan selalu memujamu</span>
+              </div>
+            </div>
+          </div>
+          <div class="phone-caption mono">01 · Pemutar Flagship &amp; Video</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequential Scroll-Reveal Feature 02 -->
+    <section class="feature-section">
+      <div class="container feature-row">
+        <div class="feature-index mono">02</div>
+        <div class="feature-copy">
+          <h2 class="serif">Swara Wrap dengan kartu berbagi 9:16</h2>
+          <p>Setiap bulan dan akhir tahun, Swara merangkum lagu, artis, dan total menit mendengarkanmu secara lokal di perangkat. Lengkap dengan pratinjau audio otomatis di setiap slide dan kartu ringkasan siap simpan.</p>
+          <ul class="spec-list mono">
+            <li>Preload audio paralel hingga 10 lagu tanpa jeda</li>
+            <li>Bottom sheet berbagi cepat ke galeri atau media sosial</li>
+            <li>Dihitung lokal di perangkat tanpa pelacakan akun</li>
+          </ul>
+          <div class="note-hand">langsung jadi poster untuk story</div>
+        </div>
+        <div class="feature-visual">
+          <div class="wrap-preview">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:600;font-size:15px;">Wrap · Desember 2026</div>
+              <span class="mono" style="font-size:11px;opacity:0.75;">9:16</span>
+            </div>
+            <div class="wrap-cols">
+              <div>
+                <div class="mono" style="font-size:10px;opacity:0.7;">ARTIS TERATAS</div>
+                <ol>
+                  <li>1. Tulus</li>
+                  <li>2. Hindia</li>
+                  <li>3. Nadin Amizah</li>
+                </ol>
+              </div>
+              <div>
+                <div class="mono" style="font-size:10px;opacity:0.7;">LAGU TERATAS</div>
+                <ol>
+                  <li>1. Monokrom</li>
+                  <li>2. Evaluasi</li>
+                  <li>3. Bertaut</li>
+                </ol>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:end;">
+              <div>
+                <div class="mono" style="font-size:10px;opacity:0.7;">MENIT MENDENGARKAN</div>
+                <div class="mono" style="font-size:22px;font-weight:600;">4.820</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:10px;opacity:0.7;">GENRE TERATAS</div>
+                <div style="font-size:15px;font-weight:600;">Pop Indonesia</div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-caption mono">02 · Kartu Ringkasan Swara Wrap</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequential Scroll-Reveal Feature 03 -->
+    <section class="feature-section">
+      <div class="container feature-row">
+        <div class="feature-index mono">03</div>
+        <div class="feature-copy">
+          <h2 class="serif">Liquid Glass dan tema terang yang rapi</h2>
+          <p>Saat baru dipasang, seluruh panel memakai warna netral yang seragam agar nyaman dipandang. Efek Liquid Glass bisa kamu nyalakan sendiri di Pengaturan, lengkap dengan mini-player melayang saat menggulir layar.</p>
+          <ul class="spec-list mono">
+            <li>Mode Glass mati secara default saat instal awal</li>
+            <li>Mini-player 3 kapsul melayang mengikuti efek kaca</li>
+            <li>Kontras tema terang &amp; gelap diperbaiki di tiap layar</li>
+          </ul>
+          <div class="note-hand">warna panel seragam, kaca sesuai selera</div>
+        </div>
+        <div class="feature-visual">
+          <div class="glass-bar-demo">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono" style="font-size:11px;opacity:0.6;">LIQUID GLASS V3</span>
+              <span class="mono" style="font-size:11px;opacity:0.6;">MINI-PLAYER SCROLL</span>
+            </div>
+            <div class="glass-pills">
+              <div class="glass-circle">
+                <img src="data:image/png;base64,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" alt="" style="width:20px;height:20px;border-radius:4px;" />
+              </div>
+              <div class="glass-mini">
+                <div>
+                  <div style="font-weight:600;line-height:1.2;">Bertaut</div>
+                  <div style="font-size:10.5px;opacity:0.6;">Nadin Amizah</div>
+                </div>
+                <span>&#9654;</span>
+              </div>
+              <div class="glass-circle" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20"><circle cx="116" cy="116" r="72"/><line x1="168" y1="168" x2="216" y2="216"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="phone-caption mono">03 · Kapsul Mini-Player Liquid Glass</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequential Scroll-Reveal Feature 04 -->
+    <section class="feature-section">
+      <div class="container feature-row">
+        <div class="feature-index mono">04</div>
+        <div class="feature-copy">
+          <h2 class="serif">Hubungkan perangkat lewat Wi-Fi, QR, atau PIN</h2>
+          <p>Pindahkan pustaka, playlist, dan riwayat putar antar HP, Tablet, atau Swara TV dalam satu jaringan Wi-Fi tanpa perlu login akun cloud. Cukup pindai kode QR langsung dari kamera atau ketik PIN 6 digit.</p>
+          <ul class="spec-list mono">
+            <li>Tab Kode QR dan Hubungkan dengan pemindai kamera</li>
+            <li>Sinkronisasi P2P lokal cepat tanpa server perantara</li>
+            <li>Audio Lab, kontrol volume Cast, dan cache hemat 40 MB</li>
+          </ul>
+          <div class="note-hand">pindah perangkat tanpa ribet login</div>
+        </div>
+        <div class="feature-visual">
+          <div class="sync-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:14px;font-weight:600;">Hubungkan Perangkat</span>
+              <span class="mono" style="font-size:11px;opacity:0.6;">Wi-Fi P2P</span>
+            </div>
+            <div class="pin-digits mono">
+              <span>4</span><span>8</span><span>2</span><span>9</span><span>1</span><span>6</span>
+            </div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.62);">Pindai QR dengan kamera perangkat tujuan atau masukkan kode PIN di atas.</div>
+          </div>
+          <div class="phone-caption mono">04 · Transfer Lokal P2P &amp; Swara TV</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section (Direct One-Tap Only, Android & Swara TV Only) -->
+    <section class="section-block" id="unduh">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="serif">Unduh Swara v2.3.3</h2>
+          <p>Ketuk tombol di bawah untuk langsung mengunduh berkas instalasi resmi ke perangkatmu. Pembaruan berikutnya juga dapat diunduh otomatis dari dalam aplikasi.</p>
+        </div>
+
+        <div class="download-rows">
+          <div class="dl-panel">
+            <div>
+              <h3 class="serif">Swara untuk Android</h3>
+              <p>Untuk HP dan Tablet Android 8.0 ke atas. Mendukung tampilan potret maupun lanskap tablet.</p>
+              <div class="dl-meta mono">Swara-v2.3.3.apk · Universal ARM64 / ARMv7</div>
+            </div>
+            <div>
               <a
                 href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-v2.3.3.apk"
                 download="Swara-v2.3.3.apk"
                 class="btn-primary dl-trigger"
                 data-filename="Swara-v2.3.3.apk"
-              >Unduh APK</a>
-              <button
-                type="button"
-                class="btn-secondary copy-link-btn"
-                data-url="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-v2.3.3.apk"
-              >Salin tautan</button>
+                style="width:100%;"
+              >
+                <svg width="17" height="17" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M128 32v128"/><path d="M80 112l48 48 48-48"/><path d="M40 208h176"/></svg>
+                <span>Unduh Swara Android</span>
+              </a>
             </div>
           </div>
 
-          <div class="dl-card">
+          <div class="dl-panel">
             <div>
-              <div class="dl-top">
-                <div>
-                  <h3>Swara TV</h3>
-                  <p>Khusus Android TV &amp; Google TV dengan navigasi remote D-Pad yang nyaman di ruang keluarga.</p>
-                </div>
-                <div class="dl-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><rect x="32" y="56" width="192" height="128" rx="16"/><line x1="88" y1="216" x2="168" y2="216"/></svg>
-                </div>
-              </div>
-              <div class="dl-file mono" style="margin-top:16px;">Swara-TV-v2.3.3.apk · Android TV</div>
+              <h3 class="serif">Swara TV</h3>
+              <p>Dirancang khusus untuk Android TV dan Google TV dengan navigasi remote D-Pad yang nyaman di ruang keluarga.</p>
+              <div class="dl-meta mono">Swara-TV-v2.3.3.apk · Android TV &amp; Google TV</div>
             </div>
-            <div class="dl-actions">
+            <div>
               <a
                 href="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-TV-v2.3.3.apk"
                 download="Swara-TV-v2.3.3.apk"
                 class="btn-primary dl-trigger"
                 data-filename="Swara-TV-v2.3.3.apk"
-              >Unduh APK TV</a>
-              <button
-                type="button"
-                class="btn-secondary copy-link-btn"
-                data-url="https://github.com/vipercellid-arch/swara/releases/download/v2.3.3/Swara-TV-v2.3.3.apk"
-              >Salin tautan</button>
+                style="width:100%;"
+              >
+                <svg width="17" height="17" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="32" y="56" width="192" height="128" rx="16"/><line x1="88" y1="216" x2="168" y2="216"/></svg>
+                <span>Unduh Swara TV</span>
+              </a>
             </div>
           </div>
         </div>
-        <p class="dl-note">Tips: Setelah terpasang, Swara dapat memeriksa dan memasang pembaruan berikutnya secara otomatis langsung dari menu Tentang Aplikasi.</p>
       </div>
     </section>
 
-    <!-- Support (QRIS) & Direct Telegram Message + Socials -->
-    <section id="dukung">
+    <!-- Support QRIS & Direct Telegram Composer -->
+    <section class="section-block" id="dukung">
       <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Dukungan &amp; Kontak</div>
-          <h2 class="section-title">Dukung pengembangan atau kirim pesan langsung.</h2>
-          <p class="section-desc">Swara dikembangkan secara mandiri tanpa iklan. Kamu bisa berdonasi sukarela via QRIS atau mengirim masukan langsung ke Telegram.</p>
+        <div class="section-header">
+          <h2 class="serif">Dukung atau kirim pesan langsung</h2>
+          <p>Swara dibuat secara mandiri tanpa iklan dan tanpa biaya langganan. Kamu bisa berdonasi sukarela lewat QRIS atau kirim masukan langsung ke Telegram.</p>
         </div>
 
-        <div class="split-grid">
-          <!-- QRIS Card -->
-          <div class="panel">
-            <h3>Dukung via QRIS</h3>
-            <p class="panel-sub">QRIS resmi sama persis dengan yang ada di dalam aplikasi Swara.</p>
-            <div class="qris-box">
-              <div class="qris-frame">
-                <canvas id="qrisCanvas" width="200" height="200" aria-label="Kode QRIS xelvyn dev, Software"></canvas>
+        <div class="contact-grid">
+          <div class="editorial-box">
+            <h3 class="serif">Dukung lewat QRIS</h3>
+            <p class="sub">Kode QRIS resmi yang sama persis dengan di dalam aplikasi Swara.</p>
+            <div class="qris-wrap">
+              <div class="qris-canvas-box">
+                <canvas id="qrisCanvas" width="204" height="204" aria-label="Kode QRIS xelvyn dev, Software"></canvas>
               </div>
-              <div class="qris-merchant">xelvyn dev, Software</div>
-              <div class="qris-loc">Ambon · Nominal sukarela bebas</div>
-              <div class="dl-actions" style="justify-content:center;margin-top:4px;">
-                <button type="button" class="btn-primary" id="saveQrisBtn">Simpan QRIS</button>
-                <button type="button" class="btn-secondary" id="copyQrisBtn">Salin kode</button>
-              </div>
+              <div class="qris-name">xelvyn dev, Software</div>
+              <div class="qris-city mono">AMBON · Nominal sukarela</div>
+              <button type="button" class="btn-secondary" id="saveQrisBtn" style="width:100%;margin-top:6px;">Simpan gambar QRIS</button>
             </div>
           </div>
 
-          <!-- Direct Telegram Composer -->
-          <div class="panel" id="pesan">
-            <h3>Kirim Pesan ke Telegram</h3>
-            <p class="panel-sub">Tulis saran fitur, laporan bug, atau pesan lainnya — langsung terhubung ke Telegram <strong>@xelvny</strong>.</p>
+          <div class="editorial-box" id="pesan">
+            <h3 class="serif">Kirim pesan ke Telegram</h3>
+            <p class="sub">Saran fitur, laporan kendala, atau sapaan — langsung terkirim ke Telegram <strong>@xelvny</strong>.</p>
 
-            <div class="chip-row" role="group" aria-label="Kategori pesan">
+            <div class="chip-group" role="group" aria-label="Kategori pesan">
               <button type="button" class="chip active" data-type="Saran Fitur">Saran Fitur</button>
               <button type="button" class="chip" data-type="Laporan Bug">Laporan Bug</button>
               <button type="button" class="chip" data-type="Pertanyaan">Pertanyaan</button>
@@ -901,39 +1334,28 @@
             </div>
 
             <div class="field">
-              <label for="senderMsg">Pesanmu</label>
-              <textarea id="senderMsg" placeholder="Tulis pesan, ide fitur, atau kendala yang kamu temui di Swara..."></textarea>
+              <label for="senderMsg">Pesan</label>
+              <textarea id="senderMsg" placeholder="Tulis ide fitur atau kendala yang kamu temui di Swara..."></textarea>
             </div>
 
-            <div class="preview-box mono" id="msgPreview"></div>
+            <div class="preview-msg mono" id="msgPreview"></div>
 
-            <div class="dl-actions">
-              <a
-                id="sendTelegramBtn"
-                href="https://t.me/xelvny"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-primary"
-              >
-                <svg width="17" height="17" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224 40L24 116l72 28 28 72 100-176z"/><path d="M96 144l128-104"/></svg>
-                <span>Kirim ke Telegram</span>
-              </a>
-              <button type="button" class="btn-secondary" id="copyMsgBtn">Salin pesan</button>
-            </div>
+            <a
+              id="sendTelegramBtn"
+              href="https://t.me/xelvny"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary"
+              style="width:100%;"
+            >
+              <svg width="17" height="17" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224 40L24 116l72 28 28 72 100-176z"/><path d="M96 144l128-104"/></svg>
+              <span>Kirim ke Telegram (@xelvny)</span>
+            </a>
 
-            <div class="social-row" aria-label="Media sosial pembuat">
-              <a href="https://t.me/xelvny" target="_blank" rel="noopener noreferrer" class="social-pill">
-                <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224 40L24 116l72 28 28 72 100-176z"/></svg>
-                <span>Telegram · @xelvny</span>
-              </a>
-              <a href="https://www.tiktok.com/@miller_tipak?_r=1&_t=ZS-9Cg3CKYe09c" target="_blank" rel="noopener noreferrer" class="social-pill">
-                <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M168 32v116a44 44 0 1 1-44-44"/><path d="M168 72a56 56 0 0 0 56 16"/></svg>
-                <span>TikTok · @miller_tipak</span>
-              </a>
-              <a href="https://www.instagram.com/t3ves_?evlk=MXJuZHQybmxjMTV4NA==" target="_blank" rel="noopener noreferrer" class="social-pill">
-                <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="36" y="36" width="184" height="184" rx="48"/><circle cx="128" cy="128" r="40"/><circle cx="180" cy="76" r="8" fill="currentColor" stroke="none"/></svg>
-                <span>Instagram · @t3ves_</span>
-              </a>
+            <div class="social-links" aria-label="Tautan media sosial">
+              <a href="https://t.me/xelvny" target="_blank" rel="noopener noreferrer" class="social-link">Telegram · @xelvny</a>
+              <a href="https://www.tiktok.com/@miller_tipak?_r=1&_t=ZS-9Cg3CKYe09c" target="_blank" rel="noopener noreferrer" class="social-link">TikTok · @miller_tipak</a>
+              <a href="https://www.instagram.com/t3ves_?evlk=MXJuZHQybmxjMTV4NA==" target="_blank" rel="noopener noreferrer" class="social-link">Instagram · @t3ves_</a>
             </div>
           </div>
         </div>
@@ -943,11 +1365,11 @@
 
   <footer>
     <div class="container footer-inner">
-      <div class="brand" style="font-size:14px;font-weight:600;color:var(--ink);">
-        <img src="swara-logo.png" alt="Logo Swara" style="width:22px;height:22px;border-radius:6px;" />
+      <div class="brand" style="font-size:14px;font-weight:500;">
+        <img src="data:image/png;base64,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" alt="Logo Swara" class="brand-logo" style="width:22px;height:22px;border-radius:6px;" />
         <span>Swara v2.3.3 · Dibuat oleh Xelvyn</span>
       </div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <div class="footer-links">
         <a href="https://t.me/xelvny" target="_blank" rel="noopener noreferrer">Telegram</a>
         <a href="https://www.tiktok.com/@miller_tipak?_r=1&_t=ZS-9Cg3CKYe09c" target="_blank" rel="noopener noreferrer">TikTok</a>
         <a href="https://www.instagram.com/t3ves_?evlk=MXJuZHQybmxjMTV4NA==" target="_blank" rel="noopener noreferrer">Instagram</a>
@@ -962,7 +1384,6 @@
       const QRIS_PAYLOAD = "00020101021126610014COM.GO-JEK.WWW01189360091438062475350210G8062475350303UMI51440014ID.CO.QRIS.WWW0215ID10243249327470303UMI5204573453033605802ID5920xelvyn dev, Software6005AMBON61059723162070703A0163045E10";
       const TELEGRAM_BASE = "https://t.me/xelvny";
 
-      // Toast helper
       const toastEl = document.getElementById("toast");
       let toastTimer = null;
       function showToast(msg) {
@@ -973,26 +1394,9 @@
         toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
       }
 
-      async function copyText(text, successMsg) {
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast(successMsg);
-        } catch (_) {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
-          showToast(successMsg);
-        }
-      }
-
-      // 1. Sequential Scroll-Reveal (one-by-one as user scrolls)
-      const featureSteps = document.querySelectorAll(".feature-step");
-      if ("IntersectionObserver" in window && featureSteps.length) {
+      // 1. Sequential Scroll-Reveal (one feature section at a time)
+      const sections = document.querySelectorAll(".feature-section");
+      if ("IntersectionObserver" in window && sections.length) {
         const observer = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
@@ -1002,29 +1406,22 @@
               }
             });
           },
-          { threshold: 0.16, rootMargin: "0px 0px -36px 0px" }
+          { threshold: 0.14, rootMargin: "0px 0px -40px 0px" }
         );
-        featureSteps.forEach((step) => observer.observe(step));
+        sections.forEach((sec) => observer.observe(sec));
       } else {
-        featureSteps.forEach((step) => step.classList.add("is-visible"));
+        sections.forEach((sec) => sec.classList.add("is-visible"));
       }
 
-      // 2. Direct APK Download Feedback & Copy Link
+      // 2. Direct One-Tap APK Download Toast
       document.querySelectorAll(".dl-trigger").forEach((el) => {
         el.addEventListener("click", () => {
           const fname = el.getAttribute("data-filename") || "Swara.apk";
-          showToast("Memulai unduhan " + fname + "...");
+          showToast("Memulai unduhan " + fname);
         });
       });
 
-      document.querySelectorAll(".copy-link-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const url = btn.getAttribute("data-url");
-          if (url) copyText(url, "Tautan unduhan berhasil disalin");
-        });
-      });
-
-      // 3. Render Exact APK QRIS on Canvas
+      // 3. Exact APK QRIS Canvas Renderer
       function renderQris() {
         const canvas = document.getElementById("qrisCanvas");
         if (!canvas || typeof qrcode !== "function") return;
@@ -1040,7 +1437,7 @@
         const cell = (size - margin * 2) / count;
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = "#111216";
+        ctx.fillStyle = "#1A1816";
         for (let r = 0; r < count; r++) {
           for (let c = 0; c < count; c++) {
             if (qr.isDark(r, c)) {
@@ -1060,21 +1457,21 @@
           out.width = 720;
           out.height = 860;
           const ctx = out.getContext("2d");
-          ctx.fillStyle = "#FAFAFA";
+          ctx.fillStyle = "#F5F1E8";
           ctx.fillRect(0, 0, out.width, out.height);
-          ctx.fillStyle = "#111216";
-          ctx.font = "700 30px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillStyle = "#1A1816";
+          ctx.font = "600 30px 'Plus Jakarta Sans', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("Dukung Swara · QRIS", 360, 74);
           ctx.fillStyle = "#FFFFFF";
           ctx.fillRect(100, 110, 520, 520);
           ctx.drawImage(src, 120, 130, 480, 480);
-          ctx.fillStyle = "#111216";
-          ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillStyle = "#1A1816";
+          ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
           ctx.fillText("xelvyn dev, Software", 360, 696);
-          ctx.fillStyle = "#555D6B";
+          ctx.fillStyle = "#5A534A";
           ctx.font = "400 20px 'Plus Jakarta Sans', sans-serif";
-          ctx.fillText("AMBON · Nominal sukarela bebas", 360, 734);
+          ctx.fillText("AMBON · Nominal sukarela", 360, 734);
           ctx.fillText("swaraapp.my.id", 360, 810);
           const a = document.createElement("a");
           a.href = out.toDataURL("image/png");
@@ -1084,20 +1481,12 @@
         });
       }
 
-      const copyQrisBtn = document.getElementById("copyQrisBtn");
-      if (copyQrisBtn) {
-        copyQrisBtn.addEventListener("click", () => {
-          copyText(QRIS_PAYLOAD, "Kode QRIS berhasil disalin");
-        });
-      }
-
       // 4. Direct Telegram Message Composer (@xelvny)
       let selectedCategory = "Saran Fitur";
       const nameInput = document.getElementById("senderName");
       const msgInput = document.getElementById("senderMsg");
       const previewEl = document.getElementById("msgPreview");
       const sendBtn = document.getElementById("sendTelegramBtn");
-      const copyMsgBtn = document.getElementById("copyMsgBtn");
 
       function buildTelegramMessage() {
         const name = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : "Pengguna Swara";
@@ -1124,17 +1513,10 @@
 
       if (nameInput) nameInput.addEventListener("input", syncTelegramLink);
       if (msgInput) msgInput.addEventListener("input", syncTelegramLink);
-
       if (sendBtn) {
         sendBtn.addEventListener("click", () => {
           syncTelegramLink();
-          showToast("Membuka Telegram @xelvny...");
-        });
-      }
-
-      if (copyMsgBtn) {
-        copyMsgBtn.addEventListener("click", () => {
-          copyText(buildTelegramMessage(), "Pesan berhasil disalin");
+          showToast("Membuka Telegram @xelvny");
         });
       }
 

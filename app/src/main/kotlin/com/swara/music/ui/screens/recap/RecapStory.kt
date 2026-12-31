@@ -2668,7 +2668,7 @@ private fun SummarySlide(
                         fontSize = 11.5.sp,
                     )
                     Text(
-                        text = data.genres.firstOrNull()?.name ?: "Pop",
+                        text = SwaraWrapShareRenderer.resolveFallbackGenre(data.stats),
                         color = Color.White,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Black,
