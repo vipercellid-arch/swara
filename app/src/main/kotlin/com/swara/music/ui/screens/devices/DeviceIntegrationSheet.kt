@@ -24,7 +24,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Sync
+import org.json.JSONObject
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
@@ -427,9 +432,17 @@ private fun HubungkanTvContent(link: DevicesLink) {
                     modifier = Modifier.padding(start = 4.dp),
                 )
                 pairedDevices.forEach { dev ->
+                    val liveDev = liveMap[dev.id]
                     PairedTvRow(
                         device = dev,
-                        isOnline = liveMap.containsKey(dev.id),
+                        isOnline = liveDev != null,
+                        onRemoteAction = { action ->
+                            val target = liveDev ?: return@PairedTvRow
+                            haptics.play(SwaraHaptic.Tap)
+                            scope.launch {
+                                link.host.tell(target, "/control", JSONObject().put("action", action))
+                            }
+                        },
                         onRemove = {
                             haptics.play(SwaraHaptic.Tap)
                             link.host.forget(dev.id)
@@ -445,67 +458,111 @@ private fun HubungkanTvContent(link: DevicesLink) {
 private fun PairedTvRow(
     device: PairedDevice,
     isOnline: Boolean,
+    onRemoteAction: (String) -> Unit,
     onRemove: () -> Unit,
 ) {
     val pal = rememberSwaraPalette()
     val font = activeSwaraFontFamily()
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(pal.card)
-            .border(1.dp, pal.cardBorder, RoundedCornerShape(18.dp))
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(20.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(pal.cardElevated),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Tv,
-                contentDescription = null,
-                tint = pal.textPrimary,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(pal.cardElevated),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tv,
+                    contentDescription = null,
+                    tint = pal.textPrimary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = device.name,
+                    fontFamily = font,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    color = pal.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (isOnline) "Online · Siap dikontrol & sinkron" else "Tersambung · Menunggu TV aktif",
+                    fontFamily = font,
+                    fontSize = 12.sp,
+                    color = if (isOnline) LiveGreen else pal.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(pal.cardElevated)
+                    .clickable(onClick = onRemove),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Putuskan sambungan",
+                    tint = pal.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = device.name,
-                fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
-                color = pal.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = if (isOnline) "Online di Wi-Fi ini" else "Tersambung · Menunggu TV aktif",
-                fontFamily = font,
-                fontSize = 12.sp,
-                color = if (isOnline) LiveGreen else pal.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(pal.cardElevated)
-                .clickable(onClick = onRemove),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.DeleteOutline,
-                contentDescription = "Putuskan sambungan",
-                tint = pal.textSecondary,
-                modifier = Modifier.size(18.dp),
-            )
+
+        // Kontrol Remote Langsung untuk Swara TV saat online di Wi-Fi yang sama
+        AnimatedVisibility(visible = isOnline) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(
+                    Triple("previous", Icons.Rounded.SkipPrevious, "Sebelumnya"),
+                    Triple("toggle", Icons.Rounded.PlayArrow, "Putar/Jeda"),
+                    Triple("next", Icons.Rounded.SkipNext, "Berikutnya"),
+                    Triple("sync", Icons.Rounded.Sync, "Sinkronkan"),
+                ).forEach { (action, icon, label) ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (action == "toggle") pal.accentBg else pal.cardElevated)
+                            .border(
+                                1.dp,
+                                if (action == "toggle") Color.Transparent else pal.cardBorder,
+                                RoundedCornerShape(12.dp),
+                            )
+                            .clickable { onRemoteAction(action) },
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = if (action == "toggle") pal.accentText else pal.textPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

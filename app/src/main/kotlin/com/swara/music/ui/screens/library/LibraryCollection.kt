@@ -228,7 +228,7 @@ fun <T> LibraryCollectionPage(
 
     PlaylistDetailScaffold(
         sharedElementKey = null,
-        coverUrl = shown?.coverUrl,
+        coverUrl = null,
         lazyListState = listState,
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },

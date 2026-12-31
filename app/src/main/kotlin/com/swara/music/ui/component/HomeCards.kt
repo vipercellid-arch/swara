@@ -59,7 +59,7 @@ val HomeCardSpacing = 15.dp
 private val HomeTracking = (-0.06).em
 
 val HomeLabelStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.Bold,
     fontSize = 16.sp,
     lineHeight = 19.sp,
@@ -67,7 +67,7 @@ val HomeLabelStyle = TextStyle(
 )
 
 val HomeTitleStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.Bold,
     fontSize = 24.sp,
     lineHeight = 28.sp,
@@ -75,7 +75,7 @@ val HomeTitleStyle = TextStyle(
 )
 
 private val HomeCardTitleStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.SemiBold,
     fontSize = 14.sp,
     lineHeight = 17.sp,
@@ -83,7 +83,7 @@ private val HomeCardTitleStyle = TextStyle(
 )
 
 private val HomeCardSubtitleStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
     lineHeight = 15.sp,
@@ -91,7 +91,7 @@ private val HomeCardSubtitleStyle = TextStyle(
 )
 
 private val HomeRankStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.Bold,
     fontSize = 22.sp,
     letterSpacing = HomeTracking,
@@ -284,7 +284,7 @@ fun HomeCoverCard(
 const val HomeVideoCardAspect = 314f / 247f
 
 private val HomeVideoTitleStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.SemiBold,
     fontSize = 15.sp,
     lineHeight = 18.sp,
@@ -292,7 +292,7 @@ private val HomeVideoTitleStyle = TextStyle(
 )
 
 private val HomeVideoSubtitleStyle = TextStyle(
-    fontFamily = InterFontFamily,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontWeight = FontWeight.Medium,
     fontSize = 13.sp,
     lineHeight = 16.sp,

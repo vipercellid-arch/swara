@@ -155,11 +155,36 @@ internal fun PlayerStylePreview(style: PlayerStyle) {
                     }
                 }
             } else {
-                // the flagship's cover runs edge to edge across the top
-                Box(Modifier.fillMaxWidth().height(96.dp).background(ArtFill))
+                // Swara v2.5.0 Flagship preview: edge-to-edge cover + Bagian Terbaik glass pill + mini lyrics
+                Box(Modifier.fillMaxWidth().height(84.dp).background(ArtFill)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 8.dp, bottom = 7.dp)
+                            .clip(Pill)
+                            .background(Color.White.copy(alpha = 0.22f))
+                            .padding(horizontal = 6.dp, vertical = 2.5.dp),
+                    ) {
+                        Box(Modifier.size(4.dp).background(Color(0xFFFDE047), CircleShape))
+                        Bar(32.dp, 3.dp, Ink)
+                    }
+                }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             NowPlayingBars()
+            if (style != PlayerStyle.TURNTABLE) {
+                Spacer(Modifier.height(7.dp))
+                // Mini-lyrics preview row matching full-screen Flagship player
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                ) {
+                    Bar(66.dp, 3.5.dp, Bone)
+                    Bar(48.dp, 3.dp, BoneDim)
+                }
+            }
         }
     }
     }

@@ -83,6 +83,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.zip.ZipInputStream
 
 const val FONT_SAME_AS_GLOBAL = "SAME_AS_GLOBAL"
 const val FONT_INTER = "INTER"
@@ -949,7 +950,7 @@ private fun SwaraFontPickerDialog(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "Cari & unduh font .ttf / .otf gratis dari Google Fonts lalu impor di atas",
+                            text = "Cari & unduh font .ttf / .otf / .zip gratis dari Google Fonts lalu impor di atas",
                             color = dlPal.textSecondary,
                             fontSize = 11.5.sp,
                         )
@@ -1035,42 +1036,83 @@ private suspend fun importCustomFont(context: Context, uri: Uri): ImportFontResu
                 if (sizeIdx >= 0) fileSize = c.getLong(sizeIdx)
             }
         }
-        val maxBytes = 12L * 1024L * 1024L
+        val maxBytes = 25L * 1024L * 1024L
         if (fileSize > maxBytes) return@withContext ImportFontResult.TooLarge
         val lower = fileName.lowercase()
-        if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
+        val isZip = lower.endsWith(".zip") || resolver.getType(uri)?.contains("zip", ignoreCase = true) == true
+        if (!isZip && !lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
             return@withContext ImportFontResult.Invalid
         }
         val outDir = File(context.filesDir, "swara_fonts").apply { mkdirs() }
-        val ext = if (lower.endsWith(".otf")) ".otf" else ".ttf"
-        val outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
         var total = 0L
-        resolver.openInputStream(uri)?.use { input ->
-            outFile.outputStream().use { output ->
-                val buf = ByteArray(16384)
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) break
-                    total += read
-                    if (total > maxBytes) {
-                        outFile.delete()
-                        return@withContext ImportFontResult.TooLarge
+        var resolvedName = fileName
+        val outFile: File
+
+        if (isZip) {
+            // Swara v2.5.0: Auto-extract best .ttf/.otf from Google Fonts / DaFont .zip archives
+            val candidates = mutableListOf<Pair<String, ByteArray>>()
+            resolver.openInputStream(uri)?.use { input ->
+                ZipInputStream(input).use { zis ->
+                    var entry = zis.nextEntry
+                    while (entry != null) {
+                        val name = entry.name
+                        val base = name.substringAfterLast('/')
+                        val lowBase = base.lowercase()
+                        if (!entry.isDirectory &&
+                            !name.contains("__MACOSX", ignoreCase = true) &&
+                            !base.startsWith("._") &&
+                            (lowBase.endsWith(".ttf") || lowBase.endsWith(".otf"))
+                        ) {
+                            val bytes = zis.readBytes()
+                            if (bytes.size in 100..(12 * 1024 * 1024)) {
+                                candidates += base to bytes
+                            }
+                        }
+                        zis.closeEntry()
+                        entry = zis.nextEntry
                     }
-                    output.write(buf, 0, read)
                 }
-            }
-        } ?: return@withContext ImportFontResult.Invalid
+            } ?: return@withContext ImportFontResult.Invalid
+
+            val best = candidates.firstOrNull { it.first.contains("regular", ignoreCase = true) }
+                ?: candidates.firstOrNull { !it.first.contains("italic", ignoreCase = true) }
+                ?: candidates.firstOrNull()
+                ?: return@withContext ImportFontResult.Invalid
+
+            resolvedName = best.first
+            val ext = if (best.first.lowercase().endsWith(".otf")) ".otf" else ".ttf"
+            outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
+            outFile.writeBytes(best.second)
+            total = best.second.size.toLong()
+        } else {
+            val ext = if (lower.endsWith(".otf")) ".otf" else ".ttf"
+            outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
+            resolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { output ->
+                    val buf = ByteArray(16384)
+                    while (true) {
+                        val read = input.read(buf)
+                        if (read <= 0) break
+                        total += read
+                        if (total > maxBytes) {
+                            outFile.delete()
+                            return@withContext ImportFontResult.TooLarge
+                        }
+                        output.write(buf, 0, read)
+                    }
+                }
+            } ?: return@withContext ImportFontResult.Invalid
+        }
 
         // Verify Android can parse this font file before saving
         val tf = runCatching { Typeface.createFromFile(outFile) }.getOrNull()
         if (tf == null || tf == Typeface.DEFAULT) {
-            // Still allow if valid ttf/otf non-empty, otherwise reject empty
             if (total < 100L) {
                 outFile.delete()
                 return@withContext ImportFontResult.Invalid
             }
         }
-        val cleanName = fileName.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().ifBlank { "Custom Font" }
+        val cleanName = resolvedName.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().ifBlank { "Custom Font" }
         ImportFontResult.Success(cleanName, outFile.absolutePath)
     }.getOrElse { ImportFontResult.Invalid }
 }

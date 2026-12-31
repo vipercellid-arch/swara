@@ -582,6 +582,9 @@ class MainActivity : ComponentActivity() {
         var themeColor by rememberSaveable(stateSaver = ColorSaver) {
             mutableStateOf(selectedThemeColor)
         }
+        var ambientCoverColor by rememberSaveable(stateSaver = ColorSaver) {
+            mutableStateOf(Color(0xFF3B82F6))
+        }
 
         LaunchedEffect(selectedThemeColor) {
             if (!enableDynamicTheme) {
@@ -595,7 +598,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(playerConnection, enableDynamicTheme, selectedThemeColor) {
             val playerConnection = playerConnection
-            if (!enableDynamicTheme || playerConnection == null) {
+            if (playerConnection == null) {
                 themeColor = selectedThemeColor
                 if (!enableDynamicTheme) themeSettled = true
                 return@LaunchedEffect
@@ -615,9 +618,14 @@ class MainActivity : ComponentActivity() {
                                     .crossfade(false)
                                     .build()
                             )
-                            themeColor = result.image?.toBitmap()?.extractThemeColor() ?: selectedThemeColor
+                            val extracted = result.image?.toBitmap()?.extractThemeColor()
+                            if (extracted != null) {
+                                ambientCoverColor = extracted
+                                themeColor = if (enableDynamicTheme) extracted else selectedThemeColor
+                            } else {
+                                themeColor = selectedThemeColor
+                            }
                         } catch (e: Exception) {
-
                             themeColor = selectedThemeColor
                         }
                     }
@@ -635,8 +643,8 @@ class MainActivity : ComponentActivity() {
             val (ambientGlowMode) = rememberPreference(com.swara.music.constants.AmbientGlowModeKey, defaultValue = "subtle")
             val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
             val (swaraGlassClarity) = rememberPreference(com.swara.music.constants.SwaraGlassClarityKey, defaultValue = 0.55f)
-            LaunchedEffect(themeColor, ambientGlowMode, swaraGlassMode, swaraGlassClarity) {
-                com.swara.music.ui.theme.SwaraThemeState.ambientGlowColor = themeColor
+            LaunchedEffect(ambientCoverColor, ambientGlowMode, swaraGlassMode, swaraGlassClarity) {
+                com.swara.music.ui.theme.SwaraThemeState.ambientGlowColor = ambientCoverColor
                 com.swara.music.ui.theme.SwaraThemeState.ambientGlowMode = ambientGlowMode
                 com.swara.music.ui.theme.SwaraThemeState.glassMode = swaraGlassMode
                 com.swara.music.ui.theme.SwaraThemeState.glassClarity = swaraGlassClarity
@@ -660,7 +668,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 // Swara v2.4.0: Dynamic top & bottom ambient cover glow (center stays 100% clean)
                 com.swara.music.ui.component.SwaraAmbientCoverGlow(
-                    coverColor = themeColor,
+                    coverColor = ambientCoverColor,
                     mode = ambientGlowMode,
                     isLight = !useDarkTheme,
                     modifier = Modifier.fillMaxSize(),

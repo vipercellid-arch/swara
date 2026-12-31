@@ -38,9 +38,9 @@ internal val LabCardBars = Color(0xFF5A5A60)
 internal val LabCardInk = Color(0xFF7E7E84)
 
 private val CardShape = RoundedCornerShape(26.dp)
-private val CardColor = Color(0xFF1C1C1F)
-private val CardEdge = Color(0xFF36363C)
-private val PanelColor = Color(0xFF141416)
+private val CardColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF1C1C1F)
+private val CardEdge: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFD8DEE8) else Color(0xFF36363C)
+private val PanelColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF1F5F9) else Color(0xFF141416)
 
 /** the card itself, before what's on it */
 @Composable

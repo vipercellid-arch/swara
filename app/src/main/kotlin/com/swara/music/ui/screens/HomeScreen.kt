@@ -1967,7 +1967,7 @@ fun HomeScreen(
                                 Text(
                                     text = "WRAP '26",
                                     color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White,
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.6.sp,
@@ -1984,7 +1984,7 @@ fun HomeScreen(
                         Text(
                             text = stringResource(R.string.home),
                             style = TextStyle(
-                                fontFamily = InterFontFamily,
+                                fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp,
                                 letterSpacing = (-0.06).em,

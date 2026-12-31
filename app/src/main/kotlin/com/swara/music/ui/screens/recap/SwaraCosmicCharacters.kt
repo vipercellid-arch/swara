@@ -271,21 +271,35 @@ fun SwaraCosmicEmblem(
 fun SwaraCosmicCharacterCard(
     character: SwaraCosmicCharacter,
     modifier: Modifier = Modifier,
+    forceDark: Boolean = true,
 ) {
+    val isLight = !forceDark && com.swara.music.ui.theme.SwaraThemeState.isLight
+    val font = com.swara.music.ui.theme.activeSwaraFontFamily()
+    val titleColor = if (isLight) Color(0xFF0F172A) else Color.White
+    val subColor = if (isLight) Color(0xFF475569) else Color.White.copy(alpha = 0.78f)
+    val descColor = if (isLight) Color(0xFF334155) else Color.White.copy(alpha = 0.84f)
+    val bgBrush = if (isLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.94f),
+                character.primaryColor.copy(alpha = 0.14f),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                character.primaryColor.copy(alpha = 0.22f),
+                Color.White.copy(alpha = 0.08f),
+            ),
+        )
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        character.primaryColor.copy(alpha = 0.22f),
-                        Color.White.copy(alpha = 0.08f),
-                    ),
-                ),
-            )
-            .border(1.dp, character.primaryColor.copy(alpha = 0.48f), RoundedCornerShape(24.dp))
+            .background(bgBrush)
+            .border(1.dp, character.primaryColor.copy(alpha = if (isLight) 0.40f else 0.48f), RoundedCornerShape(24.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
@@ -296,24 +310,24 @@ fun SwaraCosmicCharacterCard(
             SwaraCosmicEmblem(character = character, size = 64.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "KARAKTER KOSMIKMU",
-                    color = character.primaryColor,
-                    fontFamily = InterFontFamily,
+                    text = "KARAKTER MUSIKMU",
+                    color = if (isLight) character.secondaryColor else character.primaryColor,
+                    fontFamily = font,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 1.sp,
                 )
                 Text(
                     text = character.name,
-                    color = Color.White,
-                    fontFamily = InterFontFamily,
+                    color = titleColor,
+                    fontFamily = font,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 21.sp,
                 )
                 Text(
                     text = "${character.subtitle} · ${character.peakWindow}",
-                    color = Color.White.copy(alpha = 0.78f),
-                    fontFamily = InterFontFamily,
+                    color = subColor,
+                    fontFamily = font,
                     fontSize = 11.5.sp,
                 )
             }
@@ -329,14 +343,14 @@ fun SwaraCosmicCharacterCard(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(character.primaryColor.copy(alpha = 0.20f))
+                        .background(character.primaryColor.copy(alpha = if (isLight) 0.16f else 0.20f))
                         .border(1.dp, character.primaryColor.copy(alpha = 0.42f), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = trait,
-                        color = Color.White,
-                        fontFamily = InterFontFamily,
+                        color = titleColor,
+                        fontFamily = font,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                     )
@@ -348,8 +362,8 @@ fun SwaraCosmicCharacterCard(
 
         Text(
             text = character.description,
-            color = Color.White.copy(alpha = 0.84f),
-            fontFamily = InterFontFamily,
+            color = descColor,
+            fontFamily = font,
             fontSize = 12.5.sp,
             lineHeight = 17.5.sp,
             textAlign = TextAlign.Start,

@@ -288,7 +288,7 @@ internal fun LazyListScope.swaraEditorialLibraryContent(
                 modifier = Modifier.weight(1f),
             )
             SwaraUtilityPill(
-                label = "+ Impor",
+                label = "Impor",
                 iconRes = R.drawable.add,
                 pal = pal,
                 onClick = onOpenImport,

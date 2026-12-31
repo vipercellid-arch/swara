@@ -146,7 +146,7 @@ fun SubSettingsScaffold(
         snapshotFlow { collapse.value < 0.5f }.collect { opened -> if (opened) searchOverlayVisible = false }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().swaraScreenBackground(showGlow = true, showDots = true)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

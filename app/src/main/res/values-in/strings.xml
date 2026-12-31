@@ -441,7 +441,7 @@
     <string name="swara_about_creator_role">@xelvny · Pembuat Swara</string>
     <string name="swara_about_title">Tentang Swara</string>
     <string name="swara_about_version_by">Swara v%1$s · Oleh Xelvyn</string>
-    <string name="swara_about_description">Swara adalah pemutar musik modern buatan Xelvyn dengan Lab Audio lengkap (Stage 3D, 8D Audio, Dolby Atmos, Equalizer), Hubungkan ke Swara TV, Sinkronisasi Google Drive 1 File, Asisten Tanya Swara lokal, serta bebas iklan.</string>
+    <string name="swara_about_description">Swara adalah pemutar musik modern buatan Xelvyn dengan Lab Audio lengkap (Stage 3D, 8D Audio, Dolby Atmos, Equalizer), Hubungkan ke Swara TV, Sinkronisasi Google Drive 1 File, serta bebas iklan.</string>
     <string name="swara_about_creator_section">Pembuat &amp; Pengembang</string>
     <string name="swara_about_creator_ig_hint">Pembuat Swara · Ketuk untuk buka Instagram</string>
     <string name="swara_about_quick_actions">Aksi Cepat</string>

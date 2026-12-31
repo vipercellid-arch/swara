@@ -1,4 +1,4 @@
-name: Swara v2.4.0
+name: Swara v2.5.0
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Swara v2.4.0 & Swara TV APK
+    name: Build Swara v2.5.0 & Swara TV APK
     runs-on: ubuntu-latest
     steps:
       - name: Free Disk Space on Runner
@@ -64,14 +64,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Swara v2.4.0 APK (HP & Tablet)
+      - name: Build Swara v2.5.0 APK (HP & Tablet)
         run: |
           for attempt in 1 2 3; do
-            echo "=== Build Swara v2.4.0 APK (Attempt $attempt/3) ==="
+            echo "=== Build Swara v2.5.0 APK (Attempt $attempt/3) ==="
             if ./gradlew assembleUniversalGmsRelease --no-daemon --no-configuration-cache --console=plain --stacktrace > gms-build.log 2>&1; then
-              echo "SUCCESS: Swara v2.4.0 APK (HP & Tablet) built cleanly!"
+              echo "SUCCESS: Swara v2.5.0 APK (HP & Tablet) built cleanly!"
               mkdir -p release-apks
-              cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.4.0.apk
+              cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.5.0.apk
               rm -rf gms-build.log app/build/intermediates/merged_native_libs/universalGmsRelease app/build/intermediates/stripped_native_libs/universalGmsRelease app/build/intermediates/dex/universalGmsRelease app/build/intermediates/packaged_res/universalGmsRelease app/build/intermediates/compressed_assets/universalGmsRelease
               df -h /
               exit 0
@@ -91,14 +91,14 @@ jobs:
           df -h /
           exit 1
 
-      - name: Build Swara TV v2.4.0 APK (Google TV)
+      - name: Build Swara TV v2.5.0 APK (Google TV)
         run: |
           for attempt in 1 2 3; do
-            echo "=== Build Swara TV v2.4.0 APK (Attempt $attempt/3) ==="
+            echo "=== Build Swara TV v2.5.0 APK (Attempt $attempt/3) ==="
             if ./gradlew assembleUniversalTvRelease --no-daemon --no-configuration-cache --console=plain --stacktrace > tv-build.log 2>&1; then
-              echo "SUCCESS: Swara TV v2.4.0 APK built cleanly!"
+              echo "SUCCESS: Swara TV v2.5.0 APK built cleanly!"
               mkdir -p release-apks
-              cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.4.0.apk
+              cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.5.0.apk
               tail -n 15 tv-build.log
               exit 0
             fi
@@ -128,8 +128,8 @@ jobs:
       - name: Prepare APK Artifacts
         run: |
           mkdir -p release-apks
-          [ -f release-apks/Swara-v2.4.0.apk ] || cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.4.0.apk
-          [ -f release-apks/Swara-TV-v2.4.0.apk ] || cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.4.0.apk
+          [ -f release-apks/Swara-v2.5.0.apk ] || cp app/build/outputs/apk/universalGms/release/*.apk release-apks/Swara-v2.5.0.apk
+          [ -f release-apks/Swara-TV-v2.5.0.apk ] || cp app/build/outputs/apk/universalTv/release/*.apk release-apks/Swara-TV-v2.5.0.apk
           ls -lh release-apks/
 
       - name: Upload APK Artifacts
@@ -139,7 +139,7 @@ jobs:
           path: release-apks/*.apk
 
   build-debug:
-    name: Build Swara v2.4.0 Debug APK (Fast Test)
+    name: Build Swara v2.5.0 Debug APK (Fast Test)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -168,7 +168,7 @@ jobs:
         run: |
           ./gradlew assembleUniversalGmsDebug --no-daemon --no-configuration-cache --console=plain
           mkdir -p debug-apk
-          cp app/build/outputs/apk/universalGms/debug/*.apk debug-apk/Swara-v2.4.0-debug.apk
+          cp app/build/outputs/apk/universalGms/debug/*.apk debug-apk/Swara-v2.5.0-debug.apk
           ls -lh debug-apk/
 
       - name: Upload Debug APK Artifact (NOT in Release)
@@ -180,7 +180,7 @@ jobs:
   publish-release:
     permissions:
       contents: write
-    name: Publish Swara v2.4.0 Release
+    name: Publish Swara v2.5.0 Release
     runs-on: ubuntu-latest
     needs: [ build-android ]
     steps:
@@ -193,18 +193,18 @@ jobs:
           name: swara-apks
           path: all-artifacts/apks
 
-      - name: Publish GitHub Release v2.4.0 (Immutable-Safe Draft-then-Publish)
+      - name: Publish GitHub Release v2.5.0 (Immutable-Safe Draft-then-Publish)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.4.0"
+          TAG="v2.5.0"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            TAG="v2.4.0-r$(date +%m%d%H%M)"
+            TAG="v2.5.0-r$(date +%m%d%H%M)"
           fi
-          NOTES_ARG="--notes 'Swara v2.4.0 (Android & Swara TV)'"
-          if [ -f docs/release-notes-v2.4.0.md ]; then
-            gh release create "$TAG" all-artifacts/apks/Swara-v2.4.0.apk all-artifacts/apks/Swara-TV-v2.4.0.apk               --title "Swara v2.4.0 (Android & Swara TV)"               --notes-file docs/release-notes-v2.4.0.md               --draft
+          NOTES_ARG="--notes 'Swara v2.5.0 (Android & Swara TV)'"
+          if [ -f docs/release-notes-v2.5.0.md ]; then
+            gh release create "$TAG" all-artifacts/apks/Swara-v2.5.0.apk all-artifacts/apks/Swara-TV-v2.5.0.apk               --title "Swara v2.5.0 (Android & Swara TV)"               --notes-file docs/release-notes-v2.5.0.md               --draft
           else
-            gh release create "$TAG" all-artifacts/apks/Swara-v2.4.0.apk all-artifacts/apks/Swara-TV-v2.4.0.apk               --title "Swara v2.4.0 (Android & Swara TV)"               --notes "Swara v2.4.0 untuk Android (HP/Tablet) & Swara TV"               --draft
+            gh release create "$TAG" all-artifacts/apks/Swara-v2.5.0.apk all-artifacts/apks/Swara-TV-v2.5.0.apk               --title "Swara v2.5.0 (Android & Swara TV)"               --notes "Swara v2.5.0 untuk Android (HP/Tablet) & Swara TV"               --draft
           fi
           gh release edit "$TAG" --draft=false --latest

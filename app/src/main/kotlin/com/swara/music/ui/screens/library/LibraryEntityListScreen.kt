@@ -5,6 +5,8 @@
 
 package com.swara.music.ui.screens.library
 
+import com.swara.music.ui.component.swaraScreenBackground
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,7 +107,7 @@ fun <T> LibraryEntityListScreen(
         }
     }
 
-    androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize().swaraScreenBackground(showGlow = true, showDots = true)) {
         LibraryScaffold(
             title = title,
             subtitle = subtitle,

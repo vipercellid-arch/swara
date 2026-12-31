@@ -59,7 +59,7 @@ internal fun FxPresetsSection(viewModel: AudioLabViewModel) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             letterSpacing = (-0.02).em,
-            color = Color.White,
+            color = LabColors.Primary,
             modifier = Modifier.weight(1f),
         )
         pickedId?.let { id -> LabTextAction(stringResource(R.string.edit), R.drawable.edit) { edit(id) } }
@@ -93,7 +93,7 @@ private fun AddPresetButton(onClick: () -> Unit) {
         Icon(
             painterResource(R.drawable.add),
             contentDescription = stringResource(R.string.preset_sheet_new),
-            tint = Color.White,
+            tint = LabColors.Primary,
             modifier = Modifier.size(18.dp),
         )
     }

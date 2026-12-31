@@ -64,9 +64,9 @@ import kotlinx.coroutines.launch
 fun PopupSheetState.showEditProfileSheet(currentName: String, currentPhoto: Any?) {
     var sheet: PopupSheetHandle? = null
     val glassSurface = if (SwaraThemeState.isLight) {
-        Color(0xFFF5F7FA).copy(alpha = 0.92f)
+        Color(0xFFF7F8FA)
     } else {
-        Color(0xFF161619).copy(alpha = 0.92f)
+        Color(0xFF141418)
     }
     sheet = showWithHandle(fullBleed = true, surface = glassSurface) {
         EditProfileContent(currentName, currentPhoto, onSaved = { sheet?.dismiss() })
@@ -101,6 +101,7 @@ private fun EditProfileContent(currentName: String, currentPhoto: Any?, onSaved:
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(pal.bg)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 22.dp)

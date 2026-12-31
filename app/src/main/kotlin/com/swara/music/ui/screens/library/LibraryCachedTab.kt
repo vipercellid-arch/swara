@@ -38,8 +38,6 @@ internal fun LazyListScope.libraryCachedTab(
         item(key = "cached_empty") {
             LibraryEmptyState(text = stringResource(R.string.lib_cached_empty))
         }
-    } else {
-        libraryShelfCards(data, navController, spaceAbove = 0.dp)
     }
 
     // above the list rather than under it: with hundreds of songs cached it would be a long way down

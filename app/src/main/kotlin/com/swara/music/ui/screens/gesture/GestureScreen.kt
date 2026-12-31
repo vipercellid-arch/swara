@@ -2,6 +2,8 @@
 
 package com.swara.music.ui.screens.gesture
 
+import com.swara.music.ui.component.swaraScreenBackground
+
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -176,7 +178,7 @@ fun CustomisationScreen(navController: NavController) {
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF1F3F7) else Color.Black)
+                .swaraScreenBackground(showGlow = true, showDots = true)
                 .verticalScroll(scroll),
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -223,12 +225,14 @@ fun CustomisationScreen(navController: NavController) {
 
                 SwaraThemeModeCard()
                 Spacer(Modifier.height(14.dp))
+                com.swara.music.ui.screens.settings.SwaraGlassAndGlowCard()
+                Spacer(Modifier.height(14.dp))
                 if (shown.isEmpty()) {
                     Text(
                         text = stringResource(R.string.customise_nothing_matches, query),
                         fontFamily = InterFontFamily,
                         fontSize = 15.sp,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF475569) else Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                     )
                 } else if (landscape && shown.size > 1) {
