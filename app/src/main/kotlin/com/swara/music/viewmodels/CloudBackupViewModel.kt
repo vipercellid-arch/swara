@@ -70,7 +70,21 @@ class CloudBackupViewModel @Inject constructor(
         }
     }
 
-    fun isConfigured(kind: CloudKind): Boolean = kind == CloudKind.WebDav || signIn.isConfigured(kind)
+    fun isConfigured(kind: CloudKind): Boolean = kind == CloudKind.GoogleDrive || kind == CloudKind.WebDav || signIn.isConfigured(kind)
+
+    private val _deviceName = MutableStateFlow(manager.customDeviceLabel)
+    val deviceName: StateFlow<String> = _deviceName.asStateFlow()
+
+    fun renameDevice(newName: String) {
+        manager.renameDevice(newName)
+        _deviceName.value = manager.customDeviceLabel
+    }
+
+    fun connectGoogleDrive(email: String, accessToken: String) {
+        viewModelScope.launch {
+            manager.connectGoogleDrive(email, accessToken)
+        }
+    }
 
     suspend fun loginUri(kind: CloudKind): Uri = signIn.loginUri(kind)
 

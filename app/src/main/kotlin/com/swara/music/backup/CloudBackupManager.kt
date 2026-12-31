@@ -54,7 +54,18 @@ class CloudBackupManager @Inject constructor(
     private val importer: TransferImporter,
 ) {
     private val busy = Mutex()
-    private val device = BackupNames.thisDevice(Build.MODEL)
+    private val devicePrefs by lazy { context.getSharedPreferences("swara_cloud_device", Context.MODE_PRIVATE) }
+    val customDeviceLabel: String
+        get() = devicePrefs.getString("device_name", null)?.takeIf { it.isNotBlank() } ?: Build.MODEL.orEmpty().ifBlank { "Android" }
+    private val device: String
+        get() = BackupNames.thisDevice(customDeviceLabel)
+
+    fun renameDevice(newName: String) {
+        val trimmed = newName.trim().take(40)
+        if (trimmed.isNotBlank()) {
+            devicePrefs.edit().putString("device_name", trimmed).apply()
+        }
+    }
 
     private val _step = MutableStateFlow<CloudBackupStep>(CloudBackupStep.Idle)
     val step: StateFlow<CloudBackupStep> = _step.asStateFlow()
@@ -112,6 +123,19 @@ class CloudBackupManager @Inject constructor(
         forgetOldLogin()
         accounts.save(CloudAccount(kind = CloudKind.WebDav, name = url.host, serverUrl = url.toString(), username = username, password = password))
         return null
+    }
+
+    /** saves an authorized Google Drive account (appDataFolder) as the active backup cloud */
+    suspend fun connectGoogleDrive(email: String, accessToken: String) {
+        forgetOldLogin()
+        accounts.save(
+            CloudAccount(
+                kind = CloudKind.GoogleDrive,
+                name = email.ifBlank { "Akun Google" },
+                accessToken = accessToken,
+                expiresAt = System.currentTimeMillis() + 50L * 60L * 1000L,
+            ),
+        )
     }
 
     /** signs out of the backup cloud here; the backups already up there stay */
@@ -210,6 +234,7 @@ class CloudBackupManager @Inject constructor(
     }
 
     private fun cloudFor(account: CloudAccount): BackupCloud = when (account.kind) {
+        CloudKind.GoogleDrive -> GoogleDriveCloud(context, accounts)
         CloudKind.Dropbox -> DropboxCloud(OAuthSession(OAuthApp.Dropbox, accounts))
         CloudKind.OneDrive -> OneDriveCloud(OAuthSession(OAuthApp.OneDrive, accounts))
         CloudKind.WebDav -> WebDavCloud(account)

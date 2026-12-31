@@ -76,6 +76,10 @@ import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.ui.theme.rememberSwaraPalette
 import com.swara.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -212,38 +216,43 @@ internal object OnboardingArtistPrefetcher {
 
     suspend fun resolveArtistReliable(name: String, key: String): PickerArtist? {
         cache[key]?.takeIf { !it.thumbnailUrl.isNullOrBlank() && !it.ytId.isNullOrBlank() }?.let { return it }
-        val ytFound = runCatching {
-            YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
-                .getOrNull()?.items?.filterIsInstance<ArtistItem>()
-                ?.firstOrNull { !it.thumbnail.isNullOrBlank() }
-                ?: YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
-                    .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
-        }.getOrNull()
-
-        var ytId = ytFound?.id
-        var thumb = ytFound?.thumbnail?.takeIf { it.isNotBlank() }
-
-        if (thumb.isNullOrBlank()) {
-            thumb = fetchDeezerArtistThumb(name)
+        return coroutineScope {
+            val deezerDeferred = async(Dispatchers.IO) {
+                withTimeoutOrNull(2200L) { fetchDeezerArtistThumb(name) }
+            }
+            val ytDeferred = async(Dispatchers.IO) {
+                withTimeoutOrNull(2800L) {
+                    runCatching {
+                        YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()
+                            ?.firstOrNull { !it.thumbnail.isNullOrBlank() }
+                            ?: YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                                .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+                    }.getOrNull()
+                }
+            }
+            val ytFound = ytDeferred.await()
+            val ytId = ytFound?.id
+            var thumb = ytFound?.thumbnail?.takeIf { it.isNotBlank() } ?: deezerDeferred.await()
+            if (thumb.isNullOrBlank()) {
+                thumb = withTimeoutOrNull(1800L) {
+                    runCatching {
+                        YouTube.search(name, YouTube.SearchFilter.FILTER_SONG)
+                            .getOrNull()?.items?.firstOrNull()?.thumbnail?.takeIf { it.isNotBlank() }
+                    }.getOrNull()
+                }
+            }
+            if (ytId != null || !thumb.isNullOrBlank()) {
+                val resolved = PickerArtist(
+                    key = key,
+                    name = name,
+                    ytId = ytId,
+                    thumbnailUrl = thumb,
+                )
+                cache[key] = resolved
+                resolved
+            } else null
         }
-        if (thumb.isNullOrBlank()) {
-            thumb = runCatching {
-                YouTube.search(name, YouTube.SearchFilter.FILTER_SONG)
-                    .getOrNull()?.items?.firstOrNull()?.thumbnail?.takeIf { it.isNotBlank() }
-            }.getOrNull()
-        }
-
-        if (ytId != null || !thumb.isNullOrBlank()) {
-            val resolved = PickerArtist(
-                key = key,
-                name = name,
-                ytId = ytId,
-                thumbnailUrl = thumb,
-            )
-            cache[key] = resolved
-            return resolved
-        }
-        return null
     }
 
     fun warmUp(scope: kotlinx.coroutines.CoroutineScope) {
@@ -410,20 +419,34 @@ fun OnboardingArtistPickerStep(
         setSavedSeed(pickedItems.joinToString("|") { it.name })
         scope.launch(Dispatchers.IO) {
             val now = LocalDateTime.now()
-            pickedItems.forEach { item ->
-                val ytArtist = if (item.ytId != null && item.ytId.startsWith("UC")) {
-                    item
-                } else {
-                    val found = runCatching {
-                        YouTube.search(item.name, YouTube.SearchFilter.FILTER_ARTIST)
-                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
-                    }.getOrNull()
-                    if (found != null) {
-                        item.copy(ytId = found.id, thumbnailUrl = found.thumbnail)
-                    } else {
-                        item
-                    }
+            val resolvedList = withTimeoutOrNull(3800L) {
+                coroutineScope {
+                    pickedItems.map { item ->
+                        async(Dispatchers.IO) {
+                            if (item.ytId != null && item.ytId.startsWith("UC")) {
+                                item
+                            } else {
+                                val found = withTimeoutOrNull(2200L) {
+                                    runCatching {
+                                        YouTube.search(item.name, YouTube.SearchFilter.FILTER_ARTIST)
+                                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+                                    }.getOrNull()
+                                }
+                                if (found != null) {
+                                    item.copy(
+                                        ytId = found.id,
+                                        thumbnailUrl = found.thumbnail.takeIf { it.isNotBlank() } ?: item.thumbnailUrl,
+                                    )
+                                } else {
+                                    item
+                                }
+                            }
+                        }
+                    }.awaitAll()
                 }
+            } ?: pickedItems
+
+            resolvedList.forEach { ytArtist ->
                 val entityId = ytArtist.ytId?.takeIf { it.isNotBlank() } ?: ArtistEntity.generateArtistId()
                 runCatching {
                     database.query {

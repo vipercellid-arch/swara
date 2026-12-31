@@ -449,11 +449,12 @@ internal fun extraHeroPicks(
                 ?: row.items.firstOrNull { !it.thumbnail.isNullOrEmpty() }
                 ?: return@forEach
             val seed = row.title
+            val seedThumb = seed.thumbnailUrl?.takeIf { it.isNotBlank() } ?: pick.thumbnail
             val reason = when (seed) {
                 is com.swara.music.db.entities.Artist ->
-                    HeroLabel("Because you listen to", seed.thumbnailUrl, seed.title, roundCover = true, textRes = R.string.pc_hero_because_listen)
-                is com.swara.music.db.entities.Album -> HeroLabel("Because you played", seed.thumbnailUrl, seed.title, textRes = R.string.pc_hero_because_played)
-                else -> HeroLabel("Similar to", seed.thumbnailUrl, seed.title, textRes = R.string.pc_hero_similar_to)
+                    HeroLabel("Because you listen to", seedThumb, seed.title, roundCover = true, textRes = R.string.pc_hero_because_listen)
+                is com.swara.music.db.entities.Album -> HeroLabel("Because you played", seedThumb, seed.title, textRes = R.string.pc_hero_because_played)
+                else -> HeroLabel("Similar to", seedThumb, seed.title, roundCover = true, textRes = R.string.pc_hero_similar_to)
             }
             add(RelatedPickItem(pick, reason))
         }

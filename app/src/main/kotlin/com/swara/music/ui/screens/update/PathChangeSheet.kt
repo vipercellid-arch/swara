@@ -26,6 +26,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.swara.music.BuildConfig
 import com.swara.music.R
 import com.swara.music.ui.component.PopupSheetHandleHeight
 import com.swara.music.ui.component.PopupSheetState
@@ -49,24 +63,108 @@ private val ArtShade = Brush.verticalGradient(
 // "path change": the meme across the top, are you sure, then yes or no; switching back to release reuses it with its own words
 fun PopupSheetState.showPathChangeSheet(toNightly: Boolean, onConfirm: () -> Unit) {
     val popup = this
+    if (!toNightly) {
+        show(
+            fullBleed = true,
+            topFade = false,
+            surface = PathSurface,
+            buttonBar = {
+                Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SheetPrimaryButton(
+                        text = stringResource(R.string.channel_yes),
+                        onClick = {
+                            onConfirm()
+                            popup.dismiss()
+                        },
+                    )
+                    SheetPrimaryButton(text = stringResource(R.string.channel_no), onClick = popup::dismiss)
+                }
+            },
+        ) {
+            PathChangeContent(toNightly = false)
+        }
+        return
+    }
+
+    // Swara v2.3.5: Admin PIN Gate (160810) for Beta/Nightly channel enrollment
     show(
         fullBleed = true,
         topFade = false,
         surface = PathSurface,
-        buttonBar = {
-            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    ) {
+        var pinInput by remember { mutableStateOf("") }
+        var pinError by remember { mutableStateOf<String?>(null) }
+
+        Column(Modifier.fillMaxWidth()) {
+            PathChangeContent(toNightly = true)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Verifikasi PIN Admin (Beta / Nightly)",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Masukkan PIN Admin 6 digit untuk mengaktifkan saluran uji coba Beta/Nightly.",
+                    color = PathSoftText,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
+                OutlinedTextField(
+                    value = pinInput,
+                    onValueChange = { raw ->
+                        pinInput = raw.filter { it.isDigit() }.take(8)
+                        pinError = null
+                    },
+                    singleLine = true,
+                    placeholder = { Text("Masukkan PIN Admin", color = Color.White.copy(alpha = 0.45f)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    isError = pinError != null,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color.White,
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.28f),
+                        errorBorderColor = Color(0xFFFF6B6B),
+                        cursorColor = Color.White,
+                        focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.06f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (pinError != null) {
+                    Text(
+                        text = pinError!!,
+                        color = Color(0xFFFF7B7B),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 SheetPrimaryButton(
-                    text = stringResource(R.string.channel_yes),
+                    text = "Verifikasi & Aktifkan Nightly",
                     onClick = {
-                        onConfirm()
-                        popup.dismiss()
+                        if (pinInput.trim() == BuildConfig.ADMIN_BETA_PIN) {
+                            onConfirm()
+                            popup.dismiss()
+                        } else {
+                            pinError = "PIN Admin salah. Akses saluran Beta/Nightly hanya untuk penguji resmi."
+                        }
                     },
                 )
-                SheetPrimaryButton(text = stringResource(R.string.channel_no), onClick = popup::dismiss)
+                SheetPrimaryButton(
+                    text = stringResource(R.string.channel_no),
+                    onClick = popup::dismiss,
+                )
             }
-        },
-    ) {
-        PathChangeContent(toNightly)
+        }
     }
 }
 

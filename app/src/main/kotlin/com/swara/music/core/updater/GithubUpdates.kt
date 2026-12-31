@@ -145,9 +145,17 @@ suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): 
     return getReleases(force).map { list ->
         when {
             channel == UpdateChannel.Release && installedIsNightly -> null
-            channel == UpdateChannel.Release -> list.filter { !it.release.isNightly && it.version.copy(buildNumber = 0) < installed }
+            channel == UpdateChannel.Release -> list.filter {
+                it.inChannel(UpdateChannel.Release) &&
+                    !it.release.apkUrl.isNullOrBlank() &&
+                    it.version.copy(buildNumber = 0) < installed
+            }
             !installedIsNightly -> null
-            else -> list.filter { it.release.isNightly && it.version.copy(buildNumber = 0) < installed }
+            else -> list.filter {
+                it.release.isNightly &&
+                    !it.release.apkUrl.isNullOrBlank() &&
+                    it.version.copy(buildNumber = 0) < installed
+            }
         }?.maxByOrNull { it.version }?.release
     }
 }
@@ -314,17 +322,38 @@ suspend fun downloadApk(
         }
         if (target.exists()) target.delete()
 
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "swara-android")
+        var currentUrl = url
+        var connection: HttpURLConnection? = null
+        var hops = 0
+        while (hops < 6) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 45_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Swara-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "application/octet-stream, */*")
+            }
+            val code = conn.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val loc = conn.getHeaderField("Location") ?: error("Redirect tanpa tujuan (HTTP $code)")
+                conn.disconnect()
+                currentUrl = URL(URL(currentUrl), loc).toString()
+                hops++
+            } else if (code in 200..299) {
+                connection = conn
+                break
+            } else {
+                conn.disconnect()
+                error("Gagal mengunduh APK (HTTP $code)")
+            }
         }
+        val activeConn = connection ?: error("Terlalu banyak pengalihan saat mengunduh APK")
         val total = release.apkSizeBytes.takeIf { it > 0 }
-            ?: connection.contentLengthLong.takeIf { it > 0 }
+            ?: activeConn.contentLengthLong.takeIf { it > 0 }
             ?: -1L
 
-        connection.inputStream.use { input ->
+        try {
+        activeConn.inputStream.use { input ->
             target.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
                 var written = 0L
@@ -339,6 +368,9 @@ suspend fun downloadApk(
         }
         onProgress(1f)
         target
+        } finally {
+            runCatching { activeConn.disconnect() }
+        }
     }
 }
 

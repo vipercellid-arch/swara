@@ -120,14 +120,14 @@ fun FrostedChromeGlass(
         else -> GlassChromeColor
     }
     val tintAlpha = when {
-        isLightTheme -> if (liquidGlass) 0.78f else 0.86f
-        else -> if (liquidGlass) 0.68f else FrostTintAlpha
+        isLightTheme -> if (liquidGlass) 0.56f else 0.86f
+        else -> if (liquidGlass) 0.44f else FrostTintAlpha
     }
     val grain = !useZeroBlurLiquidTier && blurQuality == com.swara.music.constants.BlurQuality.HIGH
     if (useZeroBlurLiquidTier) {
-        val meshAlpha = if (isLightTheme) 0.90f else 0.84f
-        val sheenTop = if (isLightTheme) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.14f)
-        val sheenMid = if (isLightTheme) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.02f)
+        val meshAlpha = if (isLightTheme) 0.76f else 0.66f
+        val sheenTop = if (isLightTheme) Color.White.copy(alpha = 0.74f) else Color.White.copy(alpha = 0.22f)
+        val sheenMid = if (isLightTheme) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f)
         Box(
             modifier = modifier
                 .background(color.copy(alpha = meshAlpha))

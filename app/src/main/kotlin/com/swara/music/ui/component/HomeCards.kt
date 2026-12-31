@@ -53,7 +53,7 @@ import com.swara.music.ui.theme.InterFontFamily
 import coil3.compose.AsyncImage
 
 // spacing and type straight from the Figma home frames (13:11 / 14:212)
-val HomeContentInset = 36.dp
+val HomeContentInset = 18.dp
 val HomeCardSpacing = 15.dp
 
 private val HomeTracking = (-0.06).em

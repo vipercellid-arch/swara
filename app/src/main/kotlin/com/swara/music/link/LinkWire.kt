@@ -19,7 +19,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import timber.log.Timber
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.URLDecoder
+import org.json.JSONObject
 import java.util.ArrayDeque
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -37,6 +43,7 @@ object LinkWire {
 
     // the tv listens here for its phone's play, skip and look commands while a linked profile is open
     const val TvControlPort = 47_803
+    const val UdpDiscoveryPort = 47_809
 
     // bumped when a route changes shape, so an old phone and a new tv can say so instead of failing quietly; 2 signs every call and pairs without sending the key
     const val ProtocolVersion = 2
@@ -124,6 +131,8 @@ class LinkAdvert(context: Context, type: String, name: String, port: Int, attrib
         override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
     }
     private var registered = false
+    @Volatile private var closed = false
+    private val udpThread: Thread
 
     init {
         val info = NsdServiceInfo().apply {
@@ -133,9 +142,56 @@ class LinkAdvert(context: Context, type: String, name: String, port: Int, attrib
             attributes.forEach { (key, value) -> setAttribute(key, value) }
         }
         registered = runCatching { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }.isSuccess
+
+        // Swara v2.3.5: UDP LAN broadcast fallback so TV/HP/Tablet appear automatically even when routers block mDNS/NSD
+        val beaconBytes = JSONObject().apply {
+            put("t", type)
+            put("id", attributes[LinkWire.AttrId].orEmpty())
+            put("n", attributes[LinkWire.AttrName] ?: name)
+            put("k", attributes[LinkWire.AttrKind].orEmpty())
+            put("p", port)
+        }.toString().toByteArray(Charsets.UTF_8)
+
+        udpThread = Thread({
+            var sock: DatagramSocket? = null
+            try {
+                sock = DatagramSocket().apply { broadcast = true }
+                while (!closed) {
+                    val targets = LinkedHashSet<InetAddress>()
+                    runCatching { targets.add(InetAddress.getByName("255.255.255.255")) }
+                    runCatching {
+                        val ifaces = NetworkInterface.getNetworkInterfaces()
+                        while (ifaces != null && ifaces.hasMoreElements()) {
+                            val ni = ifaces.nextElement()
+                            if (!ni.isUp || ni.isLoopback) continue
+                            ni.interfaceAddresses.forEach { ia ->
+                                ia.broadcast?.let { targets.add(it) }
+                            }
+                        }
+                    }
+                    targets.forEach { addr ->
+                        runCatching {
+                            sock.send(DatagramPacket(beaconBytes, beaconBytes.size, addr, LinkWire.UdpDiscoveryPort))
+                        }
+                    }
+                    Thread.sleep(1_200L)
+                }
+            } catch (_: InterruptedException) {
+                // normal shutdown
+            } catch (t: Throwable) {
+                Timber.tag("Link").d(t, "udp advert stopped")
+            } finally {
+                runCatching { sock?.close() }
+            }
+        }, "swara-udp-advert").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     fun close() {
+        closed = true
+        runCatching { udpThread.interrupt() }
         runCatching { if (multicastLock?.isHeld == true) multicastLock.release() }
         if (!registered) return
         registered = false
@@ -151,13 +207,27 @@ fun discoverPeers(context: Context, type: String): Flow<List<LinkPeer>> = callba
             ?.createMulticastLock("swara_link_discover")
             ?.apply { setReferenceCounted(true); acquire() }
     }.getOrNull()
+    val selfId = LinkIdentity.id(context)
     val found = LinkedHashMap<String, LinkPeer>()
+    val udpSeenAt = HashMap<String, Long>()
     // nsd only resolves one service at a time on older androids, so they wait their turn
     val waiting = ArrayDeque<NsdServiceInfo>()
     val resolving = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun publish() {
-        trySend(found.values.toList())
+        val snapshot = synchronized(found) {
+            val now = System.currentTimeMillis()
+            val staleKeys = udpSeenAt.entries.filter { now - it.value > 7_500L }.map { it.key }
+            staleKeys.forEach {
+                udpSeenAt.remove(it)
+                found.remove(it)
+            }
+            found.values
+                .filter { it.id != selfId }
+                .distinctBy { it.id }
+                .toList()
+        }
+        trySend(snapshot)
     }
 
     fun resolveNext() {
@@ -178,7 +248,9 @@ fun discoverPeers(context: Context, type: String): Flow<List<LinkPeer>> = callba
                     if (host != null && id != null) {
                         val name = attrs[LinkWire.AttrName]?.toString(Charsets.UTF_8) ?: info.serviceName
                         val kind = DeviceKind.fromWire(attrs[LinkWire.AttrKind]?.toString(Charsets.UTF_8), DeviceKind.Tv)
-                        found[info.serviceName] = LinkPeer(id, name, host, info.port, kind)
+                        synchronized(found) {
+                            found[info.serviceName] = LinkPeer(id, name, host, info.port, kind)
+                        }
                         publish()
                     }
                     resolving.set(false)
@@ -203,13 +275,64 @@ fun discoverPeers(context: Context, type: String): Flow<List<LinkPeer>> = callba
         }
 
         override fun onServiceLost(info: NsdServiceInfo) {
-            if (found.remove(info.serviceName) != null) publish()
+            val removed = synchronized(found) { found.remove(info.serviceName) != null }
+            if (removed) publish()
         }
     }
 
     publish()
     val started = runCatching { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }.isSuccess
+
+    val udpRunning = java.util.concurrent.atomic.AtomicBoolean(true)
+    var udpSocket: DatagramSocket? = null
+    val udpListener = Thread({
+        try {
+            val sock = DatagramSocket(null).apply {
+                reuseAddress = true
+                broadcast = true
+                soTimeout = 2_000
+                bind(InetSocketAddress(LinkWire.UdpDiscoveryPort))
+            }
+            udpSocket = sock
+            val buf = ByteArray(1024)
+            while (udpRunning.get()) {
+                val pkt = DatagramPacket(buf, buf.size)
+                try {
+                    sock.receive(pkt)
+                    val raw = String(pkt.data, pkt.offset, pkt.length, Charsets.UTF_8)
+                    val obj = JSONObject(raw)
+                    if (obj.optString("t") != type) continue
+                    val id = obj.optString("id")
+                    val host = pkt.address?.hostAddress?.substringBefore('%')
+                    val port = obj.optInt("p", 0)
+                    if (id.isNotBlank() && id != selfId && !host.isNullOrBlank() && port > 0) {
+                        val peerName = obj.optString("n").ifBlank { host }
+                        val kind = DeviceKind.fromWire(obj.optString("k").ifBlank { null }, DeviceKind.Tv)
+                        val key = "udp:$id"
+                        synchronized(found) {
+                            found[key] = LinkPeer(id, peerName, host, port, kind)
+                            udpSeenAt[key] = System.currentTimeMillis()
+                        }
+                        publish()
+                    }
+                } catch (_: java.net.SocketTimeoutException) {
+                    publish()
+                }
+            }
+        } catch (t: Throwable) {
+            if (udpRunning.get()) Timber.tag("Link").d(t, "udp discovery stopped")
+        } finally {
+            runCatching { udpSocket?.close() }
+        }
+    }, "swara-udp-discover").apply {
+        isDaemon = true
+        start()
+    }
+
     awaitClose {
+        udpRunning.set(false)
+        runCatching { udpSocket?.close() }
+        runCatching { udpListener.interrupt() }
         if (started) runCatching { nsd.stopServiceDiscovery(listener) }
         runCatching { if (multicastLock?.isHeld == true) multicastLock.release() }
     }

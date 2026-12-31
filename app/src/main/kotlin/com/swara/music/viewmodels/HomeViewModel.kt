@@ -904,15 +904,19 @@ class HomeViewModel @Inject constructor(
         return "trending" in titleLower || "community" in titleLower
     }
 
-    private fun isUnrelatedGenericSection(title: String): Boolean {
-        val t = title.lowercase()
+    private fun isUnrelatedGenericSection(title: String, label: String? = null): Boolean {
+        val t = "$title ${label.orEmpty()}".lowercase()
         return listOf(
-            "mandopop", "dangdut", "classical", "country", "cantopop",
-            "bollywood", "c-pop", "j-pop", "jazz", "indian", "tamil", "telugu",
-            "hindi", "punjabi", "bhojpuri", "desi", "carnatic", "hindustani",
-            "soundtrack", "musical", "reggae", "caribbean", "latin", "salsa",
-            "bachata", "cumbia", "sertanejo", "regional mexican", "children",
-            "kids", "lullab", "schlager", "anime", "indonesian rock", "dance & electronic", "favorit selamanya",
+            "mandopop", "cantopop", "chinese", "zhongwen", "c-pop",
+            "african", "afrobeat", "afropop", "amapiano",
+            "latin", "salsa", "bachata", "cumbia", "reggaeton", "sertanejo",
+            "regional mexican", "corrido", "banda", "norteño", "mpb", "pagode", "forró", "brazilian",
+            "bollywood", "indian", "tamil", "telugu", "hindi", "punjabi", "bhojpuri",
+            "desi", "carnatic", "hindustani", "bhangra", "tollywood", "kollywood",
+            "arabic", "turkish", "russian", "schlager", "chanson",
+            "dangdut", "classical", "country", "j-pop", "jazz",
+            "soundtrack", "musical", "reggae", "caribbean", "children",
+            "kids", "lullab", "anime", "indonesian rock", "dance & electronic", "favorit selamanya",
         ).any { it in t }
     }
 
@@ -1062,7 +1066,7 @@ class HomeViewModel @Inject constructor(
                     val page = result.getOrNull()
                     if (page != null && page.sections.isNotEmpty()) {
                         val filteredSections = page.sections.mapNotNull { section ->
-                            if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
+                            if (isCommunityOrTrendingSection(section.title) || isUnrelatedGenericSection(section.title, section.label)) return@mapNotNull null
                             val filteredItems = section.items
                                 .filterExplicit(hideExplicit)
                                 .filterVideoSongs(hideVideoSongs)
@@ -1072,10 +1076,8 @@ class HomeViewModel @Inject constructor(
                             if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                         }
                         val personalized = buildOnboardingPersonalizedSections()
-                        val cleanedGeneric = if (personalized.isNotEmpty()) {
-                            filteredSections.filterNot { isUnrelatedGenericSection(it.title) }
-                        } else {
-                            filteredSections
+                        val cleanedGeneric = filteredSections.filterNot {
+                            isUnrelatedGenericSection(it.title, it.label)
                         }
                         homePage.value = page.copy(sections = personalized + songVersionsOf(cleanedGeneric))
                         homeFeedCache.saveHomePage(homePage.value!!)
@@ -1195,7 +1197,7 @@ class HomeViewModel @Inject constructor(
             homePage.value = nextSections.copy(
                 chips = homePage.value?.chips,
                 sections = (homePage.value?.sections.orEmpty() + nextPage).mapNotNull { section ->
-                    if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
+                    if (isCommunityOrTrendingSection(section.title) || isUnrelatedGenericSection(section.title, section.label)) return@mapNotNull null
                     val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
                         .filterAiGenerated(hideAi).distinctBy { it.id }
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)

@@ -535,14 +535,14 @@ fun SwaraSoundSearchDialog(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (showHistory) Color.White else com.swara.music.ui.screens.audiolab.LabColors.Card)
-                            .border(1.dp, Color(0xFF232326), CircleShape)
+                            .background(if (showHistory) com.swara.music.ui.screens.audiolab.LabColors.Primary else com.swara.music.ui.screens.audiolab.LabColors.Card)
+                            .border(1.dp, com.swara.music.ui.screens.audiolab.LabColors.StageLine, CircleShape)
                             .clickable { showHistory = !showHistory },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.music_history),
                             contentDescription = "Riwayat lagu dikenali",
-                            tint = if (showHistory) Color.Black else Color.White,
+                            tint = if (showHistory) com.swara.music.ui.screens.audiolab.LabColors.Card else com.swara.music.ui.screens.audiolab.LabColors.Primary,
                             modifier = Modifier.size(19.dp),
                         )
                     }

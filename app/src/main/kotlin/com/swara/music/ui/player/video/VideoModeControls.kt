@@ -126,6 +126,8 @@ internal fun BoxScope.VideoTopBar(
     onExitFullScreen: () -> Unit,
 ) {
     val visible by rememberControlsVisible(controls)
+    val safeStart = maxOf(frame.edgeStart, 24.dp)
+    val safeEnd = maxOf(frame.edgeEnd, 24.dp)
     val buttonCount = 2
     val buttonsWidth = TopButtonSize * buttonCount + TopButtonGap * (buttonCount - 1)
     AsyncImage(
@@ -134,7 +136,7 @@ internal fun BoxScope.VideoTopBar(
         contentScale = ContentScale.Crop,
         modifier = Modifier
             .align(Alignment.TopStart)
-            .padding(start = frame.edgeStart, top = TopRow)
+            .padding(start = safeStart, top = TopRow)
             .size(ArtSize)
             .graphicsLayer {
                 val c = controls()
@@ -150,8 +152,8 @@ internal fun BoxScope.VideoTopBar(
     Column(
         modifier = Modifier
             .align(Alignment.TopStart)
-            .padding(start = frame.edgeStart + ArtSize + 14.dp, top = TopRow + 3.dp)
-            .widthIn(max = (frame.width - frame.edgeStart - ArtSize - frame.edgeEnd - buttonsWidth - 40.dp).coerceAtLeast(80.dp))
+            .padding(start = safeStart + ArtSize + 14.dp, top = TopRow + 3.dp)
+            .widthIn(max = (frame.width - safeStart - ArtSize - safeEnd - buttonsWidth - 48.dp).coerceAtLeast(80.dp))
             .graphicsLayer {
                 val c = controls()
                 alpha = c
