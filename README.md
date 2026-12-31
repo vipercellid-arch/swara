@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://swaraapp.my.id">Website Resmi</a> •
   <a href="https://github.com/vipercellid-arch/swara/releases">Unduh Rilis Terbaru</a> •
-  <a href="https://t.me/xelvny">Telegram</a> •
+  <a href="https://t.me/xel_vyn">Telegram</a> •
   <a href="https://tiktok.com/@xel_vyn">TikTok</a>
 </p>
 
@@ -41,4 +41,4 @@ Unduh semua berkas melalui [GitHub Releases](https://github.com/vipercellid-arch
 
 ## Pembuat
 
-- **Xelvyn** — [@xel_vyn](https://tiktok.com/@xel_vyn) • [Telegram](https://t.me/xelvny)
+- **Xelvyn** — [@xel_vyn](https://tiktok.com/@xel_vyn) • [Telegram](https://t.me/xel_vyn)

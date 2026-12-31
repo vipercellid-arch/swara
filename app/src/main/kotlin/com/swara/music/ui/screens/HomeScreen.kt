@@ -1910,7 +1910,6 @@ fun HomeScreen(
                                         holidayHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                         val currentId = playerConnection.mediaMetadata.value?.id
                                         val homeSongIds = buildList {
-                                            quickPicks?.forEach { add(it.id) }
                                             homePage?.sections.orEmpty().forEach { sec ->
                                                 sec.items.filterIsInstance<SongItem>().forEach { add(it.id) }
                                             }

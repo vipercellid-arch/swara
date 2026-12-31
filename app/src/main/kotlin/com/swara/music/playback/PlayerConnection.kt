@@ -465,7 +465,6 @@ class PlayerConnection(
     fun playNext(item: MediaItem) = playNext(listOf(item))
 
     fun playNext(items: List<MediaItem>) {
-        if (remote?.takeNext(items) == true) return
         try {
             service.playNext(items)
         } catch (e: Exception) {
@@ -477,7 +476,6 @@ class PlayerConnection(
     fun addToQueue(item: MediaItem) = addToQueue(listOf(item))
 
     fun addToQueue(items: List<MediaItem>) {
-        if (remote?.takeQueueEnd(items) == true) return
         try {
             service.addToQueue(items)
         } catch (e: Exception) {

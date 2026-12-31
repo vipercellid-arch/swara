@@ -1415,7 +1415,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
 
-                    // Remote control pill removed in Swara v2.3.2 (pure LAN P2P data sync)
+                    val zoomSheetState = com.swara.music.ui.component.LocalZoomOutOverlayState.current
 
                     // action feedback ("Added to Queue", "Undo"...) drops in over the sheets too
                     com.swara.music.ui.component.TopToastHost()

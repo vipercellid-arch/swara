@@ -92,7 +92,7 @@ import java.time.LocalDateTime
  *   rekomendasi) langsung terpersonalisasi sejak detik pertama.
  * - Layar konfirmasi "Pilihan Bagus!" dengan avatar bertumpuk sebelum masuk Beranda.
  */
-private data class PickerArtist(
+internal data class PickerArtist(
     val key: String,
     val name: String,
     val ytId: String? = null,
@@ -178,7 +178,7 @@ private val RelatedArtistsMap: Map<String, List<String>> = mapOf(
  * Swara v2.3.2: Pre-fetcher paralel foto & ID artis onboarding (dimulai sejak WelcomeStep)
  * agar ketika user masuk ke halaman Pilih Artis, foto sudah langsung tampil tanpa menunggu 20 detik.
  */
-object OnboardingArtistPrefetcher {
+internal object OnboardingArtistPrefetcher {
     val cache = java.util.concurrent.ConcurrentHashMap<String, PickerArtist>()
     private val sem = Semaphore(6)
     @Volatile

@@ -5,7 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -93,7 +95,7 @@ object SwaraWrapShareRenderer {
             WrapShareCardKind.FINAL_SUMMARY,
             WrapShareCardKind.RECEIPT,
             -> drawArchivalSummaryCard(
-                context, canvas, 1080, 1920, stats, userName, resolvedGenre, heroSongBmp ?: heroArtistBmp, artistBmps, songBmps, markWhite,
+                context, canvas, 1080, 1920, stats, userName, resolvedGenre, artistBmps, songBmps, markWhite,
             )
         }
         canvas.restore()

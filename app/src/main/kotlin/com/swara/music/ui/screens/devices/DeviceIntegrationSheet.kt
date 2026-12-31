@@ -837,7 +837,8 @@ private fun PopupSheetState.showSyncDeviceManageSheet(
             }
 
             // Tombol Sinkronkan dengan Perangkat Ini
-            if (device.host.isNotBlank()) {
+            val deviceHost = device.host
+            if (!deviceHost.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
@@ -850,7 +851,7 @@ private fun PopupSheetState.showSyncDeviceManageSheet(
                                 val res = SwaraDeviceSyncEngine.syncWithPeerEndpoint(
                                     context = context,
                                     database = link.database,
-                                    host = device.host,
+                                    host = deviceHost,
                                     port = if (device.port > 0) device.port else LinkWire.PhonePort,
                                     authToken = device.key,
                                 )
