@@ -138,7 +138,7 @@ fun PopupSheetState.showPathChangeSheet(toNightly: Boolean, onConfirm: () -> Uni
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 22.dp)
-                    .padding(top = sheetHandleRoom + 12.dp, bottom = 22.dp),
+                    .padding(top = sheetHandleRoom() + 12.dp, bottom = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 PathChangeHeaderCard(toNightly = true)
@@ -177,7 +177,7 @@ fun PopupSheetState.showPathChangeSheet(toNightly: Boolean, onConfirm: () -> Uni
                             Text(
                                 "Masukkan PIN Admin",
                                 fontFamily = font,
-                                color = pal.textTertiary,
+                                color = pal.textMuted,
                             )
                         },
                         visualTransformation = PasswordVisualTransformation(),
@@ -267,7 +267,7 @@ private fun PathChangeDottedContent(toNightly: Boolean) {
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp)
-                .padding(top = sheetHandleRoom + 12.dp, bottom = 18.dp),
+                .padding(top = sheetHandleRoom() + 12.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PathChangeHeaderCard(toNightly = toNightly)

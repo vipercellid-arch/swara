@@ -146,7 +146,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
-            .padding(top = sheetHandleRoom + 4.dp, bottom = 18.dp),
+            .padding(top = sheetHandleRoom() + 4.dp, bottom = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Header khusus Swara TV
@@ -231,7 +231,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                         .clip(CircleShape)
                         .background(pal.cardElevated)
                         .clickable {
-                            haptics.perform(SwaraHaptic.Tap)
+                            haptics.play(SwaraHaptic.Tap)
                             scanNonce++
                         },
                 ) {
@@ -289,7 +289,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                                     fontFamily = font,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = if (ch.isEmpty()) 18.sp else 22.sp,
-                                    color = if (ch.isEmpty()) pal.textTertiary else pal.textPrimary,
+                                    color = if (ch.isEmpty()) pal.textMuted else pal.textPrimary,
                                 )
                             }
                         }
@@ -335,7 +335,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                                     text = "Contoh: 192.168.1.25",
                                     fontFamily = font,
                                     fontSize = 14.sp,
-                                    color = pal.textTertiary,
+                                    color = pal.textMuted,
                                 )
                             }
                             inner()
@@ -377,7 +377,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                     .background(if (canConnect) pal.accentBg else pal.cardElevated)
                     .border(1.dp, if (canConnect) Color.Transparent else pal.cardBorder, RoundedCornerShape(16.dp))
                     .clickable(enabled = canConnect) {
-                        haptics.perform(SwaraHaptic.Confirm)
+                        haptics.play(SwaraHaptic.Select)
                         scope.launch {
                             val targets = buildList {
                                 addAll(discoveredTvs)
@@ -408,7 +408,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                         fontFamily = font,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = if (canConnect) pal.accentText else pal.textTertiary,
+                        color = if (canConnect) pal.accentText else pal.textMuted,
                     )
                 }
             }
@@ -423,7 +423,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.5.sp,
                     letterSpacing = 0.8.sp,
-                    color = pal.textTertiary,
+                    color = pal.textMuted,
                     modifier = Modifier.padding(start = 4.dp),
                 )
                 pairedDevices.forEach { dev ->
@@ -431,7 +431,7 @@ private fun HubungkanTvContent(link: DevicesLink) {
                         device = dev,
                         isOnline = liveMap.containsKey(dev.id),
                         onRemove = {
-                            haptics.perform(SwaraHaptic.Tap)
+                            haptics.play(SwaraHaptic.Tap)
                             link.host.forget(dev.id)
                         },
                     )

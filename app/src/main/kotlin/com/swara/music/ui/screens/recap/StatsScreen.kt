@@ -1144,6 +1144,7 @@ private fun HighlightMetricCard(
     label: String,
     bigValue: String,
     subtitle: String,
+    onClick: (() -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.SpaceBetween,

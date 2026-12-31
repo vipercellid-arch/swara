@@ -113,14 +113,14 @@ fun OnboardingCloudRestoreSheet(
         if (signingIn) return
         scope.launch {
             signingIn = true
-            when (val res = GoogleDriveAuth.requestAuthorization(context)) {
+            when (val res = GoogleDriveAuth.authorize(context)) {
                 is GoogleDriveAuthResult.Authorized -> {
                     viewModel.connectGoogleDrive(res.email, res.accessToken)
                     Toast.makeText(context, "Terhubung ke Google Drive (${res.email})", Toast.LENGTH_SHORT).show()
                 }
                 is GoogleDriveAuthResult.NeedsConsent -> {
                     runCatching {
-                        consentLauncher.launch(IntentSenderRequest.Builder(res.intentSender).build())
+                        consentLauncher.launch(IntentSenderRequest.Builder(res.pendingIntent).build())
                     }.onFailure {
                         Toast.makeText(context, "Tidak bisa membuka dialog izin Google.", Toast.LENGTH_LONG).show()
                     }
@@ -394,7 +394,7 @@ fun OnboardingCloudRestoreSheet(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.5.sp,
                                 letterSpacing = 0.8.sp,
-                                color = pal.textTertiary,
+                                color = pal.textMuted,
                                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                             )
                             list.backups.forEach { file ->
