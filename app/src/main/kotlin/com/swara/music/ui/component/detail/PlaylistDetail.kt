@@ -366,20 +366,21 @@ fun PlaylistDetailScaffold(
 
     val sampledThemeColor by rememberCoverThemeColor(if (cover != null) null else coverUrl)
     val rawThemeColor = if (cover != null) coverThemeColor else sampledThemeColor
-    val isLightMode = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val themeColor = remember(rawThemeColor, isLightMode, MaterialTheme.colorScheme.background) {
+    val baseBg = MaterialTheme.colorScheme.background
+    val isLightMode = baseBg.luminance() > 0.5f
+    val themeColor = remember(rawThemeColor, isLightMode, baseBg) {
         if (isLightMode) {
             if (rawThemeColor != null) {
-                androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, rawThemeColor, 0.10f)
+                androidx.compose.ui.graphics.lerp(baseBg, rawThemeColor, 0.10f)
             } else {
-                MaterialTheme.colorScheme.background
+                baseBg
             }
         } else {
             rawThemeColor
         }
     }
     val background = animateColorAsState(
-        targetValue = themeColor ?: MaterialTheme.colorScheme.background,
+        targetValue = themeColor ?: baseBg,
         animationSpec = tween(600),
         label = "playlistTheme",
     )
@@ -389,7 +390,7 @@ fun PlaylistDetailScaffold(
     val accent = LocalDetailAccentColor.current
     SideEffect {
         accent.value = when {
-            isLightMode -> MaterialTheme.colorScheme.background
+            isLightMode -> baseBg
             effectiveRoundCapsule -> Color.Black
             else -> themeColor
         }

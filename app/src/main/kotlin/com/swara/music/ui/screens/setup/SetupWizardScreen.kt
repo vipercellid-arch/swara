@@ -126,17 +126,17 @@ fun SetupWizardScreen(
         history.add(next)
     }
 
-    fun finishOnboarding() {
-        vm.saveCard()
-        vm.closeProvider()
-        onComplete(username.trim(), profilePicUri)
-    }
-
     var showDeviceTransfer by remember { mutableStateOf(false) }
 
     // ---- profile ----
     var username by rememberSaveable { mutableStateOf("") }
     var profilePicUri by remember { mutableStateOf<Uri?>(null) }
+
+    fun finishOnboarding() {
+        vm.saveCard()
+        vm.closeProvider()
+        onComplete(username.trim(), profilePicUri)
+    }
     var selectedUncroppedUri by remember { mutableStateOf<Uri?>(null) }
     var lastPickedUri by remember { mutableStateOf<Uri?>(null) }
     var prefilled by remember { mutableStateOf(false) }

@@ -715,3 +715,22 @@ private fun CompactInput(
         )
     }
 }
+
+internal fun statusOf(
+    device: PairedDevice,
+    live: LiveDevice?,
+    steering: Boolean,
+    now: Long,
+): String = when {
+    steering -> "Sedang tersambung"
+    live != null -> "Wi-Fi sama · Siap sinkron"
+    device.lastSeenAt > 0L -> {
+        val rel = DateUtils.getRelativeTimeSpanString(
+            device.lastSeenAt,
+            now,
+            DateUtils.MINUTE_IN_MILLIS,
+        )
+        "Offline · Terakhir $rel"
+    }
+    else -> "Offline"
+}
