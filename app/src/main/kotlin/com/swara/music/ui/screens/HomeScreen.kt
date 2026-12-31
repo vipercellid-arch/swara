@@ -1177,6 +1177,7 @@ fun HomeScreen(
             // the recommendation rows are dealt out between Home's own rows, the way Apple Music
             // and Spotify mix "because you like" shelves in with your history
             val categories = homeCategories.orEmpty()
+                .filter { it.kind != com.swara.music.viewmodels.HomeCategory.Kind.NewGenre }
             var nextCategory = 0
             fun addCategories(count: Int = 1) = repeat(count) {
                 categories.getOrNull(nextCategory)?.let {
@@ -1185,9 +1186,23 @@ fun HomeScreen(
                 }
             }
 
+            val allHomePageSections = homePage?.sections.orEmpty()
+                .mapIndexed { index, section -> index to section }
+                .filter { (index, section) ->
+                    feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
+                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
+                }
+            val (personalizedTopSections, regularHomePageSections) = allHomePageSections.partition { (_, sec) ->
+                sec.label == "Dari artis pilihanmu" || sec.label == "Album & rilisan" || sec.label == "Rekomendasi Swara"
+            }
+
             if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
             if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
             if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+            // Swara v2.3.6: Seksi personalisasi artis pilihan onboarding selalu tampil di PALING ATAS Beranda
+            personalizedTopSections.forEach { (index, section) ->
+                list.add(HomeSection.HomePageSection(index, section.title))
+            }
             addCategories()
             if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
             if (recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
@@ -1204,16 +1219,9 @@ fun HomeScreen(
             if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
             addCategories(categories.size)
 
-            // youtube's live and video shelves sit in the rows above, and its speed dial behind the hero when there is one
-            val homePageSections = homePage?.sections.orEmpty()
-                .mapIndexed { index, section -> index to section }
-                .filter { (index, section) ->
-                    feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
-                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
-                }
-            homePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+            regularHomePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
             if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
-            homePageSections.drop(1).forEach { (index, section) ->
+            regularHomePageSections.drop(1).forEach { (index, section) ->
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
 

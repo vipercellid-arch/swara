@@ -58,7 +58,10 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.swara.music.LocalPlayerConnection
 import com.swara.music.R
+import com.swara.music.constants.InfiniteQueueKey
 import com.swara.music.constants.PlayerHorizontalPadding
+import com.swara.music.extensions.toggleRepeatMode
+import com.swara.music.utils.rememberPreference
 import com.swara.music.ui.component.PlayingIndicatorBox
 import com.swara.music.ui.component.SwipeAction
 import com.swara.music.ui.component.SwipeActionsBox
@@ -287,6 +290,40 @@ fun QueueScreen(
                 hasShadow = false,
                 modifier = Modifier.likeButtonTarget(likeBurst, LikeSlot.QUEUE),
             )
+        } else {
+            // Swara v2.3.6: Mode Landscape Antrean — tambahkan tombol Acak (Shuffle), Ulangi (Repeat), & Putar Otomatis (∞) di kanan
+            val shuffleOn by playerConnection.shuffleModeEnabled.collectAsState()
+            val repeatMode by playerConnection.repeatMode.collectAsState()
+            val (infiniteQueue) = rememberPreference(InfiniteQueueKey, defaultValue = true)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PlayerHorizontalPadding, vertical = 6.dp),
+            ) {
+                PressScaleActionButton(
+                    icon = R.drawable.shuffle,
+                    tint = if (shuffleOn) Color.White else Color.White.copy(alpha = 0.82f),
+                    containerColor = if (shuffleOn) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.14f),
+                    onClick = { playerConnection.player.shuffleModeEnabled = !shuffleOn },
+                    hasShadow = false,
+                )
+                PressScaleActionButton(
+                    icon = if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat,
+                    tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.82f),
+                    containerColor = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.14f),
+                    onClick = { playerConnection.player.toggleRepeatMode() },
+                    hasShadow = false,
+                )
+                PressScaleActionButton(
+                    icon = R.drawable.all_inclusive,
+                    tint = if (infiniteQueue) Color.White else Color.White.copy(alpha = 0.82f),
+                    containerColor = if (infiniteQueue) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.14f),
+                    onClick = { playerConnection.setInfiniteQueueEnabled(!infiniteQueue) },
+                    hasShadow = false,
+                )
+            }
         }
 
         LazyColumn(

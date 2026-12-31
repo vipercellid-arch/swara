@@ -574,10 +574,10 @@ private fun ProfileCloudSyncCard(
 ) {
     val account by cloudViewModel.account.collectAsState()
     val isLight = SwaraThemeState.isLight
-    val cardBg = if (isLight) Color(0xFFF1F4F8) else Color(0xFF17191E)
-    val borderCol = if (isLight) Color(0xFFE1E6EE) else Color(0xFF262A33)
-    val titleCol = if (isLight) Color(0xFF111827) else Color.White
-    val subCol = if (isLight) Color(0xFF4B5563) else Color(0xFF9CA3AF)
+    val cardBg = if (isLight) Color.White else ListensCardGrey
+    val borderCol = Color.Transparent
+    val titleCol = com.swara.music.ui.screens.audiolab.LabColors.Primary
+    val subCol = if (isLight) Color(0xFF52525B) else Color(0xFF9CA3AF)
     val badgeBg = if (account != null) Color(0xFF0F766E).copy(alpha = if (isLight) 0.14f else 0.24f) else Color(0xFF2563EB).copy(alpha = if (isLight) 0.12f else 0.22f)
     val badgeFg = if (account != null) (if (isLight) Color(0xFF0F766E) else Color(0xFF5EEAD4)) else (if (isLight) Color(0xFF1D4ED8) else Color(0xFF93C5FD))
 
@@ -598,7 +598,7 @@ private fun ProfileCloudSyncCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(cardBg)
-            .border(1.dp, borderCol, RoundedCornerShape(18.dp))
+            .border(0.dp, borderCol, RoundedCornerShape(18.dp))
             .clickable(onClick = onOpenBackup)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {

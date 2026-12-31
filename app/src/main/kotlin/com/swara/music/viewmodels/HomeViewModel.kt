@@ -648,7 +648,7 @@ class HomeViewModel @Inject constructor(
             launchSafely {
                 val genres = recommender.genres(profile, hideExplicit)
                 publishCategories(HomeCategory.Kind.YourGenre, genres.filter { it.kind == HomeCategory.Kind.YourGenre })
-                publishCategories(HomeCategory.Kind.NewGenre, genres.filter { it.kind == HomeCategory.Kind.NewGenre })
+                // Swara v2.3.6: Jangan tampilkan NewGenre acak (Arabic/Reggae/Latin/Indonesian rock) agar Beranda 100% sesuai selera pengguna
             }
             launchSafely {
                 recommender.newFromArtists(profile, hideExplicit)?.let {
@@ -663,7 +663,8 @@ class HomeViewModel @Inject constructor(
     @Synchronized
     private fun publishCategories(kind: HomeCategory.Kind, found: List<HomeCategory>) {
         val hideAi = hidesAi()
-        val rows = found.mapNotNull { row -> row.copy(items = row.items.filterAiGenerated(hideAi)).takeIf { it.items.isNotEmpty() } }
+        if (kind == HomeCategory.Kind.NewGenre) return
+        val rows = found.filter { it.kind != HomeCategory.Kind.NewGenre }.mapNotNull { row -> row.copy(items = row.items.filterAiGenerated(hideAi)).takeIf { it.items.isNotEmpty() } }
         if (rows.isEmpty()) return
         categoryParts[kind] = rows
         homeCategories.value = HomeRecommender.arrange(categoryParts.toMap())
@@ -948,61 +949,99 @@ class HomeViewModel @Inject constructor(
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         var picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
             .filter { it.artist.isYouTubeArtist }
-            .take(8)
-        if (picked.isEmpty()) {
-            val seedNames = context.dataStore.get(com.swara.music.constants.FavoriteArtistsSeedKey, "")
-                .split("|", ",")
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-                .take(5)
-            if (seedNames.isNotEmpty()) {
-                seedNames.forEach { name ->
-                    runCatching {
-                        val found = YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
-                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
-                        if (found != null && found.id.startsWith("UC")) {
-                            database.insert(
-                                com.swara.music.db.entities.ArtistEntity(
-                                    id = found.id,
-                                    name = found.title,
-                                    thumbnailUrl = found.thumbnail,
-                                    channelId = found.id,
-                                    bookmarkedAt = java.time.LocalDateTime.now(),
-                                ),
-                            )
+            .take(12)
+
+        // Pastikan semua artis dari FavoriteArtistsSeedKey ikut ter-resolve paralel bila ada yang belum masuk DB
+        val seedNames = context.dataStore.get(com.swara.music.constants.FavoriteArtistsSeedKey, "")
+            .split("|", ",")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .take(12)
+        val pickedNamesLower = picked.mapTo(HashSet()) { it.artist.name.lowercase() }
+        val missingSeeds = seedNames.filter { it.lowercase() !in pickedNamesLower }
+        if (missingSeeds.isNotEmpty()) {
+            coroutineScope {
+                missingSeeds.map { name ->
+                    async(Dispatchers.IO) {
+                        runCatching {
+                            val found = YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST)
+                                .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
+                            if (found != null && found.id.startsWith("UC")) {
+                                database.insert(
+                                    com.swara.music.db.entities.ArtistEntity(
+                                        id = found.id,
+                                        name = found.title,
+                                        thumbnailUrl = found.thumbnail,
+                                        channelId = found.id,
+                                        bookmarkedAt = java.time.LocalDateTime.now(),
+                                    ),
+                                )
+                            }
                         }
                     }
-                }
-                picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
-                    .filter { it.artist.isYouTubeArtist }
-                    .take(8)
+                }.awaitAll()
             }
+            picked = database.artistsBookmarked(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+                .filter { it.artist.isYouTubeArtist }
+                .take(12)
         }
         if (picked.isEmpty()) return emptyList()
 
+        // Ambil halaman setiap artis pilihan secara paralel
         val pages = coroutineScope {
             picked.map { artist ->
-                async { artist to artistPage(artist.id) }
+                async(Dispatchers.IO) { artist to artistPage(artist.id) }
             }.awaitAll()
         }
 
-        val topSongs = mutableListOf<YTItem>()
-        val topAlbums = mutableListOf<YTItem>()
-        val relatedItems = mutableListOf<YTItem>()
+        // Kumpulkan per artis agar bisa di-interleave secara merata (Round-Robin)
+        val songsPerArtist = mutableListOf<List<YTItem>>()
+        val albumsPerArtist = mutableListOf<List<YTItem>>()
+        val relatedPerArtist = mutableListOf<List<YTItem>>()
 
         pages.forEach { (_, page) ->
+            val aSongs = mutableListOf<YTItem>()
+            val aAlbums = mutableListOf<YTItem>()
+            val aRelated = mutableListOf<YTItem>()
             page?.sections.orEmpty().forEach { sec ->
-                val songs = sec.items.filterIsInstance<SongItem>().filterExplicit(hideExplicit).take(3)
-                if (songs.isNotEmpty()) topSongs.addAll(songs)
-                val albums = sec.items.filterIsInstance<AlbumItem>().filterExplicit(hideExplicit).take(2)
-                if (albums.isNotEmpty()) topAlbums.addAll(albums)
-                val rel = sec.items.filter { it is ArtistItem || it is PlaylistItem }.take(3)
-                if (rel.isNotEmpty()) relatedItems.addAll(rel)
+                if (aSongs.size < 4) {
+                    aSongs.addAll(sec.items.filterIsInstance<SongItem>().filterExplicit(hideExplicit).take(4 - aSongs.size))
+                }
+                if (aAlbums.size < 3) {
+                    aAlbums.addAll(sec.items.filterIsInstance<AlbumItem>().filterExplicit(hideExplicit).take(3 - aAlbums.size))
+                }
+                if (aRelated.size < 3) {
+                    aRelated.addAll(sec.items.filter { it is ArtistItem || it is PlaylistItem }.take(3 - aRelated.size))
+                }
             }
+            if (aSongs.isNotEmpty()) songsPerArtist.add(aSongs.distinctBy { it.id })
+            if (aAlbums.isNotEmpty()) albumsPerArtist.add(aAlbums.distinctBy { it.id })
+            if (aRelated.isNotEmpty()) relatedPerArtist.add(aRelated.distinctBy { it.id })
+        }
+
+        fun roundRobin(buckets: List<List<YTItem>>, limit: Int): List<YTItem> {
+            if (buckets.isEmpty()) return emptyList()
+            val out = ArrayList<YTItem>(limit)
+            val seen = HashSet<String>(limit * 2)
+            var round = 0
+            while (out.size < limit) {
+                var addedAny = false
+                for (bucket in buckets) {
+                    val item = bucket.getOrNull(round) ?: continue
+                    addedAny = true
+                    if (seen.add(item.id)) {
+                        out.add(item)
+                        if (out.size >= limit) break
+                    }
+                }
+                if (!addedAny) break
+                round++
+            }
+            return out
         }
 
         val result = mutableListOf<HomePage.Section>()
-        val uniqueSongs = topSongs.distinctBy { it.id }.take(15)
+        val uniqueSongs = roundRobin(songsPerArtist, limit = 20)
         if (uniqueSongs.isNotEmpty()) {
             result.add(
                 HomePage.Section(
@@ -1014,7 +1053,7 @@ class HomeViewModel @Inject constructor(
                 ),
             )
         }
-        val uniqueAlbums = topAlbums.distinctBy { it.id }.take(12)
+        val uniqueAlbums = roundRobin(albumsPerArtist, limit = 16)
         if (uniqueAlbums.isNotEmpty()) {
             result.add(
                 HomePage.Section(
@@ -1026,12 +1065,12 @@ class HomeViewModel @Inject constructor(
                 ),
             )
         }
-        val uniqueRelated = relatedItems.distinctBy { it.id }.take(12)
+        val uniqueRelated = roundRobin(relatedPerArtist, limit = 16)
         if (uniqueRelated.isNotEmpty()) {
             val anchorName = picked.firstOrNull()?.artist?.name ?: "Artis Favoritmu"
             result.add(
                 HomePage.Section(
-                    title = "Mirip dengan $anchorName",
+                    title = if (picked.size > 1) "Mirip dengan pilihanmu" else "Mirip dengan $anchorName",
                     label = "Rekomendasi Swara",
                     thumbnail = picked.firstOrNull()?.artist?.thumbnailUrl,
                     endpoint = null,

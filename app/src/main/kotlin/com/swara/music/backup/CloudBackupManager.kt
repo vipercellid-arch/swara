@@ -176,7 +176,7 @@ class CloudBackupManager @Inject constructor(
 
     private suspend fun backUp(automatic: Boolean): BackupOutcome {
         if (!busy.tryLock()) return BackupOutcome.Skipped
-        val zip = File(workDir(), BackupNames.newName(device, LocalDateTime.now().format(StampFormat)))
+        val zip = File(workDir(), BackupNames.singleDeviceName(device))
         try {
             val account = accounts.current() ?: return BackupOutcome.Stopped
             if (automatic && withContext(Dispatchers.IO) { lastChangeAt() } < account.lastBackupAt) return BackupOutcome.Skipped
@@ -188,7 +188,7 @@ class CloudBackupManager @Inject constructor(
             _step.value = CloudBackupStep.Uploading(0f)
             cloud.upload(zip, zip.name) { _step.value = CloudBackupStep.Uploading(whole(it)) }
             accounts.update { it.copy(lastBackupAt = packedAt, lastBackupBytes = zip.length(), lastProblem = null) }
-            trimOld(cloud, keep = context.dataStore.data.first()[CloudBackupKeepKey] ?: CloudBackupSchedule.DefaultKeep)
+            trimOld(cloud, keep = 1)
             _step.value = if (automatic) CloudBackupStep.Idle else CloudBackupStep.BackedUp
             return BackupOutcome.Done
         } catch (e: CancellationException) {

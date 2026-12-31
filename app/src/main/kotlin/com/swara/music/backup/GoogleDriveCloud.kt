@@ -49,8 +49,61 @@ internal class GoogleDriveCloud(
         }
     }
 
+    private fun findExistingFileId(token: String, exactName: String): String? {
+        val req = Request.Builder()
+            .url("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&pageSize=100")
+            .header("Authorization", "Bearer $token")
+            .get()
+            .build()
+        return runCatching {
+            CloudHttp.client.newCall(req).execute().use { resp ->
+                if (resp.code !in 200..299) return@use null
+                val arr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("files") ?: return@use null
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    if (obj.optString("name") == exactName) return@use obj.optString("id").takeIf { it.isNotBlank() }
+                }
+                null
+            }
+        }.getOrNull()
+    }
+
     override suspend fun upload(file: File, name: String, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
         withTokenRetry { token ->
+            val existingId = findExistingFileId(token, name)
+            if (existingId != null) {
+                val totalFileBytes = file.length().coerceAtLeast(1L)
+                val mediaBody = object : RequestBody() {
+                    override fun contentType(): MediaType = "application/zip".toMediaType()
+                    override fun contentLength(): Long = file.length()
+                    override fun writeTo(sink: BufferedSink) {
+                        var written = 0L
+                        file.source().use { src ->
+                            val buf = okio.Buffer()
+                            while (true) {
+                                val read = src.read(buf, 32_768L)
+                                if (read == -1L) break
+                                sink.write(buf, read)
+                                written += read
+                                onProgress((written.toFloat() / totalFileBytes.toFloat()).coerceIn(0f, 1f))
+                            }
+                        }
+                    }
+                }
+                val patchReq = Request.Builder()
+                    .url("https://www.googleapis.com/upload/drive/v3/files/$existingId?uploadType=media&fields=id,name,size,modifiedTime")
+                    .header("Authorization", "Bearer $token")
+                    .patch(mediaBody)
+                    .build()
+                try {
+                    CloudHttp.client.newCall(patchReq).execute().use { resp ->
+                        checkHttp(resp.code)
+                    }
+                    return@withTokenRetry
+                } catch (e: IOException) {
+                    throw CloudException(CloudProblem.Offline, e)
+                }
+            }
             val boundary = "swara_drive_${System.currentTimeMillis()}"
             val metadataJson = JSONObject()
                 .put("name", name)

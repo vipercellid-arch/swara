@@ -99,9 +99,9 @@ internal fun ImportModePage(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OnbChoiceCard(
-                icon = painterResource(R.drawable.ic_ph_devices),
-                title = "Transfer dari Perangkat Lain (Wi-Fi / QR / PIN)",
-                description = "Kirim profil, lagu disukai, playlist, artis favorit, & statistik langsung dari HP/Tablet lain di Wi-Fi yang sama.",
+                icon = painterResource(R.drawable.cloud),
+                title = "Pulihkan dari Google Drive",
+                description = "Masuk ke akun Google Drive untuk langsung memulihkan pustaka, playlist, statistik, & font Swara milikmu.",
                 onClick = onDeviceTransfer,
             )
             OnbChoiceCard(

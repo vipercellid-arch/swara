@@ -1,239 +1,354 @@
+// PathChangeSheet.kt — Swara v2.3.6 Native Dotted-Grid Channel Switcher (Dark & Light Theme) + Admin PIN Toast
+
 package com.swara.music.ui.screens.update
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.swara.music.BuildConfig
 import com.swara.music.R
-import com.swara.music.ui.component.PopupSheetHandleHeight
 import com.swara.music.ui.component.PopupSheetState
+import com.swara.music.ui.component.TopToaster
+import com.swara.music.ui.component.sheetHandleRoom
+import com.swara.music.ui.theme.SwaraThemeState
+import com.swara.music.ui.theme.activeSwaraFontFamily
+import com.swara.music.ui.theme.rememberSwaraPalette
 
-// the concept's grey, a touch lighter than the version sheet under it
-private val PathSurface = Color(0xFF1F1F1F)
-private val PathSoftText = Color.White.copy(alpha = 0.6f)
-
-// the picture's own shape (401 x 427), drawn the sheet's full width
-private const val ArtAspect = 427f / 401f
-
-// the sign stays readable behind the title, the road goes dark under it and melts into the sheet
-private val ArtShade = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.3f),
-    0.44f to Color.Black.copy(alpha = 0.38f),
-    0.47f to Color.Black.copy(alpha = 0.62f),
-    0.8f to PathSurface.copy(alpha = 0.85f),
-    1f to PathSurface,
-)
-
-// "path change": the meme across the top, are you sure, then yes or no; switching back to release reuses it with its own words
+/** Panel Ubah Jalur (Stabil <-> Beta/Nightly) dengan pola dotted-grid native Swara (Dark & Light). */
 fun PopupSheetState.showPathChangeSheet(toNightly: Boolean, onConfirm: () -> Unit) {
     val popup = this
+    val sheetBg = if (SwaraThemeState.isLight) Color(0xFFF6F8FB) else Color(0xFF141416)
+
     if (!toNightly) {
         show(
             fullBleed = true,
             topFade = false,
-            surface = PathSurface,
+            surface = sheetBg,
             buttonBar = {
-                Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SheetPrimaryButton(
-                        text = stringResource(R.string.channel_yes),
-                        onClick = {
-                            onConfirm()
-                            popup.dismiss()
-                        },
-                    )
-                    SheetPrimaryButton(text = stringResource(R.string.channel_no), onClick = popup::dismiss)
+                val pal = rememberSwaraPalette()
+                val font = activeSwaraFontFamily()
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pal.accentBg)
+                            .clickable {
+                                onConfirm()
+                                TopToaster.show(
+                                    text = "Beralih ke saluran Rilis Stabil",
+                                    iconRes = R.drawable.ic_mochy_mark,
+                                )
+                                popup.dismiss()
+                            }
+                            .padding(vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.channel_yes),
+                            fontFamily = font,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            color = pal.accentText,
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pal.cardElevated)
+                            .border(1.dp, pal.cardBorder, RoundedCornerShape(999.dp))
+                            .clickable { popup.dismiss() }
+                            .padding(vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.channel_no),
+                            fontFamily = font,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                            color = pal.textPrimary,
+                        )
+                    }
                 }
             },
         ) {
-            PathChangeContent(toNightly = false)
+            PathChangeDottedContent(toNightly = false)
         }
         return
     }
 
-    // Swara v2.3.5: Admin PIN Gate (160810) for Beta/Nightly channel enrollment
+    // Admin PIN Gate (160810) untuk masuk ke program Beta / Nightly
     show(
         fullBleed = true,
         topFade = false,
-        surface = PathSurface,
+        surface = sheetBg,
     ) {
+        val pal = rememberSwaraPalette()
+        val font = activeSwaraFontFamily()
         var pinInput by remember { mutableStateOf("") }
         var pinError by remember { mutableStateOf<String?>(null) }
 
-        Column(Modifier.fillMaxWidth()) {
-            PathChangeContent(toNightly = true)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            SwaraDottedGridBackdrop(modifier = Modifier.matchParentSize())
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp)
+                    .padding(top = sheetHandleRoom + 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
-                    text = "Verifikasi PIN Admin (Beta / Nightly)",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Masukkan PIN Admin 6 digit untuk mengaktifkan saluran uji coba Beta/Nightly.",
-                    color = PathSoftText,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                )
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { raw ->
-                        pinInput = raw.filter { it.isDigit() }.take(8)
-                        pinError = null
-                    },
-                    singleLine = true,
-                    placeholder = { Text("Masukkan PIN Admin", color = Color.White.copy(alpha = 0.45f)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    isError = pinError != null,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color.White,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.28f),
-                        errorBorderColor = Color(0xFFFF6B6B),
-                        cursorColor = Color.White,
-                        focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                        unfocusedContainerColor = Color.White.copy(alpha = 0.06f),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (pinError != null) {
+                PathChangeHeaderCard(toNightly = true)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(pal.card)
+                        .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
-                        text = pinError!!,
-                        color = Color(0xFFFF7B7B),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = "Verifikasi PIN Admin (Beta / Nightly)",
+                        fontFamily = font,
+                        color = pal.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
                     )
+                    Text(
+                        text = "Masukkan PIN Admin 6 digit untuk mengaktifkan saluran uji coba Beta/Nightly.",
+                        fontFamily = font,
+                        color = pal.textSecondary,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                    )
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = { raw ->
+                            pinInput = raw.filter { it.isDigit() }.take(8)
+                            pinError = null
+                        },
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                "Masukkan PIN Admin",
+                                fontFamily = font,
+                                color = pal.textTertiary,
+                            )
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        isError = pinError != null,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = pal.textPrimary,
+                            unfocusedTextColor = pal.textPrimary,
+                            focusedBorderColor = pal.textPrimary,
+                            unfocusedBorderColor = pal.cardBorder,
+                            errorBorderColor = Color(0xFFE57373),
+                            cursorColor = pal.textPrimary,
+                            focusedContainerColor = pal.cardElevated,
+                            unfocusedContainerColor = pal.cardElevated,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (pinError != null) {
+                        Text(
+                            text = pinError!!,
+                            fontFamily = font,
+                            color = Color(0xFFE57373),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pal.accentBg)
+                            .clickable {
+                                if (pinInput.trim() == BuildConfig.ADMIN_BETA_PIN) {
+                                    onConfirm()
+                                    TopToaster.show(
+                                        text = "PIN berhasil diverifikasi · Selamat bergabung di program Beta/Nightly!",
+                                        iconRes = R.drawable.ic_mochy_mark,
+                                    )
+                                    popup.dismiss()
+                                } else {
+                                    pinError = "PIN Admin salah. Akses saluran Beta/Nightly hanya untuk penguji resmi."
+                                }
+                            }
+                            .padding(vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = "Verifikasi & Aktifkan Nightly",
+                            fontFamily = font,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = pal.accentText,
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pal.cardElevated)
+                            .border(1.dp, pal.cardBorder, RoundedCornerShape(999.dp))
+                            .clickable { popup.dismiss() }
+                            .padding(vertical = 13.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.channel_no),
+                            fontFamily = font,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = pal.textPrimary,
+                        )
+                    }
                 }
-                Spacer(Modifier.height(4.dp))
-                SheetPrimaryButton(
-                    text = "Verifikasi & Aktifkan Nightly",
-                    onClick = {
-                        if (pinInput.trim() == BuildConfig.ADMIN_BETA_PIN) {
-                            onConfirm()
-                            popup.dismiss()
-                        } else {
-                            pinError = "PIN Admin salah. Akses saluran Beta/Nightly hanya untuk penguji resmi."
-                        }
-                    },
-                )
-                SheetPrimaryButton(
-                    text = stringResource(R.string.channel_no),
-                    onClick = popup::dismiss,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun PathChangeContent(toNightly: Boolean) {
-    val scroll = rememberScrollState()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val artHeight = maxWidth * ArtAspect
-        Image(
-            painter = painterResource(R.drawable.path_change),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                // starts up behind the handle so the picture runs right to the sheet's top edge, and takes no room of its own
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, artHeight.roundToPx()))
-                    layout(constraints.maxWidth, 0) { placeable.place(0, -PopupSheetHandleHeight.roundToPx()) }
-                }
-                // rides along when a short screen has to scroll, read at draw time so scrolling never recomposes
-                .graphicsLayer { translationY = -scroll.value.toFloat() }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(ArtShade)
-                },
-        )
+private fun PathChangeDottedContent(toNightly: Boolean) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        SwaraDottedGridBackdrop(modifier = Modifier.matchParentSize())
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(scroll)
-                .padding(horizontal = 34.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(top = sheetHandleRoom + 12.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // the title over the picture, and the question right where the picture has faded out
-            Column(Modifier.heightIn(min = artHeight - PopupSheetHandleHeight).padding(top = 38.dp, bottom = 20.dp)) {
-                Text(
-                    stringResource(if (toNightly) R.string.channel_nightly_title else R.string.channel_release_title),
-                    fontSize = 36.sp,
-                    lineHeight = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.4).sp,
-                    color = Color.White,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(if (toNightly) R.string.channel_nightly_tagline else R.string.channel_release_tagline),
-                    fontSize = 15.sp,
-                    lineHeight = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.4).sp,
-                    color = PathSoftText,
+            PathChangeHeaderCard(toNightly = toNightly)
+        }
+    }
+}
+
+@Composable
+private fun PathChangeHeaderCard(toNightly: Boolean) {
+    val pal = rememberSwaraPalette()
+    val font = activeSwaraFontFamily()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(pal.card)
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(pal.cardElevated)
+                    .border(1.dp, pal.cardBorder, RoundedCornerShape(14.dp)),
+            ) {
+                Icon(
+                    imageVector = if (toNightly) Icons.Rounded.Bolt else Icons.Rounded.Verified,
+                    contentDescription = null,
+                    tint = pal.textPrimary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
-            Text(
-                stringResource(R.string.channel_nightly_question),
-                fontSize = 36.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1.4).sp,
-                color = Color.White,
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                stringResource(if (toNightly) R.string.channel_nightly_warning else R.string.channel_release_warning),
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.4).sp,
-                color = PathSoftText,
-            )
-            Spacer(Modifier.height(28.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (toNightly) "Ubah Jalur ke Beta / Nightly" else "Kembali ke Jalur Stabil",
+                    fontFamily = font,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = pal.textPrimary,
+                )
+                Text(
+                    text = if (toNightly) "Saluran uji coba fitur terbaru Swara" else "Saluran rilis publik yang stabil",
+                    fontFamily = font,
+                    fontSize = 12.5.sp,
+                    color = pal.textSecondary,
+                )
+            }
+        }
+        Text(
+            text = stringResource(if (toNightly) R.string.channel_nightly_warning else R.string.channel_release_warning),
+            fontFamily = font,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            color = pal.textSecondary,
+        )
+    }
+}
+
+/** Pola latar belakang titik-titik khas halaman Profil Swara (titik putih di Dark, titik abu/hitam di Light). */
+@Composable
+private fun SwaraDottedGridBackdrop(modifier: Modifier = Modifier) {
+    val isLight = SwaraThemeState.isLight
+    val dotColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.12f) else Color.White.copy(alpha = 0.11f)
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val spacing = 18.dp.toPx()
+        val radius = 1.25.dp.toPx()
+        var y = spacing / 2f
+        while (y < size.height) {
+            var x = spacing / 2f
+            while (x < size.width) {
+                drawCircle(color = dotColor, radius = radius, center = Offset(x, y))
+                x += spacing
+            }
+            y += spacing
         }
     }
 }

@@ -117,6 +117,7 @@ fun StatsScreen(navController: NavController) {
     val pal = rememberSwaraPalette()
     val database = LocalDatabase.current
     val context = LocalContext.current
+    val playerConnection = com.swara.music.LocalPlayerConnection.current
     val haptics = rememberSwaraHaptics()
     val scope = rememberCoroutineScope()
     val (username) = rememberPreference(UsernameKey, "Pendengar Swara")
@@ -547,6 +548,14 @@ fun StatsScreen(navController: NavController) {
                                     subtitle = "${topSong.artistName} · ${topSong.plays}x putar",
                                     imageUrl = topSong.thumbnailUrl,
                                     isCircle = false,
+                                    onClick = {
+                                        haptics.play(SwaraHaptic.Tap)
+                                        playerConnection?.playQueue(
+                                            com.swara.music.playback.queues.YouTubeQueue(
+                                                endpoint = com.music.innertube.models.WatchEndpoint(videoId = topSong.id),
+                                            ),
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -559,6 +568,10 @@ fun StatsScreen(navController: NavController) {
                                     subtitle = "${formatMinutesLabel(topArtist.playTimeMs)} · ${topArtist.plays} putar",
                                     imageUrl = topArtist.thumbnailUrl,
                                     isCircle = true,
+                                    onClick = {
+                                        haptics.play(SwaraHaptic.Tap)
+                                        if (topArtist.id.isNotBlank()) navController.navigate("artist/${topArtist.id}")
+                                    },
                                 )
                             }
                         }
@@ -571,6 +584,10 @@ fun StatsScreen(navController: NavController) {
                                     subtitle = topAlbum.artistName,
                                     imageUrl = topAlbum.thumbnailUrl,
                                     isCircle = false,
+                                    onClick = {
+                                        haptics.play(SwaraHaptic.Tap)
+                                        if (topAlbum.id.isNotBlank()) navController.navigate("album/${topAlbum.id}")
+                                    },
                                 )
                             }
                         }
@@ -1140,6 +1157,7 @@ private fun HighlightMetricCard(
                 ),
             )
             .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(16.dp),
     ) {
         Text(
@@ -1177,6 +1195,7 @@ private fun HighlightMediaCard(
     subtitle: String,
     imageUrl: String?,
     isCircle: Boolean,
+    onClick: (() -> Unit)? = null,
 ) {
     val gradientColors = when {
         label.contains("LAGU", ignoreCase = true) -> listOf(Color(0xFF881337), Color(0xFFBE123C), Color(0xFF4C0519))

@@ -398,23 +398,9 @@ fun PlayerActionMenu(
                 }
 
                 if (onFullVideo != null) {
-                    val inlineVideoOn by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
                     val isId = java.util.Locale.getDefault().language.equals("in", ignoreCase = true) ||
                         java.util.Locale.getDefault().language.equals("id", ignoreCase = true)
                     Spacer(modifier = Modifier.height(SectionGap))
-                    MenuRow(
-                        icon = if (inlineVideoOn) R.drawable.music_note else R.drawable.slow_motion_video,
-                        title = if (inlineVideoOn) {
-                            if (isId) "Kembali ke sampul" else "Switch to artwork"
-                        } else {
-                            if (isId) "Lihat video" else "Watch video"
-                        },
-                        onClick = {
-                            onDismiss()
-                            com.swara.music.ui.player.video.SwaraInlineVideoState.toggle()
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                     MenuRow(
                         icon = R.drawable.fullscreen,
                         title = if (isId) "Video penuh" else "Full video",
@@ -440,18 +426,8 @@ fun PlayerActionMenu(
                 }
 
                 // how sharp the cover plays, only while it really plays something: the youtube video over it, or else its animated cover
-                val coverVideo = YouTubeVideoSessions.showing?.takeIf { it.hasFrame }
                 val canvasSide = PlayerCanvasPlayback.playingSide
-                if (coverVideo != null) {
-                    val (videoQuality) = rememberEnumPreference(VideoQualityKey, VideoQuality.AUTO)
-                    Spacer(modifier = Modifier.height(if (videoRowsShown) 8.dp else SectionGap))
-                    MenuRow(
-                        icon = R.drawable.tune,
-                        title = stringResource(R.string.video_quality),
-                        onClick = { showVideoQuality = true },
-                        trailing = { TrailingValue(qualityLabel(videoQuality, coverVideo)) },
-                    )
-                } else if (canvasSide > 0) {
+                if (canvasSide > 0) {
                     val (canvasBest) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
                     Spacer(modifier = Modifier.height(if (videoRowsShown) 8.dp else SectionGap))
                     MenuRow(

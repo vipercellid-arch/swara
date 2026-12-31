@@ -849,7 +849,7 @@ private fun SwaraFontPickerDialog(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(rememberSwaraPalette().cardElevated)
-                        .border(1.dp, Color(0xFF333340), RoundedCornerShape(14.dp))
+                        .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(14.dp))
                         .clickable(onClick = onImportClick)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
@@ -911,6 +911,50 @@ private fun SwaraFontPickerDialog(
                         onClick = { onSelect(opt.id) },
                     )
                 }
+
+                // Swara v2.3.6: Tombol Download Font (.ttf / .otf)
+                val dlContext = LocalContext.current
+                val dlPal = rememberSwaraPalette()
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(dlPal.cardElevated)
+                        .border(1.dp, dlPal.cardBorder, RoundedCornerShape(14.dp))
+                        .clickable {
+                            runCatching {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://fonts.google.com"),
+                                )
+                                dlContext.startActivity(intent)
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.download),
+                        contentDescription = null,
+                        tint = dlPal.textPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Download Font",
+                            color = dlPal.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Cari & unduh font .ttf / .otf gratis dari Google Fonts lalu impor di atas",
+                            color = dlPal.textSecondary,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                }
             }
         }
     }
@@ -930,8 +974,8 @@ private fun FontPickerOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0xFF252531) else Color(0xFF1A1A22))
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(14.dp))
+            .background(if (selected) rememberSwaraPalette().cardElevated else rememberSwaraPalette().card)
+            .border(1.dp, if (selected) rememberSwaraPalette().textPrimary.copy(alpha = 0.45f) else rememberSwaraPalette().cardBorder, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
     ) {

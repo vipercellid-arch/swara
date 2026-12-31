@@ -49,8 +49,11 @@ object BackupNames {
 
     fun newName(device: String, stamp: String): String = "$Prefix$device-$stamp$Suffix"
 
-    /** true for any mochy backup, whichever phone made it */
-    fun isBackup(name: String): Boolean = name.startsWith(Prefix) && name.endsWith(Suffix) && Stamp.containsMatchIn(name.removeSuffix(Suffix))
+    /** Swara v2.3.6: 1 file cadangan aktif per perangkat (diperbarui/ditimpa otomatis di tempat) */
+    fun singleDeviceName(device: String): String = "$Prefix$device$Suffix"
+
+    /** true for any Swara backup (baik format 1-file-per-perangkat baru maupun format bertimestamp lama) */
+    fun isBackup(name: String): Boolean = name.startsWith(Prefix) && name.endsWith(Suffix) && name.length > Prefix.length + Suffix.length
 
     /** true for a backup this phone made, the only ones it ever deletes */
     fun isFrom(name: String, device: String): Boolean = isBackup(name) && deviceOf(name) == device

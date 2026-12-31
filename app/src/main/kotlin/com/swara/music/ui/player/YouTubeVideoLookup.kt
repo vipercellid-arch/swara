@@ -76,26 +76,59 @@ suspend fun ownMusicVideo(mediaId: String): OfficialMusicVideo? =
     YTPlayerUtils.resolveVideoStreams(mediaId).getOrNull()?.let { OfficialMusicVideo(mediaId, it) }
 
 // just the official video's id, for when its captions are wanted and not its picture; misses are kept too, so a song is searched once
+private val NonMvNoiseKeywords = listOf(
+    "lyric", "lirik", "karaoke", "instrumental", "cover", "reaction",
+    "dance practice", "audio only", "sped up", "slowed", "nightcore", "8d audio",
+)
+
 suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
     if (title.isBlank() || artist.isBlank()) return null
     val key = "$title|$artist"
     if (OfficialVideoIdCache.contains(key)) return OfficialVideoIdCache.get(key)
 
-    val results = YouTube.search(query = "$title $artist", filter = YouTube.SearchFilter.FILTER_VIDEO)
-        .getOrElse { return null }.items
-
     val normalizedTitle = normalizeCanvasSongTitle(title)
     val normalizedArtist = normalizeCanvasArtistName(artist)
+    val rawTitleLower = title.lowercase()
 
-    val match = results
-        .filterIsInstance<SongItem>()
-        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV }
-        .firstOrNull { candidate ->
-            val candidateTitle = normalizeCanvasSongTitle(candidate.title)
-            val candidateArtist = normalizeCanvasArtistName(candidate.artists.joinToString { it.name })
-            (candidateTitle.contains(normalizedTitle, ignoreCase = true) || normalizedTitle.contains(candidateTitle, ignoreCase = true)) &&
-                (candidateArtist.contains(normalizedArtist, ignoreCase = true) || normalizedArtist.contains(candidateArtist, ignoreCase = true))
+    fun isCleanCandidate(candidate: SongItem): Boolean {
+        val rawCandLower = candidate.title.lowercase()
+        if (NonMvNoiseKeywords.any { kw -> rawCandLower.contains(kw) && !rawTitleLower.contains(kw) }) {
+            return false
         }
+        val candidateTitle = normalizeCanvasSongTitle(candidate.title)
+        val candidateArtist = normalizeCanvasArtistName(candidate.artists.joinToString { it.name })
+        val titleMatches = candidateTitle.contains(normalizedTitle, ignoreCase = true) ||
+            normalizedTitle.contains(candidateTitle, ignoreCase = true)
+        val artistMatches = candidateArtist.contains(normalizedArtist, ignoreCase = true) ||
+            normalizedArtist.contains(candidateArtist, ignoreCase = true)
+        return titleMatches && artistMatches
+    }
+
+    val primaryResults = YouTube.search(query = "$title $artist", filter = YouTube.SearchFilter.FILTER_VIDEO)
+        .getOrElse { return null }.items
+        .filterIsInstance<SongItem>()
+
+    var match = primaryResults
+        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV }
+        .firstOrNull(::isCleanCandidate)
+
+    if (match == null) {
+        val fallbackResults = YouTube.search(
+            query = "$title $artist Official Music Video",
+            filter = YouTube.SearchFilter.FILTER_VIDEO,
+        ).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
+
+        match = fallbackResults
+            .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV }
+            .firstOrNull(::isCleanCandidate)
+            ?: fallbackResults.firstOrNull { candidate ->
+                val rawLower = candidate.title.lowercase()
+                isCleanCandidate(candidate) && (
+                    rawLower.contains("official") || rawLower.contains("mv") || rawLower.contains("music video")
+                )
+            }
+    }
+
     OfficialVideoIdCache.put(key, match?.id)
     return match?.id
 }

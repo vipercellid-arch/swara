@@ -218,7 +218,7 @@ internal object OnboardingArtistPrefetcher {
         cache[key]?.takeIf { !it.thumbnailUrl.isNullOrBlank() && !it.ytId.isNullOrBlank() }?.let { return it }
         return coroutineScope {
             val deezerDeferred = async(Dispatchers.IO) {
-                withTimeoutOrNull(2200L) { fetchDeezerArtistThumb(name) }
+                withTimeoutOrNull(2800L) { fetchDeezerArtistThumb(name) }
             }
             val ytDeferred = async(Dispatchers.IO) {
                 withTimeoutOrNull(2800L) {
@@ -419,14 +419,14 @@ fun OnboardingArtistPickerStep(
         setSavedSeed(pickedItems.joinToString("|") { it.name })
         scope.launch(Dispatchers.IO) {
             val now = LocalDateTime.now()
-            val resolvedList = withTimeoutOrNull(3800L) {
+            val resolvedList = withTimeoutOrNull(5200L) {
                 coroutineScope {
                     pickedItems.map { item ->
                         async(Dispatchers.IO) {
                             if (item.ytId != null && item.ytId.startsWith("UC")) {
                                 item
                             } else {
-                                val found = withTimeoutOrNull(2200L) {
+                                val found = withTimeoutOrNull(2800L) {
                                     runCatching {
                                         YouTube.search(item.name, YouTube.SearchFilter.FILTER_ARTIST)
                                             .getOrNull()?.items?.filterIsInstance<ArtistItem>()?.firstOrNull()
@@ -455,6 +455,7 @@ fun OnboardingArtistPickerStep(
                                 id = entityId,
                                 name = ytArtist.name,
                                 thumbnailUrl = ytArtist.thumbnailUrl,
+                                channelId = entityId.takeIf { it.startsWith("UC") },
                                 lastUpdateTime = now,
                                 bookmarkedAt = now,
                             ),

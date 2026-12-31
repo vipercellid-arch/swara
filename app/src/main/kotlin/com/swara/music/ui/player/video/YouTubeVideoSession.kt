@@ -234,6 +234,7 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
                 surface?.let { player?.clearVideoSurface(it) }
                 owner = null
                 frameSurface = null
+                main.post { hasFrame = false }
             }
         }
         surface?.release()
@@ -250,11 +251,21 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
         }
         frameSurface = surf
         player?.let { p ->
+            p.clearVideoSurface()
             p.setVideoSurface(surf)
-            // Nudge decoder output on surface swap (fullscreen -> portrait inline) so a frame renders immediately
-            if (p.playbackState == Player.STATE_READY) {
-                val pos = p.currentPosition
-                if (pos >= 0L) p.seekTo(pos)
+            when (p.playbackState) {
+                Player.STATE_IDLE, Player.STATE_ENDED -> p.prepare()
+                Player.STATE_READY -> {
+                    val pos = p.currentPosition
+                    if (pos >= 0L) p.seekTo(pos)
+                    // Safety fallback for hardware decoders that skip onRenderedFirstFrame after surface rebind
+                    handler.postDelayed({
+                        if (!released && owner === texture && p.playbackState == Player.STATE_READY) {
+                            main.post { hasFrame = true }
+                        }
+                    }, 180L)
+                }
+                else -> Unit
             }
         }
     }

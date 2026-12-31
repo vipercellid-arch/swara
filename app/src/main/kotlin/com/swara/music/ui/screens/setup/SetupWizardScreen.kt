@@ -577,12 +577,8 @@ fun SetupWizardScreen(
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.65f)),
                 ) {
-                    com.swara.music.ui.screens.devices.HubungkanPerangkatSheet(
+                    com.swara.music.ui.screens.setup.onboarding.OnboardingCloudRestoreSheet(
                         onDismiss = { showDeviceTransfer = false },
-                        onTransferComplete = {
-                            showDeviceTransfer = false
-                            finishOnboarding()
-                        },
                     )
                 }
             }

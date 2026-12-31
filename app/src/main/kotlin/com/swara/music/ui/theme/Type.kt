@@ -32,6 +32,8 @@ object LookFont {
 // read through a state, so text set in it follows a look's font turning on or off
 val InterFontFamily: FontFamily get() = LookFont.family ?: DefaultInterFamily
 
+fun activeSwaraFontFamily(): FontFamily = InterFontFamily
+
 private val GlobalFontWeight = FontWeight.SemiBold
 private val GlobalLetterSpacing = (-0.05).em
 
