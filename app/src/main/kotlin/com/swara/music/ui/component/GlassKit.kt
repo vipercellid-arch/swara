@@ -283,6 +283,73 @@ private fun Modifier.downscaledLayout(downscale: () -> Int, full: FullSize): Mod
     layout(fullWidth, fullHeight) { placeable.place(0, 0) }
 }
 
+/** Authentic Optical Liquid Glass v5 AGSL shader (API 33+): SDF rounded-pill edge refraction + subtle Fresnel sheen. */
+private const val LiquidGlassLensAgsl = """
+    uniform shader inputShader;
+    uniform float2 resolution;
+    uniform float cornerRadius;
+    uniform float refractStrength;
+    uniform float isLight;
+
+    float sdRoundedBox(float2 p, float2 b, float r) {
+        float2 q = abs(p) - b + r;
+        return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+    }
+
+    half4 main(float2 fragCoord) {
+        float2 halfSize = max(resolution * 0.5, float2(1.0, 1.0));
+        float r = clamp(cornerRadius, 4.0, min(halfSize.x, halfSize.y));
+        float2 p = fragCoord - halfSize;
+        float d = sdRoundedBox(p, halfSize, r);
+
+        // Smooth optical edge band (outer 18px rim bends background inward like a curved glass lens)
+        float band = 1.0 - smoothstep(-18.0, 0.0, d);
+        float rimFactor = clamp(1.0 - abs(d + 6.0) / 14.0, 0.0, 1.0);
+
+        float2 dir = length(p) > 0.001 ? normalize(p) : float2(0.0, 0.0);
+        float lensDisp = (1.0 - band) * refractStrength * rimFactor;
+
+        // Subtle chromatic optical dispersion along curved glass rim
+        float2 uvR = clamp(fragCoord - dir * (lensDisp * 1.08), float2(0.0), resolution);
+        float2 uvG = clamp(fragCoord - dir * lensDisp, float2(0.0), resolution);
+        float2 uvB = clamp(fragCoord - dir * (lensDisp * 0.92), float2(0.0), resolution);
+
+        half4 cR = inputShader.eval(uvR);
+        half4 cG = inputShader.eval(uvG);
+        half4 cB = inputShader.eval(uvB);
+        half4 refracted = half4(cR.r, cG.g, cB.b, cG.a);
+
+        // Top-to-bottom specular Fresnel highlight
+        float topGloss = smoothstep(0.0, -halfSize.y, p.y) * rimFactor;
+        half specularAlpha = half((isLight > 0.5 ? 0.24 : 0.14) * topGloss + (isLight > 0.5 ? 0.08 : 0.04) * rimFactor);
+        refracted.rgb = mix(refracted.rgb, half3(1.0, 1.0, 1.0), specularAlpha);
+        return refracted;
+    }
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun liquidGlassLensEffect(
+    blurRadius: Float,
+    width: Float,
+    height: Float,
+    tileMode: android.graphics.Shader.TileMode,
+    isLight: Boolean,
+): RenderEffect {
+    val blur = if (blurRadius > 0.5f) {
+        android.graphics.RenderEffect.createBlurEffect(blurRadius, blurRadius, tileMode)
+    } else {
+        android.graphics.RenderEffect.createOffsetEffect(0f, 0f)
+    }
+    if (width < 24f || height < 24f) return blur.asComposeRenderEffect()
+    val shader = createAgslShader(LiquidGlassLensAgsl)
+    shader.setAgslUniform("resolution", width, height)
+    shader.setAgslUniform("cornerRadius", minOf(width, height) * 0.45f)
+    shader.setAgslUniform("refractStrength", if (isLight) 7.5f else 9.0f)
+    shader.setAgslUniform("isLight", if (isLight) 1f else 0f)
+    val lens = agslRenderEffect(shader, "inputShader")
+    return android.graphics.RenderEffect.createChainEffect(lens, blur).asComposeRenderEffect()
+}
+
 /** The last masked glass effect, reused while its radius, size and mask stay the same. */
 private class MaskedEffectCache {
     var radius = -1f
@@ -290,6 +357,8 @@ private class MaskedEffectCache {
     var height = -1f
     var tileOrdinal = -1
     var mask: Brush? = null
+    var refract = false
+    var isLight = false
     var effect: RenderEffect? = null
 }
 
@@ -333,6 +402,7 @@ internal fun DownscaledBlur(
     // grows across the width instead (growDown true: strongest at the right), full strength ramp of the way along
     growAcross: Boolean = false,
     growRamp: Float = 1f,
+    refractLens: Boolean = false,
     draw: DrawScope.(fullSize: Size) -> Unit,
 ) {
     if (growDown != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -385,6 +455,23 @@ internal fun DownscaledBlur(
                                 cache.height = size.height
                                 cache.tileOrdinal = mode.ordinal
                                 cache.mask = mask
+                            }
+                            cache.effect
+                        } else if (refractLens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && r > 0.5f) {
+                            val quantized = BlurEffectCache.quantize(r)
+                            val lightNow = com.swara.music.ui.theme.SwaraThemeState.isLight
+                            val cache = maskCache
+                            if (cache.effect == null || cache.radius != quantized || cache.width != size.width ||
+                                cache.height != size.height || cache.tileOrdinal != mode.ordinal ||
+                                !cache.refract || cache.isLight != lightNow
+                            ) {
+                                cache.effect = liquidGlassLensEffect(quantized, size.width, size.height, mode, lightNow)
+                                cache.radius = quantized
+                                cache.width = size.width
+                                cache.height = size.height
+                                cache.tileOrdinal = mode.ordinal
+                                cache.refract = true
+                                cache.isLight = lightNow
                             }
                             cache.effect
                         } else {
@@ -451,6 +538,8 @@ fun GlassPillBackground(
     val (blurStrengthPx) = rememberPreference(com.swara.music.constants.BlurStrengthPxKey, defaultValue = 25f)
     val (glassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
     val (glassClarity) = rememberPreference(com.swara.music.constants.SwaraGlassClarityKey, defaultValue = 0.55f)
+    val (refractPref) = rememberPreference(com.swara.music.constants.LiquidGlassRefractionKey, defaultValue = true)
+    val useAgslLens = refractPref && !disableBlur && glassMode != "solid" && shape != null && mask == null && progressive == null
 
     val effectiveBlurDisabled = disableBlur || glassMode == "solid"
     val clarityScale = (0.35f + glassClarity.coerceIn(0f, 1f) * 1.15f)
@@ -468,6 +557,7 @@ fun GlassPillBackground(
         mask = mask,
         growDown = progressive?.let { it == BlurDirection.TopToBottom },
         growRamp = progressiveRamp,
+        refractLens = useAgslLens,
         modifier = modifier
             .then(if (shape != null) Modifier.clip(shape) else Modifier)
             .then(

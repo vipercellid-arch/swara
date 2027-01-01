@@ -724,6 +724,18 @@ fun HomeScreen(
             showPetAdoptionDialog = true
         }
     }
+    LaunchedEffect(isPlayingState.value, mediaMetadataState.value?.id, swaraPetProfile.adopted) {
+        if (isPlayingState.value && swaraPetProfile.adopted) {
+            while (true) {
+                kotlinx.coroutines.delay(5_000L)
+                com.swara.music.ui.component.SwaraPetStore.recordListeningTick(
+                    context = context,
+                    deltaSeconds = 5,
+                    currentSongId = mediaMetadataState.value?.id,
+                )
+            }
+        }
+    }
     val quickForYouState = rememberTrackGridState()
     val variedQuickPicks: List<Song> = remember(forgottenFavorites, keepListening, startListeningSongs, mostPlayedSongsForHome, selectedShowcaseMood) {
         val base = buildList<Song> {
@@ -2083,11 +2095,12 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                             )
-                            com.swara.music.ui.component.SwaraMiniPetBadge(
-                                visible = isScrolled,
-                                isPlaying = isPlayingState.value,
-                                onClick = { showPetCareDialog = true },
-                            )
+                            if (isScrolled) {
+                                com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
+                                    isPlaying = isPlayingState.value,
+                                    onClick = { showPetCareDialog = true },
+                                )
+                            }
                         }
                     }
 

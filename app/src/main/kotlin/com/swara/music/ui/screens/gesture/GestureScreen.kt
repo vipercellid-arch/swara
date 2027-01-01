@@ -2,6 +2,11 @@
 
 package com.swara.music.ui.screens.gesture
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.PhoneAndroid
+
 import com.swara.music.ui.component.swaraScreenBackground
 
 import android.widget.Toast
@@ -732,36 +737,45 @@ private fun SwaraThemeModeCard() {
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(pal.cardElevated)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            options.forEach { (label, mode, sub) ->
+            options.forEach { (label, mode, _) ->
                 val selected = darkMode == mode
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                val icon = when (mode) {
+                    com.swara.music.ui.screens.DarkMode.AUTO -> androidx.compose.material.icons.Icons.Rounded.PhoneAndroid
+                    com.swara.music.ui.screens.DarkMode.OFF -> androidx.compose.material.icons.Icons.Rounded.LightMode
+                    else -> androidx.compose.material.icons.Icons.Rounded.DarkMode
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (selected) pal.accentBg else pal.cardElevated)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) pal.accentBg else Color.Transparent)
                         .clickable {
                             setDarkMode(mode)
                             setPureBlack(false)
                         }
                         .padding(vertical = 10.dp, horizontal = 6.dp),
                 ) {
-                    Text(
-                        text = label,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = if (selected) pal.accentText else pal.textPrimary,
-                        maxLines = 1,
+                    androidx.compose.material3.Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) pal.accentText else pal.textSecondary,
+                        modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = sub,
+                        text = if (mode == com.swara.music.ui.screens.DarkMode.AUTO) "Sistem" else label,
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        color = if (selected) pal.accentText.copy(alpha = 0.78f) else pal.textMuted,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.5.sp,
+                        color = if (selected) pal.accentText else pal.textPrimary,
                         maxLines = 1,
                     )
                 }

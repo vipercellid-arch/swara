@@ -204,17 +204,28 @@ private fun Modifier.speakerLight(held: State<Float>): Modifier = graphicsLayer 
  * The phone's music volume as 0..1. A drag shows exactly where the finger is (the phone only has
  * a few steps); letting go settles on the step the phone actually took.
  */
-internal class MusicVolume(private val audio: AudioManager) {
+internal class MusicVolume(
+    private val audio: AudioManager,
+    private val castProvider: () -> com.swara.music.playback.CastConnectionHandler? = { null },
+) {
     private val steps = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
     private var level by mutableFloatStateOf(read())
+    private var castLevel by mutableFloatStateOf(1f)
+    private var castActive by mutableStateOf(false)
     private var dragging by mutableStateOf<Float?>(null)
 
     // the step last handed to the phone during a drag, so it's only told when the finger crosses into a new one
     private var sentStep = -1
+    private var lastCastSent = -1f
 
-    val shown: Float get() = dragging ?: level
+    val shown: Float get() = dragging ?: if (castActive) castLevel else level
 
     val isDragging: Boolean get() = dragging != null
+
+    fun syncCast(isCasting: Boolean, remoteVol: Float) {
+        castActive = isCasting
+        castLevel = remoteVol.coerceIn(0f, 1f)
+    }
 
     fun read(): Float = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / steps
 
@@ -223,9 +234,19 @@ internal class MusicVolume(private val audio: AudioManager) {
     }
 
     fun drag(fraction: Float) {
-        dragging = fraction
+        val clamped = fraction.coerceIn(0f, 1f)
+        dragging = clamped
+        val cast = castProvider()
+        if (castActive && cast != null) {
+            if (kotlin.math.abs(clamped - lastCastSent) >= 0.015f || clamped == 0f || clamped == 1f) {
+                lastCastSent = clamped
+                castLevel = clamped
+                runCatching { cast.setVolume(clamped) }
+            }
+            return
+        }
         // the call is slow on some phones, and made on every move of the finger it made the drag lag
-        val step = (fraction * steps).roundToInt()
+        val step = (clamped * steps).roundToInt()
         if (step == sentStep) return
         sentStep = step
         // some phones refuse volume changes in Do Not Disturb; the line just stays where it is
@@ -233,18 +254,35 @@ internal class MusicVolume(private val audio: AudioManager) {
     }
 
     fun release() {
+        val finalDrag = dragging
+        val cast = castProvider()
+        if (castActive && cast != null && finalDrag != null) {
+            runCatching { cast.setVolume(finalDrag.coerceIn(0f, 1f)) }
+        }
         dragging = null
         sentStep = -1
+        lastCastSent = -1f
         refresh()
     }
 }
 
-/** the music volume, following the volume keys while [listening] */
+/** the music volume, following the volume keys and Cast Wi-Fi speaker volume while [listening] */
 @Composable
 internal fun rememberMusicVolume(listening: Boolean): MusicVolume {
     val context = LocalContext.current
+    val playerConnection = com.swara.music.LocalPlayerConnection.current
+    val cast = playerConnection?.service?.castConnectionHandler
+    val isCasting by remember(cast) { cast?.isCasting ?: kotlinx.coroutines.flow.MutableStateFlow(false) }.collectAsState()
+    val castVol by remember(cast) { cast?.castVolume ?: kotlinx.coroutines.flow.MutableStateFlow(1f) }.collectAsState()
+    val castRef = androidx.compose.runtime.rememberUpdatedState(cast)
     val volume = remember(context) {
-        MusicVolume(context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+        MusicVolume(
+            audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager,
+            castProvider = { castRef.value },
+        )
+    }
+    androidx.compose.runtime.SideEffect {
+        volume.syncCast(isCasting, castVol)
     }
     DisposableEffect(volume, listening) {
         if (!listening) return@DisposableEffect onDispose { }

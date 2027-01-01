@@ -142,6 +142,9 @@ fun LibraryHomeScreen(
     val openTransfer = { kind: TransferKind -> menuState.showTransferSheet(kind, importViewModel) }
 
     // Swara v2.3.0: Swara Wrap dipindahkan terpusat ke Tab Statistik
+    var showLibraryPetCare by remember { mutableStateOf(false) }
+    val libIsPlaying = com.swara.music.LocalPlayerConnection.current?.isEffectivelyPlaying?.collectAsState()?.value == true
+
     BackHandler(enabled = tab != LibraryTab.All) { tab = LibraryTab.All }
     Box(modifier = modifier.fillMaxSize()) {
         LibraryScaffold(
@@ -159,10 +162,19 @@ fun LibraryHomeScreen(
             collapseProvider = { collapse.value },
             pureBlack = pureBlack,
             trailing = {
-                SearchAvatar(
-                    imageUrl = profilePicStr.ifBlank { null },
-                    onClick = { navController.navigateToTab("settings") },
-                )
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
+                        isPlaying = libIsPlaying,
+                        onClick = { showLibraryPetCare = true },
+                    )
+                    SearchAvatar(
+                        imageUrl = profilePicStr.ifBlank { null },
+                        onClick = { navController.navigateToTab("settings") },
+                    )
+                }
             },
             bottomInset = bottomInset,
         ) {
@@ -457,6 +469,13 @@ private fun LazyListScope.libraryAllTab(
                 modifier = Modifier.padding(horizontal = SearchHorizontalPadding),
             )
             Spacer(modifier = Modifier.height(10.dp))
+        }
+    
+        if (showLibraryPetCare) {
+            com.swara.music.ui.component.SwaraPetCareDialog(
+                isPlaying = libIsPlaying,
+                onDismiss = { showLibraryPetCare = false },
+            )
         }
     }
 

@@ -860,13 +860,15 @@ fun LyricsScreen(
 
             // Swara v2.2.2: Karaoke Mic (top) & Translate 文A (bottom) anchored at BottomStart,
             // horizontally aligned ("rata") with the Heart & Chevron stack at BottomEnd on both Phone Portrait & Tablet Landscape.
-            SwaraLyricsActionToolbar(
-                hasLyrics = lines.isNotEmpty(),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 10.dp)
-                    .graphicsLayer { alpha = (1f - immersion * 0.72f).coerceIn(0.28f, 1f) },
-            )
+            if (immersion < 0.99f) {
+                SwaraLyricsActionToolbar(
+                    hasLyrics = lines.isNotEmpty(),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 10.dp)
+                        .graphicsLayer { alpha = (1f - immersion).coerceIn(0f, 1f) },
+                )
+            }
         }
 
     }

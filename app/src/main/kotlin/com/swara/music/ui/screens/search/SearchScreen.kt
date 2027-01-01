@@ -285,13 +285,25 @@ fun SearchScreen(
             }
         }
 
+        var showSearchPetCare by remember { mutableStateOf(false) }
+        val searchIsPlaying = com.swara.music.LocalPlayerConnection.current?.isEffectivelyPlaying?.collectAsState()?.value == true
+
         SearchGlassTopBar(
             glassState = glassState,
             progressProvider = progressProvider,
             pureBlack = pureBlack,
             title = stringResource(R.string.search),
             trailing = {
-                SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
+                        isPlaying = searchIsPlaying,
+                        onClick = { showSearchPetCare = true },
+                    )
+                    SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
+                }
             },
         ) {
             Row(
@@ -372,6 +384,13 @@ fun SearchScreen(
                     commit(spoken)
                 },
                 onDismiss = { showSoundSearch = false },
+            )
+        }
+    
+        if (showSearchPetCare) {
+            com.swara.music.ui.component.SwaraPetCareDialog(
+                isPlaying = searchIsPlaying,
+                onDismiss = { showSearchPetCare = false },
             )
         }
     }

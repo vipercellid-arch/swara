@@ -1565,7 +1565,17 @@ private fun PlayerSheet(
                                 letTouchesThroughWhenHidden()
                             }
                     ) {
-                        if (isFlagship && !lyricsMounted && !studioEngaged) {
+                        // Swara Pets 2.0: Optional animated Mini-Pet playfully bouncing above song title
+                        if (!lyricsMounted && !studioEngaged) {
+                            com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                                isPlaying = isPlaying,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerHorizontalPadding)
+                                    .padding(bottom = 4.dp),
+                            )
+                        }
+                        if (isFlagship && !lyricsMounted) {
                             com.swara.music.ui.utils.OwnScope {
                                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                                 val bestPartProgress by playerConnection.progressState.collectAsState()
@@ -1573,14 +1583,14 @@ private fun PlayerSheet(
                                 val durationMs = bestPartProgress.duration.takeIf { it > 0L }
                                     ?: playerConnection.player.duration.takeIf { it > 0L }
                                     ?: 0L
-                                val canJumpBest = durationMs > 45_000L
+                                val canJumpBest = studioEngaged || durationMs > 45_000L
                                 if (canJumpBest) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = PlayerHorizontalPadding)
                                             .padding(bottom = 10.dp),
-                                        horizontalArrangement = Arrangement.Center,
+                                        horizontalArrangement = if (studioEngaged) Arrangement.spacedBy(8.dp) else Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Row(
@@ -1588,8 +1598,8 @@ private fun PlayerSheet(
                                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
-                                                .background(Color.White.copy(alpha = 0.14f))
-                                                .clickable {
+                                                .background(Color.White.copy(alpha = 0.16f))
+                                                .clickable(enabled = !studioEngaged && durationMs > 45_000L) {
                                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                                     swaraPlayerHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
                                                     val bestMs = computeBestPartMs(bestPartLyrics?.lyrics, durationMs)
@@ -1605,11 +1615,22 @@ private fun PlayerSheet(
                                                 modifier = Modifier.size(12.dp),
                                             )
                                             androidx.compose.material3.Text(
-                                                text = "Bagian Terbaik",
-                                                color = Color.White.copy(alpha = 0.92f),
+                                                text = if (studioEngaged) "+ Bagian Terbaik" else "Bagian Terbaik",
+                                                color = Color.White.copy(alpha = 0.94f),
                                                 fontSize = 11.5.sp,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                                 letterSpacing = (-0.1).sp,
+                                            )
+                                        }
+                                        if (studioEngaged) {
+                                            androidx.compose.material3.Text(
+                                                text = "♫ Melodi mengalun lembut di malam ini...",
+                                                color = Color.White.copy(alpha = 0.82f),
+                                                fontSize = 11.sp,
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }

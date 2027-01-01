@@ -537,6 +537,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.swara.music.ui.screens.gesture.CustomisationScreen(navController = navController)
     }
 
+    composable(com.swara.music.ui.screens.settings.PerformanceSettingsRoute) {
+        com.swara.music.ui.screens.settings.PerformanceSettingsScreen(navController = navController)
+    }
+
 
     composable("audio_lab") {
         com.swara.music.ui.screens.audiolab.AudioLabScreen(navController = navController)

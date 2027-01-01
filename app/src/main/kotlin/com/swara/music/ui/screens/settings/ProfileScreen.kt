@@ -415,6 +415,18 @@ fun ProfileScreen(navController: NavController) {
                             text = stringResource(R.string.swara_nav_profile),
                             style = PageTitle.copy(fontFamily = activeFont, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = primaryText),
                         )
+                        var showProfilePetCare by remember { mutableStateOf(false) }
+                        val profIsPlaying = com.swara.music.LocalPlayerConnection.current?.isEffectivelyPlaying?.collectAsState()?.value == true
+                        com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
+                            isPlaying = profIsPlaying,
+                            onClick = { showProfilePetCare = true },
+                        )
+                        if (showProfilePetCare) {
+                            com.swara.music.ui.component.SwaraPetCareDialog(
+                                isPlaying = profIsPlaying,
+                                onDismiss = { showProfilePetCare = false },
+                            )
+                        }
                     }
                     Box(
                         contentAlignment = Alignment.Center,

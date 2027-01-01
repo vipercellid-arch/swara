@@ -132,7 +132,6 @@ fun PlayerActionMenu(
     val download by remember(downloadUtil, songId) {
         if (songId != null) downloadUtil.getDownload(songId) else flowOf(null)
     }.collectAsState(initial = null)
-    val librarySong by remember(database, songId) { database.song(songId) }.collectAsState(initial = null)
     // only a song autoplay picked is ours to stop recommending, a song you chose yourself stays as it is
     val queue by playerConnection.queueSnapshot.collectAsState()
     val isAutoplaySong = queue.items.getOrNull(queue.currentIndex)?.isAutoplay == true
@@ -515,6 +514,33 @@ fun PlayerActionMenu(
                 Spacer(modifier = Modifier.height(8.dp))
                 FloatingLyricsRow()
                 Spacer(modifier = Modifier.height(8.dp))
+                run {
+                    val (notifLyrics, setNotifLyrics) = rememberPreference(com.swara.music.constants.NotificationLyricsKey, defaultValue = false)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MenuRowSurface)
+                            .clickable { setNotifLyrics(!notifLyrics) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        SheetIcon(R.drawable.lyrics)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "Lirik di Notifikasi",
+                            color = MenuOnSurface,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppSwitch(
+                            checked = notifLyrics,
+                            onCheckedChange = setNotifLyrics,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
                     icon = R.drawable.speed,
                     title = stringResource(R.string.video_mode_speed),
@@ -539,14 +565,7 @@ fun PlayerActionMenu(
                     title = if (trackInfo.liked) stringResource(R.string.menu_remove_from_liked) else stringResource(R.string.menu_add_to_liked),
                     onClick = { playerConnection.toggleLike() },
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                val inLibrary = librarySong?.song?.inLibrary != null
-                MenuRow(
-                    icon = if (inLibrary) R.drawable.library_add_check else R.drawable.library_add,
-                    title = if (inLibrary) stringResource(R.string.remove_from_library) else stringResource(R.string.add_to_library),
-                    enabled = currentMetadata != null,
-                    onClick = { playerConnection.toggleLibrary() },
-                )
+
                 Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
                     icon = R.drawable.edit,

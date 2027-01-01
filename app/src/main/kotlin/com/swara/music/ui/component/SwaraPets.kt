@@ -1,6 +1,7 @@
 package com.swara.music.ui.component
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,16 +13,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,19 +27,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,9 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -76,7 +80,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.swara.music.constants.SwaraGlassModeKey
+import com.swara.music.constants.HideSwaraPetKey
+import com.swara.music.constants.ShowPetOnPlayerKey
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.ui.theme.SwaraThemeState
 import com.swara.music.utils.rememberPreference
@@ -113,7 +118,7 @@ enum class SwaraPetSpecies(
     ),
     MOCHI(
         id = "mochi",
-        defaultName = "Mochi",
+        defaultName = "Mochio",
         tagline = "Blob Kosmik Ceria",
         primaryColor = Color(0xFFFDA4AF),
         secondaryColor = Color(0xFFFECDD3),
@@ -122,26 +127,43 @@ enum class SwaraPetSpecies(
 
     companion object {
         fun fromId(id: String?): SwaraPetSpecies =
-            entries.firstOrNull { it.id == id } ?: LUMI
+            entries.firstOrNull { it.id == id } ?: MOCHI
+    }
+}
+
+enum class SwaraPetOutfit(
+    val id: String,
+    val label: String,
+    val unlockLevel: Int,
+) {
+    NONE("none", "Polos", 1),
+    HEADPHONES("headphones", "Headphone", 1),
+    BEANIE("beanie", "Topi Rajut", 2),
+    SCARF("scarf", "Syal Hangat", 4),
+    STAR_GLASSES("stars", "Kacamata", 6),
+    CROWN("crown", "Mahkota", 8);
+
+    companion object {
+        fun fromId(id: String?): SwaraPetOutfit =
+            entries.firstOrNull { it.id == id } ?: HEADPHONES
     }
 }
 
 enum class SwaraPetStage(
     val label: String,
-    val minFeeds: Int,
-    val nextFeeds: Int,
+    val minLevel: Int,
     val baseScale: Float,
 ) {
-    BABY("Bayi", 0, 5, 0.74f),
-    TEEN("Remaja", 5, 15, 0.88f),
-    ADULT("Dewasa", 15, 30, 1.00f),
-    LEGEND("Legenda", 30, 50, 1.12f);
+    BABY("Bayi", 1, 0.78f),
+    TEEN("Remaja", 3, 0.90f),
+    ADULT("Dewasa", 6, 1.02f),
+    LEGEND("Legenda", 9, 1.12f);
 
     companion object {
-        fun fromFeeds(feeds: Int): SwaraPetStage = when {
-            feeds >= 30 -> LEGEND
-            feeds >= 15 -> ADULT
-            feeds >= 5 -> TEEN
+        fun fromLevel(level: Int): SwaraPetStage = when {
+            level >= 9 -> LEGEND
+            level >= 6 -> ADULT
+            level >= 3 -> TEEN
             else -> BABY
         }
     }
@@ -149,40 +171,38 @@ enum class SwaraPetStage(
 
 data class SwaraPetProfile(
     val adopted: Boolean = false,
-    val species: SwaraPetSpecies = SwaraPetSpecies.LUMI,
-    val name: String = "Lumi",
-    val feedCount: Int = 0,
-    val snacks: Int = 5,
-    val energy: Int = 85,
+    val species: SwaraPetSpecies = SwaraPetSpecies.MOCHI,
+    val name: String = "Mochio",
+    val totalXp: Int = 0,
+    val todayListeningSeconds: Int = 0,
+    val todaySongsCount: Int = 0,
     val streakDays: Int = 1,
-    val lastCheckInDate: String = "",
+    val lastActiveDate: String = "",
+    val outfit: SwaraPetOutfit = SwaraPetOutfit.HEADPHONES,
 ) {
-    val stage: SwaraPetStage get() = SwaraPetStage.fromFeeds(feedCount)
+    companion object {
+        /** Daily listening target = 20 minutes (1200 seconds) for full daily XP & warmth. */
+        const val DAILY_TARGET_SECONDS = 1200
+        const val MAX_LEVEL = 10
+        const val XP_PER_LEVEL = 120
+    }
 
-    /** Smoothly grows larger as feedCount increases within & across stages. */
+    val level: Int get() = ((totalXp / XP_PER_LEVEL) + 1).coerceIn(1, MAX_LEVEL)
+    val stage: SwaraPetStage get() = SwaraPetStage.fromLevel(level)
+    val isChilly: Boolean get() = todayListeningSeconds < 30
+    val todayMinutes: Int get() = (todayListeningSeconds / 60).coerceAtMost(20)
+    val dailyProgress: Float get() = (todayListeningSeconds.toFloat() / DAILY_TARGET_SECONDS).coerceIn(0f, 1f)
+    val levelProgress: Float
+        get() = if (level >= MAX_LEVEL) 1f else ((totalXp % XP_PER_LEVEL).toFloat() / XP_PER_LEVEL).coerceIn(0f, 1f)
     val growthScale: Float
-        get() {
-            val s = stage
-            val span = (s.nextFeeds - s.minFeeds).coerceAtLeast(1)
-            val progress = ((feedCount - s.minFeeds).toFloat() / span).coerceIn(0f, 1f)
-            return (s.baseScale + progress * 0.08f).coerceAtMost(1.20f)
-        }
-
-    val stageProgress: Float
-        get() {
-            val s = stage
-            if (s == SwaraPetStage.LEGEND) return 1f
-            val span = (s.nextFeeds - s.minFeeds).coerceAtLeast(1)
-            return ((feedCount - s.minFeeds).toFloat() / span).coerceIn(0f, 1f)
-        }
-
-    val feedsToNextStage: Int
-        get() = (stage.nextFeeds - feedCount).coerceAtLeast(0)
+        get() = (stage.baseScale + levelProgress * 0.06f).coerceAtMost(1.18f)
 }
 
 object SwaraPetStore {
-    private const val PREF_NAME = "swara_pets_v1"
+    private const val PREF_NAME = "swara_pets_v2"
+    private const val LEGACY_PREF = "swara_pets_v1"
     private val stateRef: MutableState<SwaraPetProfile?> = mutableStateOf(null)
+    private var lastSongIdTracked: String? = null
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -191,34 +211,55 @@ object SwaraPetStore {
         stateRef.value?.let { return it }
         val p = prefs(context)
         val today = runCatching { LocalDate.now().toString() }.getOrDefault("")
+
+        // Seamless one-time migration from v1 if user already adopted a pet
+        if (!p.contains("adopted")) {
+            val legacy = context.applicationContext.getSharedPreferences(LEGACY_PREF, Context.MODE_PRIVATE)
+            if (legacy.getBoolean("adopted", false)) {
+                val migrated = SwaraPetProfile(
+                    adopted = true,
+                    species = SwaraPetSpecies.fromId(legacy.getString("species", "mochi")),
+                    name = legacy.getString("name", "Mochio").orEmpty().ifBlank { "Mochio" },
+                    totalXp = (legacy.getInt("feed_count", 0) * 20).coerceAtLeast(0),
+                    todayListeningSeconds = 0,
+                    todaySongsCount = 0,
+                    streakDays = legacy.getInt("streak_days", 1).coerceAtLeast(1),
+                    lastActiveDate = legacy.getString("last_date", today).orEmpty(),
+                    outfit = SwaraPetOutfit.HEADPHONES,
+                )
+                return persist(context, migrated)
+            }
+        }
+
         val lastDate = p.getString("last_date", "").orEmpty()
         var streak = p.getInt("streak_days", 1).coerceAtLeast(1)
-        var snacks = p.getInt("snacks", 5)
-        var energy = p.getInt("energy", 85).coerceIn(20, 100)
+        var todaySeconds = p.getInt("today_seconds", 0).coerceAtLeast(0)
+        var todaySongs = p.getInt("today_songs", 0).coerceAtLeast(0)
         val adopted = p.getBoolean("adopted", false)
 
         if (adopted && today.isNotBlank() && lastDate != today) {
             val yesterday = runCatching { LocalDate.now().minusDays(1).toString() }.getOrDefault("")
             streak = if (lastDate == yesterday) streak + 1 else 1
-            snacks = (snacks + 3).coerceAtMost(99)
-            energy = (energy - 10).coerceAtLeast(45)
+            todaySeconds = 0
+            todaySongs = 0
             p.edit()
                 .putString("last_date", today)
                 .putInt("streak_days", streak)
-                .putInt("snacks", snacks)
-                .putInt("energy", energy)
+                .putInt("today_seconds", 0)
+                .putInt("today_songs", 0)
                 .apply()
         }
 
         val profile = SwaraPetProfile(
             adopted = adopted,
-            species = SwaraPetSpecies.fromId(p.getString("species", "lumi")),
-            name = p.getString("name", "Lumi").orEmpty().ifBlank { "Lumi" },
-            feedCount = p.getInt("feed_count", 0).coerceAtLeast(0),
-            snacks = snacks,
-            energy = energy,
+            species = SwaraPetSpecies.fromId(p.getString("species", "mochi")),
+            name = p.getString("name", "Mochio").orEmpty().ifBlank { "Mochio" },
+            totalXp = p.getInt("total_xp", 0).coerceAtLeast(0),
+            todayListeningSeconds = todaySeconds,
+            todaySongsCount = todaySongs,
             streakDays = streak,
-            lastCheckInDate = today,
+            lastActiveDate = today,
+            outfit = SwaraPetOutfit.fromId(p.getString("outfit", "headphones")),
         )
         stateRef.value = profile
         return profile
@@ -229,11 +270,12 @@ object SwaraPetStore {
             .putBoolean("adopted", profile.adopted)
             .putString("species", profile.species.id)
             .putString("name", profile.name)
-            .putInt("feed_count", profile.feedCount)
-            .putInt("snacks", profile.snacks)
-            .putInt("energy", profile.energy)
+            .putInt("total_xp", profile.totalXp)
+            .putInt("today_seconds", profile.todayListeningSeconds)
+            .putInt("today_songs", profile.todaySongsCount)
             .putInt("streak_days", profile.streakDays)
-            .putString("last_date", profile.lastCheckInDate)
+            .putString("last_date", profile.lastActiveDate)
+            .putString("outfit", profile.outfit.id)
             .apply()
         stateRef.value = profile
         return profile
@@ -248,38 +290,57 @@ object SwaraPetStore {
                 adopted = true,
                 species = species,
                 name = cleanName,
-                feedCount = 0,
-                snacks = 6,
-                energy = 90,
+                totalXp = 20,
+                todayListeningSeconds = 0,
+                todaySongsCount = 0,
                 streakDays = 1,
-                lastCheckInDate = today,
+                lastActiveDate = today,
+                outfit = SwaraPetOutfit.HEADPHONES,
             ),
         )
     }
 
-    fun feed(context: Context): SwaraPetProfile {
+    /**
+     * Automatically grows pet from genuine music listening with a daily cap (20 mins/day = 120 XP/day).
+     * Eliminates manual spam-feeding!
+     */
+    fun recordListeningTick(context: Context, deltaSeconds: Int, currentSongId: String?): SwaraPetProfile {
         val cur = load(context)
-        val nextSnacks = if (cur.snacks > 0) cur.snacks - 1 else 0
+        if (!cur.adopted || deltaSeconds <= 0) return cur
+        val songIncrement = if (!currentSongId.isNullOrBlank() && currentSongId != lastSongIdTracked) {
+            lastSongIdTracked = currentSongId
+            1
+        } else 0
+
+        val prevCapped = cur.todayListeningSeconds.coerceAtMost(SwaraPetProfile.DAILY_TARGET_SECONDS)
+        val nextSeconds = (cur.todayListeningSeconds + deltaSeconds).coerceAtMost(SwaraPetProfile.DAILY_TARGET_SECONDS * 2)
+        val nextCapped = nextSeconds.coerceAtMost(SwaraPetProfile.DAILY_TARGET_SECONDS)
+
+        // Earn 1 XP per 10 seconds of daily listening (max 120 XP/day)
+        val xpDelta = (nextCapped / 10) - (prevCapped / 10)
+        val nextSongs = (cur.todaySongsCount + songIncrement).coerceAtMost(99)
+        if (xpDelta == 0 && songIncrement == 0 && nextSeconds == cur.todayListeningSeconds) return cur
+
         return persist(
             context,
             cur.copy(
-                feedCount = cur.feedCount + 1,
-                snacks = nextSnacks,
-                energy = (cur.energy + 15).coerceAtMost(100),
+                totalXp = cur.totalXp + xpDelta.coerceAtLeast(0),
+                todayListeningSeconds = nextSeconds,
+                todaySongsCount = nextSongs,
             ),
         )
-    }
-
-    fun rewardListeningSnack(context: Context, amount: Int = 1): SwaraPetProfile {
-        val cur = load(context)
-        if (!cur.adopted) return cur
-        return persist(context, cur.copy(snacks = (cur.snacks + amount).coerceAtMost(99)))
     }
 
     fun rename(context: Context, newName: String): SwaraPetProfile {
         val cur = load(context)
         val clean = newName.trim().take(18).ifBlank { cur.species.defaultName }
         return persist(context, cur.copy(name = clean))
+    }
+
+    fun equipOutfit(context: Context, outfit: SwaraPetOutfit): SwaraPetProfile {
+        val cur = load(context)
+        if (cur.level < outfit.unlockLevel) return cur
+        return persist(context, cur.copy(outfit = outfit))
     }
 
     fun changeSpecies(context: Context, species: SwaraPetSpecies): SwaraPetProfile {
@@ -290,18 +351,16 @@ object SwaraPetStore {
     @Composable
     fun rememberProfile(): SwaraPetProfile {
         val context = LocalContext.current
-        if (stateRef.value == null) {
-            load(context)
-        }
+        if (stateRef.value == null) load(context)
         return stateRef.value ?: load(context)
     }
 }
 
 /**
- * Rich Canvas-drawn animated fantasy creature for Swara Pets.
- * Supports idle float, breathing squash/stretch, periodic blink,
- * music-reactive bounce + floating notes, tap-to-pet joyful jump + hearts,
- * eating animation, and visual growth by stage.
+ * Animated Canvas Swara Pet v2.0 with:
+ * - Warm singing/bouncing mode when playing music
+ * - Cute chilly/sleepy wrapped-blanket state when user hasn't listened yet today
+ * - Unlockable Outfit / Accessories rendering (Headphones, Beanie, Scarf, Star Glasses, Crown)
  */
 @Composable
 fun SwaraPetAvatar(
@@ -310,19 +369,29 @@ fun SwaraPetAvatar(
     growthScale: Float,
     isPlaying: Boolean,
     isHappy: Boolean = false,
-    isEating: Boolean = false,
+    isChilly: Boolean = false,
+    outfit: SwaraPetOutfit = SwaraPetOutfit.HEADPHONES,
     size: Dp = 76.dp,
     modifier: Modifier = Modifier,
 ) {
-    val infinite = rememberInfiniteTransition(label = "swaraPetLife")
+    val infinite = rememberInfiniteTransition(label = "swaraPetLife2")
     val bobPhase by infinite.animateFloat(
         initialValue = 0f,
         targetValue = (2f * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isPlaying) 1150 else 2400, easing = LinearEasing),
+            animation = tween(durationMillis = if (isPlaying) 1050 else if (isChilly) 3200 else 2300, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "petBob",
+    )
+    val shiverPhase by infinite.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 120, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "petShiver",
     )
     val notePhase by infinite.animateFloat(
         initialValue = 0f,
@@ -332,15 +401,6 @@ fun SwaraPetAvatar(
             repeatMode = RepeatMode.Restart,
         ),
         label = "petNotes",
-    )
-    val orbitAngle by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "petOrbit",
     )
 
     var isBlinking by remember { mutableStateOf(false) }
@@ -354,20 +414,10 @@ fun SwaraPetAvatar(
     }
 
     val jumpOffset = remember { Animatable(0f) }
-    val eatPulse = remember { Animatable(1f) }
     LaunchedEffect(isHappy) {
         if (isHappy) {
             jumpOffset.animateTo(-14f, spring(dampingRatio = 0.45f, stiffness = 520f))
             jumpOffset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 360f))
-        }
-    }
-    LaunchedEffect(isEating) {
-        if (isEating) {
-            repeat(3) {
-                eatPulse.animateTo(1.16f, tween(110, easing = FastOutSlowInEasing))
-                eatPulse.animateTo(0.94f, tween(110, easing = FastOutSlowInEasing))
-            }
-            eatPulse.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 400f))
         }
     }
 
@@ -381,937 +431,384 @@ fun SwaraPetAvatar(
         modifier = modifier
             .size(size)
             .graphicsLayer {
-                val bobY = sin(bobPhase) * (if (isPlaying) 5.5f else 3.2f)
+                val bobY = sin(bobPhase) * (if (isPlaying) 5.5f else if (isChilly) 1.5f else 3.0f)
                 translationY = bobY + jumpOffset.value
-                val breathe = 1f + sin(bobPhase) * (if (isPlaying) 0.045f else 0.022f)
-                val finalScale = animatedGrowth * eatPulse.value
-                scaleX = finalScale * (2f - breathe)
-                scaleY = finalScale * breathe
+                translationX = if (isChilly && !isPlaying) shiverPhase * 1.4f else 0f
+                val breathe = 1f + sin(bobPhase) * (if (isPlaying) 0.045f else 0.02f)
+                scaleX = animatedGrowth * (2f - breathe)
+                scaleY = animatedGrowth * breathe
             },
     ) {
         val cx = this.size.width / 2f
-        val cy = this.size.height * 0.54f
+        val cy = this.size.height * 0.56f
         val r = this.size.minDimension * 0.30f
 
-        // Soft outer aura glow (stronger at Teen/Adult/Legend)
-        val auraAlpha = when (stage) {
-            SwaraPetStage.BABY -> 0.22f
-            SwaraPetStage.TEEN -> 0.32f
-            SwaraPetStage.ADULT -> 0.40f
-            SwaraPetStage.LEGEND -> 0.50f
-        }
+        // Soft ambient glow
+        val glowCol = if (isChilly && !isPlaying) Color(0xFF93C5FD) else species.glowColor
         drawCircle(
             brush = Brush.radialGradient(
-                0f to species.glowColor.copy(alpha = auraAlpha),
+                0f to glowCol.copy(alpha = if (isPlaying) 0.42f else 0.24f),
                 1f to Color.Transparent,
                 center = Offset(cx, cy),
-                radius = r * 1.65f,
+                radius = r * 1.85f,
             ),
-            radius = r * 1.65f,
+            radius = r * 1.85f,
             center = Offset(cx, cy),
         )
 
         // Ground shadow
         drawOval(
-            color = Color.Black.copy(alpha = 0.16f),
-            topLeft = Offset(cx - r * 0.72f, this.size.height * 0.87f),
-            size = Size(r * 1.44f, r * 0.24f),
+            color = Color.Black.copy(alpha = 0.14f),
+            topLeft = Offset(cx - r * 0.65f, cy + r * 0.92f),
+            size = Size(r * 1.3f, r * 0.26f),
         )
 
-        // Adult & Legend orbiting sound ring
-        if (stage == SwaraPetStage.ADULT || stage == SwaraPetStage.LEGEND) {
-            rotate(degrees = orbitAngle * 0.4f, pivot = Offset(cx, cy)) {
-                drawOval(
-                    color = species.glowColor.copy(alpha = 0.42f),
-                    topLeft = Offset(cx - r * 1.38f, cy - r * 0.46f),
-                    size = Size(r * 2.76f, r * 0.92f),
-                    style = Stroke(width = (r * 0.08f).coerceAtLeast(1.5f)),
-                )
-            }
-        }
+        // Body
+        val bodyBrush = Brush.verticalGradient(
+            0f to species.secondaryColor,
+            0.55f to species.primaryColor,
+            1f to species.glowColor,
+            startY = cy - r,
+            endY = cy + r,
+        )
+        drawCircle(brush = bodyBrush, radius = r, center = Offset(cx, cy))
 
-        // Species body
+        // Specular top gloss on body
+        drawOval(
+            color = Color.White.copy(alpha = 0.35f),
+            topLeft = Offset(cx - r * 0.48f, cy - r * 0.78f),
+            size = Size(r * 0.55f, r * 0.26f),
+        )
+
+        // Species antennas / ears
         when (species) {
-            SwaraPetSpecies.LUMI -> drawLumiCloud(cx, cy, r, species)
-            SwaraPetSpecies.ECHO -> drawEchoStar(cx, cy, r, species, orbitAngle)
-            SwaraPetSpecies.MOCHI -> drawMochiBlob(cx, cy, r, species, bobPhase)
-        }
-
-        // Legend crown halo / Teen sprout sparkle
-        when (stage) {
-            SwaraPetStage.LEGEND -> {
-                val crownY = cy - r * 1.18f
-                val crownPath = Path().apply {
-                    moveTo(cx - r * 0.36f, crownY + r * 0.16f)
-                    lineTo(cx - r * 0.28f, crownY - r * 0.18f)
-                    lineTo(cx - r * 0.08f, crownY + r * 0.02f)
-                    lineTo(cx, crownY - r * 0.28f)
-                    lineTo(cx + r * 0.08f, crownY + r * 0.02f)
-                    lineTo(cx + r * 0.28f, crownY - r * 0.18f)
-                    lineTo(cx + r * 0.36f, crownY + r * 0.16f)
+            SwaraPetSpecies.MOCHI -> {
+                val antL = Offset(cx - r * 0.34f, cy - r * 1.18f)
+                val antR = Offset(cx + r * 0.34f, cy - r * 1.18f)
+                drawLine(species.primaryColor, Offset(cx - r * 0.22f, cy - r * 0.85f), antL, strokeWidth = r * 0.11f, cap = StrokeCap.Round)
+                drawLine(species.primaryColor, Offset(cx + r * 0.22f, cy - r * 0.85f), antR, strokeWidth = r * 0.11f, cap = StrokeCap.Round)
+                drawCircle(species.glowColor, radius = r * 0.12f, center = antL)
+                drawCircle(species.glowColor, radius = r * 0.12f, center = antR)
+            }
+            SwaraPetSpecies.LUMI -> {
+                drawCircle(species.secondaryColor, radius = r * 0.34f, center = Offset(cx - r * 0.72f, cy + r * 0.12f))
+                drawCircle(species.secondaryColor, radius = r * 0.34f, center = Offset(cx + r * 0.72f, cy + r * 0.12f))
+            }
+            SwaraPetSpecies.ECHO -> {
+                val earL = Path().apply {
+                    moveTo(cx - r * 0.65f, cy - r * 0.55f)
+                    lineTo(cx - r * 0.85f, cy - r * 1.15f)
+                    lineTo(cx - r * 0.25f, cy - r * 0.85f)
                     close()
                 }
-                drawPath(crownPath, color = Color(0xFFFACC15))
+                val earR = Path().apply {
+                    moveTo(cx + r * 0.65f, cy - r * 0.55f)
+                    lineTo(cx + r * 0.85f, cy - r * 1.15f)
+                    lineTo(cx + r * 0.25f, cy - r * 0.85f)
+                    close()
+                }
+                drawPath(earL, species.primaryColor)
+                drawPath(earR, species.primaryColor)
             }
-            SwaraPetStage.TEEN, SwaraPetStage.ADULT -> {
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.85f),
-                    radius = r * 0.12f,
-                    center = Offset(cx + r * 0.86f, cy - r * 0.82f),
-                )
-            }
-            SwaraPetStage.BABY -> Unit
         }
 
-        // Expressive Face
-        drawPetFace(
-            cx = cx,
-            cy = cy + r * 0.04f,
-            r = r,
-            isHappy = isHappy || isEating,
-            isBlinking = isBlinking,
-            isEating = isEating,
-        )
+        // Chilly cozy blanket overlay when user hasn't listened yet today
+        if (isChilly && !isPlaying) {
+            drawRoundRect(
+                color = Color(0xFFFDE68A).copy(alpha = 0.88f),
+                topLeft = Offset(cx - r * 0.96f, cy + r * 0.18f),
+                size = Size(r * 1.92f, r * 0.82f),
+                cornerRadius = CornerRadius(r * 0.35f, r * 0.35f),
+            )
+        }
 
-        // Floating music notes when playing
+        // Eyes & Mouth
+        val eyeY = cy - r * 0.06f
+        val eyeOffsetX = r * 0.32f
+        val eyeColor = Color(0xFF1F1624)
+        if (isBlinking || (isChilly && !isPlaying)) {
+            drawLine(eyeColor, Offset(cx - eyeOffsetX - r * 0.12f, eyeY), Offset(cx - eyeOffsetX + r * 0.12f, eyeY), strokeWidth = r * 0.09f, cap = StrokeCap.Round)
+            drawLine(eyeColor, Offset(cx + eyeOffsetX - r * 0.12f, eyeY), Offset(cx + eyeOffsetX + r * 0.12f, eyeY), strokeWidth = r * 0.09f, cap = StrokeCap.Round)
+        } else {
+            drawCircle(eyeColor, radius = r * 0.12f, center = Offset(cx - eyeOffsetX, eyeY))
+            drawCircle(eyeColor, radius = r * 0.12f, center = Offset(cx + eyeOffsetX, eyeY))
+            drawCircle(Color.White, radius = r * 0.045f, center = Offset(cx - eyeOffsetX - r * 0.04f, eyeY - r * 0.04f))
+            drawCircle(Color.White, radius = r * 0.045f, center = Offset(cx + eyeOffsetX - r * 0.04f, eyeY - r * 0.04f))
+        }
+
+        // Cheeks
+        drawOval(Color(0xFFFF6B8B).copy(alpha = 0.38f), Offset(cx - r * 0.62f, cy + r * 0.08f), Size(r * 0.24f, r * 0.14f))
+        drawOval(Color(0xFFFF6B8B).copy(alpha = 0.38f), Offset(cx + r * 0.38f, cy + r * 0.08f), Size(r * 0.24f, r * 0.14f))
+
+        // Mouth
+        val mouthPath = Path().apply {
+            if (isChilly && !isPlaying) {
+                moveTo(cx - r * 0.12f, cy + r * 0.18f)
+                quadraticTo(cx, cy + r * 0.10f, cx + r * 0.12f, cy + r * 0.18f)
+            } else {
+                moveTo(cx - r * 0.16f, cy + r * 0.12f)
+                quadraticTo(cx, cy + r * 0.28f, cx + r * 0.16f, cy + r * 0.12f)
+            }
+        }
+        drawPath(mouthPath, color = eyeColor, style = Stroke(width = r * 0.08f, cap = StrokeCap.Round))
+
+        // Outfit & Accessories
+        when (outfit) {
+            SwaraPetOutfit.HEADPHONES -> {
+                drawArc(
+                    color = Color(0xFF334155),
+                    startAngle = 190f,
+                    sweepAngle = 160f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 1.06f, cy - r * 1.08f),
+                    size = Size(r * 2.12f, r * 2.0f),
+                    style = Stroke(width = r * 0.14f, cap = StrokeCap.Round),
+                )
+                drawRoundRect(Color(0xFF1E293B), Offset(cx - r * 1.18f, cy - r * 0.22f), Size(r * 0.26f, r * 0.50f), CornerRadius(r * 0.12f, r * 0.12f))
+                drawRoundRect(Color(0xFF1E293B), Offset(cx + r * 0.92f, cy - r * 0.22f), Size(r * 0.26f, r * 0.50f), CornerRadius(r * 0.12f, r * 0.12f))
+            }
+            SwaraPetOutfit.BEANIE -> {
+                drawArc(
+                    color = Color(0xFFE11D48),
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                    topLeft = Offset(cx - r * 0.85f, cy - r * 1.25f),
+                    size = Size(r * 1.70f, r * 1.1f),
+                )
+                drawCircle(Color(0xFFFDA4AF), radius = r * 0.18f, center = Offset(cx, cy - r * 1.28f))
+            }
+            SwaraPetOutfit.SCARF -> {
+                drawRoundRect(
+                    color = Color(0xFFF59E0B),
+                    topLeft = Offset(cx - r * 0.85f, cy + r * 0.42f),
+                    size = Size(r * 1.70f, r * 0.28f),
+                    cornerRadius = CornerRadius(r * 0.14f, r * 0.14f),
+                )
+            }
+            SwaraPetOutfit.STAR_GLASSES -> {
+                drawCircle(Color(0xFFFACC15), radius = r * 0.24f, center = Offset(cx - eyeOffsetX, eyeY), style = Stroke(width = r * 0.08f))
+                drawCircle(Color(0xFFFACC15), radius = r * 0.24f, center = Offset(cx + eyeOffsetX, eyeY), style = Stroke(width = r * 0.08f))
+                drawLine(Color(0xFFFACC15), Offset(cx - r * 0.08f, eyeY), Offset(cx + r * 0.08f, eyeY), strokeWidth = r * 0.07f)
+            }
+            SwaraPetOutfit.CROWN -> {
+                val crown = Path().apply {
+                    moveTo(cx - r * 0.42f, cy - r * 0.88f)
+                    lineTo(cx - r * 0.48f, cy - r * 1.32f)
+                    lineTo(cx - r * 0.18f, cy - r * 1.06f)
+                    lineTo(cx, cy - r * 1.40f)
+                    lineTo(cx + r * 0.18f, cy - r * 1.06f)
+                    lineTo(cx + r * 0.48f, cy - r * 1.32f)
+                    lineTo(cx + r * 0.42f, cy - r * 0.88f)
+                    close()
+                }
+                drawPath(crown, Color(0xFFFACC15))
+            }
+            SwaraPetOutfit.NONE -> Unit
+        }
+
+        // Music notes when playing
         if (isPlaying) {
-            val ny1 = cy - r * 0.8f - notePhase * r * 1.1f
-            val nx1 = cx + r * 0.95f + sin(notePhase * 2f * PI).toFloat() * r * 0.2f
-            val alpha1 = (1f - notePhase).coerceIn(0f, 1f)
+            val yFloat = cy - r * 0.9f - notePhase * r * 0.7f
+            val xFloat = cx + r * 0.85f + sin(notePhase * 2f * PI).toFloat() * r * 0.2f
             drawCircle(
-                color = species.glowColor.copy(alpha = alpha1),
-                radius = r * 0.13f,
-                center = Offset(nx1, ny1),
+                color = species.glowColor.copy(alpha = (1f - notePhase).coerceIn(0f, 1f)),
+                radius = r * 0.11f,
+                center = Offset(xFloat, yFloat),
             )
             drawLine(
-                color = species.glowColor.copy(alpha = alpha1),
-                start = Offset(nx1 + r * 0.10f, ny1),
-                end = Offset(nx1 + r * 0.10f, ny1 - r * 0.36f),
-                strokeWidth = (r * 0.08f).coerceAtLeast(1.5f),
+                color = species.glowColor.copy(alpha = (1f - notePhase).coerceIn(0f, 1f)),
+                start = Offset(xFloat + r * 0.09f, yFloat),
+                end = Offset(xFloat + r * 0.09f, yFloat - r * 0.34f),
+                strokeWidth = r * 0.06f,
                 cap = StrokeCap.Round,
             )
         }
-
-        // Floating heart/sparkle particles when petted or eating
-        if (isHappy || isEating) {
-            val particleColor = if (isEating) Color(0xFFFACC15) else Color(0xFFFB7185)
-            for (i in 0 until 3) {
-                val angle = (-125f + i * 35f) * (PI / 180f)
-                val dist = r * 1.32f
-                val px = cx + cos(angle).toFloat() * dist
-                val py = cy + sin(angle).toFloat() * dist
-                drawCircle(color = particleColor, radius = r * 0.13f, center = Offset(px, py))
-            }
-        }
-    }
-}
-
-private fun DrawScope.drawLumiCloud(cx: Float, cy: Float, r: Float, species: SwaraPetSpecies) {
-    val bodyBrush = Brush.verticalGradient(
-        0f to Color.White,
-        0.55f to species.secondaryColor,
-        1f to species.primaryColor,
-        startY = cy - r * 1.1f,
-        endY = cy + r * 1.0f,
-    )
-    drawCircle(brush = bodyBrush, radius = r * 0.88f, center = Offset(cx, cy))
-    drawCircle(brush = bodyBrush, radius = r * 0.62f, center = Offset(cx - r * 0.62f, cy + r * 0.16f))
-    drawCircle(brush = bodyBrush, radius = r * 0.62f, center = Offset(cx + r * 0.62f, cy + r * 0.16f))
-    drawCircle(brush = bodyBrush, radius = r * 0.56f, center = Offset(cx - r * 0.32f, cy - r * 0.42f))
-    drawCircle(brush = bodyBrush, radius = r * 0.56f, center = Offset(cx + r * 0.32f, cy - r * 0.42f))
-    // Specular highlight
-    drawOval(
-        color = Color.White.copy(alpha = 0.55f),
-        topLeft = Offset(cx - r * 0.48f, cy - r * 0.72f),
-        size = Size(r * 0.55f, r * 0.24f),
-    )
-}
-
-private fun DrawScope.drawEchoStar(cx: Float, cy: Float, r: Float, species: SwaraPetSpecies, orbitAngle: Float) {
-    val starPath = Path()
-    val points = 5
-    val outer = r * 1.12f
-    val inner = r * 0.62f
-    for (i in 0 until points * 2) {
-        val radius = if (i % 2 == 0) outer else inner
-        val angle = (i * PI / points) - PI / 2.0
-        val x = cx + cos(angle).toFloat() * radius
-        val y = cy + sin(angle).toFloat() * radius
-        if (i == 0) starPath.moveTo(x, y) else starPath.lineTo(x, y)
-    }
-    starPath.close()
-    drawPath(
-        path = starPath,
-        brush = Brush.radialGradient(
-            0f to Color.White,
-            0.45f to species.secondaryColor,
-            1f to species.primaryColor,
-            center = Offset(cx - r * 0.15f, cy - r * 0.2f),
-            radius = r * 1.25f,
-        ),
-    )
-    // Orbiting mini crystal dot
-    val rad = (orbitAngle * PI / 180.0)
-    drawCircle(
-        color = Color.White.copy(alpha = 0.9f),
-        radius = r * 0.14f,
-        center = Offset(cx + cos(rad).toFloat() * r * 1.25f, cy + sin(rad).toFloat() * r * 0.55f),
-    )
-}
-
-private fun DrawScope.drawMochiBlob(cx: Float, cy: Float, r: Float, species: SwaraPetSpecies, phase: Float) {
-    val earWiggle = sin(phase) * r * 0.08f
-    // Cute cosmic antennae ears
-    drawLine(
-        color = species.primaryColor,
-        start = Offset(cx - r * 0.35f, cy - r * 0.72f),
-        end = Offset(cx - r * 0.55f, cy - r * 1.18f + earWiggle),
-        strokeWidth = (r * 0.14f).coerceAtLeast(2f),
-        cap = StrokeCap.Round,
-    )
-    drawCircle(
-        color = species.glowColor,
-        radius = r * 0.16f,
-        center = Offset(cx - r * 0.55f, cy - r * 1.22f + earWiggle),
-    )
-    drawLine(
-        color = species.primaryColor,
-        start = Offset(cx + r * 0.35f, cy - r * 0.72f),
-        end = Offset(cx + r * 0.55f, cy - r * 1.18f - earWiggle),
-        strokeWidth = (r * 0.14f).coerceAtLeast(2f),
-        cap = StrokeCap.Round,
-    )
-    drawCircle(
-        color = species.glowColor,
-        radius = r * 0.16f,
-        center = Offset(cx + r * 0.55f, cy - r * 1.22f - earWiggle),
-    )
-
-    // Plump mochi body
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            0f to Color.White,
-            0.35f to species.secondaryColor,
-            1f to species.primaryColor,
-            startY = cy - r,
-            endY = cy + r,
-        ),
-        topLeft = Offset(cx - r * 0.96f, cy - r * 0.84f),
-        size = Size(r * 1.92f, r * 1.68f),
-        cornerRadius = CornerRadius(r * 0.85f, r * 0.85f),
-    )
-    // Glossy jelly highlight
-    drawOval(
-        color = Color.White.copy(alpha = 0.62f),
-        topLeft = Offset(cx - r * 0.52f, cy - r * 0.62f),
-        size = Size(r * 0.44f, r * 0.20f),
-    )
-}
-
-private fun DrawScope.drawPetFace(
-    cx: Float,
-    cy: Float,
-    r: Float,
-    isHappy: Boolean,
-    isBlinking: Boolean,
-    isEating: Boolean,
-) {
-    val eyeInk = Color(0xFF18181B)
-    val eyeSpacing = r * 0.34f
-    val eyeY = cy - r * 0.06f
-    val eyeR = r * 0.12f
-
-    // Rosy cheeks
-    drawOval(
-        color = Color(0xFFFB7185).copy(alpha = 0.38f),
-        topLeft = Offset(cx - eyeSpacing - r * 0.22f, eyeY + r * 0.14f),
-        size = Size(r * 0.26f, r * 0.14f),
-    )
-    drawOval(
-        color = Color(0xFFFB7185).copy(alpha = 0.38f),
-        topLeft = Offset(cx + eyeSpacing - r * 0.04f, eyeY + r * 0.14f),
-        size = Size(r * 0.26f, r * 0.14f),
-    )
-
-    if (isHappy) {
-        // Happy ^ ^ curved eyes
-        val stroke = Stroke(width = (r * 0.10f).coerceAtLeast(1.8f), cap = StrokeCap.Round)
-        for (dir in listOf(-1f, 1f)) {
-            val ex = cx + dir * eyeSpacing
-            val path = Path().apply {
-                moveTo(ex - eyeR, eyeY + eyeR * 0.3f)
-                quadraticTo(ex, eyeY - eyeR * 1.1f, ex + eyeR, eyeY + eyeR * 0.3f)
-            }
-            drawPath(path, color = eyeInk, style = stroke)
-        }
-    } else if (isBlinking) {
-        val strokeW = (r * 0.09f).coerceAtLeast(1.6f)
-        for (dir in listOf(-1f, 1f)) {
-            val ex = cx + dir * eyeSpacing
-            drawLine(eyeInk, Offset(ex - eyeR, eyeY), Offset(ex + eyeR, eyeY), strokeWidth = strokeW, cap = StrokeCap.Round)
-        }
-    } else {
-        for (dir in listOf(-1f, 1f)) {
-            val ex = cx + dir * eyeSpacing
-            drawCircle(color = eyeInk, radius = eyeR, center = Offset(ex, eyeY))
-            drawCircle(
-                color = Color.White,
-                radius = eyeR * 0.38f,
-                center = Offset(ex - eyeR * 0.28f, eyeY - eyeR * 0.28f),
-            )
-        }
-    }
-
-    // Mouth
-    val mouthY = eyeY + r * 0.22f
-    if (isEating) {
-        drawCircle(color = Color(0xFFE11D48), radius = r * 0.12f, center = Offset(cx, mouthY))
-    } else {
-        val smilePath = Path().apply {
-            moveTo(cx - r * 0.13f, mouthY - r * 0.02f)
-            quadraticTo(cx, mouthY + r * 0.14f, cx + r * 0.13f, mouthY - r * 0.02f)
-        }
-        drawPath(
-            smilePath,
-            color = eyeInk,
-            style = Stroke(width = (r * 0.08f).coerceAtLeast(1.5f), cap = StrokeCap.Round),
-        )
     }
 }
 
 /**
- * Animated Mini-Pet badge that slides gracefully beside the "Beranda" title when scrolling.
- */
-@Composable
-fun SwaraMiniPetBadge(
-    visible: Boolean,
-    isPlaying: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val profile = SwaraPetStore.rememberProfile()
-    if (!profile.adopted) return
-    val isLight = SwaraThemeState.isLight
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInHorizontally(initialOffsetX = { -it / 2 }) + fadeIn(tween(240)) + scaleIn(initialScale = 0.78f),
-        exit = slideOutHorizontally(targetOffsetX = { -it / 2 }) + fadeOut(tween(180)) + scaleOut(targetScale = 0.78f),
-        modifier = modifier,
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isLight) Color.White.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.12f),
-                )
-                .border(
-                    width = 0.8.dp,
-                    color = profile.species.glowColor.copy(alpha = 0.45f),
-                    shape = CircleShape,
-                )
-                .clickable(onClick = onClick),
-        ) {
-            SwaraPetAvatar(
-                species = profile.species,
-                stage = profile.stage,
-                growthScale = 0.86f,
-                isPlaying = isPlaying,
-                size = 30.dp,
-            )
-        }
-    }
-}
-
-/**
- * Home Card for Swara Pets.
- * - Tablet Landscape Bento Column 3: compact = false (vertical luxury glass card)
- * - Phone Home (Bento / Showcase / Pulse): compact = true (sleek horizontal glass card)
+ * Compact Home Card for Swara Pets 2.0:
+ * NO manual "Makan" spam button — displays live listening progress, warmth/chilly state, & streak!
  */
 @Composable
 fun SwaraPetHomeCard(
     isPlaying: Boolean,
-    compact: Boolean,
+    compact: Boolean = true,
     onOpenCare: () -> Unit,
     onOpenAdopt: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
+    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
+    if (hidden) return
+
     val profile = SwaraPetStore.rememberProfile()
     val isLight = SwaraThemeState.isLight
-    val (swaraGlassMode) = rememberPreference(SwaraGlassModeKey, defaultValue = "glass")
-    val isGlass = swaraGlassMode != "solid"
-
-    var isHappy by remember { mutableStateOf(false) }
-    var isEating by remember { mutableStateOf(false) }
-
-    val cardShape = RoundedCornerShape(24.dp)
-    val ink = if (isLight) Color(0xFF101218) else Color.White
-    val subInk = ink.copy(alpha = 0.64f)
-    val cardBg = when {
-        isLight && isGlass -> Color.White.copy(alpha = 0.72f)
-        isLight -> Color.White
-        isGlass -> Color(0xFF161820).copy(alpha = 0.72f)
-        else -> Color(0xFF141519)
-    }
-    val borderCol = if (isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.14f)
+    val cardBg = if (isLight) Color.White else Color(0xFF13141A)
+    val cardBorder = if (isLight) Color(0xFFE2E6F0) else Color.White.copy(alpha = 0.09f)
+    val textPrimary = if (isLight) Color(0xFF101218) else Color.White
+    val textSecondary = if (isLight) Color(0xFF5A6070) else Color(0xFFA1A1A6)
 
     if (!profile.adopted) {
-        // Unadopted prompt card on Home
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .clip(cardShape)
+                .clip(RoundedCornerShape(22.dp))
                 .background(cardBg)
-                .border(1.dp, borderCol, cardShape)
+                .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
                 .clickable(onClick = onOpenAdopt)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             SwaraPetAvatar(
-                species = SwaraPetSpecies.LUMI,
+                species = SwaraPetSpecies.MOCHI,
                 stage = SwaraPetStage.BABY,
                 growthScale = 0.85f,
                 isPlaying = isPlaying,
-                size = 54.dp,
+                size = 52.dp,
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Adopsi Swara Pet",
-                    color = ink,
-                    fontFamily = InterFontFamily,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Pilih 1 dari 3 teman musik & beri makan agar tumbuh besar!",
-                    color = subInk,
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    maxLines = 2,
-                )
+                Text("Adopsi Swara Pet", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = textPrimary)
+                Text("Tumbuh otomatis saat kamu dengar musik", fontFamily = InterFontFamily, fontSize = 12.sp, color = textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(ink)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .background(if (isLight) Color(0xFF101218) else Color.White)
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
             ) {
-                Text(
-                    text = "Pilih",
-                    color = if (isLight) Color.White else Color.Black,
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text("Pilih", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (isLight) Color.White else Color.Black)
             }
         }
         return
     }
 
-    val triggerPet: () -> Unit = {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        scope.launch {
-            isHappy = true
-            delay(850)
-            isHappy = false
-        }
-    }
-    val triggerFeed: () -> Unit = {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        SwaraPetStore.feed(context)
-        scope.launch {
-            isEating = true
-            delay(900)
-            isEating = false
-        }
-    }
-
+    val tint = if (profile.isChilly && !isPlaying) Color(0xFF60A5FA) else profile.species.primaryColor
     if (compact) {
-        // Phone Horizontal Liquid Glass Card
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .clip(cardShape)
-                .background(cardBg)
+                .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.horizontalGradient(
-                        0f to profile.species.glowColor.copy(alpha = if (isLight) 0.14f else 0.18f),
-                        0.55f to Color.Transparent,
+                        0f to tint.copy(alpha = if (isLight) 0.14f else 0.16f),
+                        1f to cardBg,
                     ),
                 )
-                .border(1.dp, borderCol, cardShape)
+                .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
                 .clickable(onClick = onOpenCare)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(62.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = triggerPet,
-                    ),
-            ) {
-                SwaraPetAvatar(
-                    species = profile.species,
-                    stage = profile.stage,
-                    growthScale = profile.growthScale,
-                    isPlaying = isPlaying,
-                    isHappy = isHappy,
-                    isEating = isEating,
-                    size = 60.dp,
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = profile.name,
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            SwaraPetAvatar(
+                species = profile.species,
+                stage = profile.stage,
+                growthScale = profile.growthScale,
+                isPlaying = isPlaying,
+                isChilly = profile.isChilly,
+                outfit = profile.outfit,
+                size = 54.dp,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(profile.name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(profile.species.glowColor.copy(alpha = 0.22f))
+                            .background(tint.copy(alpha = 0.22f))
                             .padding(horizontal = 7.dp, vertical = 2.dp),
                     ) {
-                        Text(
-                            text = profile.stage.label,
-                            color = ink,
-                            fontFamily = InterFontFamily,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Text("Lv.${profile.level} • 🔥 ${profile.streakDays}h", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = textPrimary)
                     }
                 }
-                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = if (isPlaying) {
-                        "Sedang menikmati musik · Streak ${profile.streakDays}h"
-                    } else {
-                        "Pakan ${profile.feedCount}x · Energi ${profile.energy}%"
-                    },
-                    color = subInk,
+                    text = if (profile.isChilly && !isPlaying) "Putar musik hari ini agar ${profile.name} hangat" else "Dengar ${profile.todayMinutes}/20 mnt hari ini",
                     fontFamily = InterFontFamily,
                     fontSize = 11.5.sp,
+                    color = textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(6.dp))
-                // Growth progress bar
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(5.dp)
                         .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.10f)),
+                        .background(if (isLight) Color(0xFFE5E7EB) else Color.White.copy(alpha = 0.12f)),
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(profile.stageProgress.coerceIn(0.06f, 1f))
+                            .fillMaxWidth(profile.dailyProgress.coerceAtLeast(0.04f))
                             .height(5.dp)
                             .clip(CircleShape)
-                            .background(profile.species.glowColor),
+                            .background(tint),
                     )
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(profile.species.glowColor.copy(alpha = if (isLight) 0.22f else 0.28f))
-                    .border(0.8.dp, profile.species.glowColor.copy(alpha = 0.45f), CircleShape)
-                    .clickable(onClick = triggerFeed)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = "Makan",
-                    color = ink,
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                )
             }
         }
     } else {
-        // Tablet Landscape Bento Column 3 Vertical Card
+        // Tablet Bento 3rd Column Card
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
             modifier = modifier
-                .fillMaxWidth()
-                .clip(cardShape)
-                .background(cardBg)
+                .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.verticalGradient(
-                        0f to profile.species.glowColor.copy(alpha = if (isLight) 0.16f else 0.22f),
-                        0.6f to Color.Transparent,
+                        0f to tint.copy(alpha = if (isLight) 0.16f else 0.18f),
+                        1f to cardBg,
                     ),
                 )
-                .border(1.dp, borderCol, cardShape)
+                .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
                 .clickable(onClick = onOpenCare)
-                .padding(16.dp),
+                .padding(14.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Swara Pets",
-                    color = subInk,
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Swara Pets", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = textSecondary)
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(profile.species.glowColor.copy(alpha = 0.22f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .background(tint.copy(alpha = 0.22f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
-                    Text(
-                        text = "${profile.stage.label} · ${profile.streakDays}h",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text("Lv.${profile.level} · 🔥${profile.streakDays}h", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = textPrimary)
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(96.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = triggerPet,
-                    ),
-            ) {
-                SwaraPetAvatar(
-                    species = profile.species,
-                    stage = profile.stage,
-                    growthScale = profile.growthScale,
-                    isPlaying = isPlaying,
-                    isHappy = isHappy,
-                    isEating = isEating,
-                    size = 92.dp,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = profile.name,
-                color = ink,
-                fontFamily = InterFontFamily,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            SwaraPetAvatar(
+                species = profile.species,
+                stage = profile.stage,
+                growthScale = profile.growthScale,
+                isPlaying = isPlaying,
+                isChilly = profile.isChilly,
+                outfit = profile.outfit,
+                size = 86.dp,
             )
-            Text(
-                text = if (isPlaying) "Lagi joget bareng musik" else "Makan ${profile.feedCount}x · Energi ${profile.energy}%",
-                color = subInk,
-                fontFamily = InterFontFamily,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(ink.copy(alpha = 0.10f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(profile.stageProgress.coerceIn(0.06f, 1f))
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(profile.species.glowColor),
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.09f))
-                        .clickable(onClick = triggerPet)
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "Elus",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .background(profile.species.glowColor.copy(alpha = 0.30f))
-                        .border(0.8.dp, profile.species.glowColor.copy(alpha = 0.50f), CircleShape)
-                        .clickable(onClick = triggerFeed)
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "Beri Makan",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * First-Time Adoption Popup for new / unadopted accounts.
- * Lets user choose 1 of 3 animated fantasy pets (Lumi, Echo, Mochi) and give it a custom name.
- */
-@Composable
-fun SwaraPetAdoptionDialog(
-    onDismiss: () -> Unit,
-    onAdopted: () -> Unit,
-) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val isLight = SwaraThemeState.isLight
-    val ink = if (isLight) Color(0xFF101218) else Color.White
-    val subInk = ink.copy(alpha = 0.65f)
-    val surfaceBg = if (isLight) Color(0xFFF7F8FC).copy(alpha = 0.96f) else Color(0xFF14161D).copy(alpha = 0.95f)
-    val borderCol = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
-
-    var selectedSpecies by remember { mutableStateOf(SwaraPetSpecies.LUMI) }
-    var petName by remember { mutableStateOf(SwaraPetSpecies.LUMI.defaultName) }
-    var userEditedName by remember { mutableStateOf(false) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        val shape = RoundedCornerShape(28.dp)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .widthIn(max = 420.dp)
-                .shadow(28.dp, shape)
-                .clip(shape)
-                .background(surfaceBg)
-                .border(1.dp, borderCol, shape)
-                .padding(22.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(selectedSpecies.glowColor.copy(alpha = 0.20f))
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(profile.name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textPrimary)
                 Text(
-                    text = "BARU DI SWARA",
-                    color = ink,
+                    text = if (profile.isChilly && !isPlaying) "Kedinginan · Putar musik!" else "Dengar ${profile.todayMinutes}/20 mnt",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp,
+                    fontSize = 11.5.sp,
+                    color = textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "Pilih Swara Pet Pertamamu",
-                color = ink,
-                fontFamily = InterFontFamily,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Rawat dan beri makan terus supaya teman musikmu tumbuh makin besar dari Bayi hingga Legenda.",
-                color = subInk,
-                fontFamily = InterFontFamily,
-                fontSize = 12.5.sp,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            // 3 Animated Pet Pickers
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                SwaraPetSpecies.entries.forEach { species ->
-                    val selected = species == selectedSpecies
-                    val itemShape = RoundedCornerShape(20.dp)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(itemShape)
-                            .background(
-                                if (selected) species.glowColor.copy(alpha = if (isLight) 0.18f else 0.26f)
-                                else ink.copy(alpha = 0.05f),
-                            )
-                            .border(
-                                width = if (selected) 1.5.dp else 0.8.dp,
-                                color = if (selected) species.glowColor else borderCol,
-                                shape = itemShape,
-                            )
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedSpecies = species
-                                if (!userEditedName) petName = species.defaultName
-                            }
-                            .padding(vertical = 12.dp, horizontal = 6.dp),
-                    ) {
-                        SwaraPetAvatar(
-                            species = species,
-                            stage = SwaraPetStage.BABY,
-                            growthScale = if (selected) 0.96f else 0.80f,
-                            isPlaying = selected,
-                            isHappy = selected,
-                            size = 64.dp,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = species.defaultName,
-                            color = ink,
-                            fontFamily = InterFontFamily,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = species.tagline,
-                            color = subInk,
-                            fontFamily = InterFontFamily,
-                            fontSize = 10.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // Custom Name Input
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Beri Nama Pet-mu",
-                    color = subInk,
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-                )
+                Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(ink.copy(alpha = 0.07f))
-                        .border(1.dp, borderCol, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                ) {
-                    if (petName.isEmpty()) {
-                        Text(
-                            text = "Contoh: ${selectedSpecies.defaultName}",
-                            color = subInk,
-                            fontFamily = InterFontFamily,
-                            fontSize = 14.sp,
-                        )
-                    }
-                    BasicTextField(
-                        value = petName,
-                        onValueChange = {
-                            userEditedName = true
-                            petName = it.take(18)
-                        },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            color = ink,
-                            fontFamily = InterFontFamily,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        cursorBrush = SolidColor(selectedSpecies.glowColor),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(0.42f)
+                        .height(5.dp)
                         .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.08f))
-                        .clickable(onClick = onDismiss)
-                        .padding(vertical = 12.dp),
+                        .background(if (isLight) Color(0xFFE5E7EB) else Color.White.copy(alpha = 0.12f)),
                 ) {
-                    Text(
-                        text = "Nanti",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(0.58f)
-                        .clip(CircleShape)
-                        .background(selectedSpecies.glowColor)
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            SwaraPetStore.adopt(context, selectedSpecies, petName)
-                            onAdopted()
-                        }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Text(
-                        text = "Adopsi ${petName.trim().ifBlank { selectedSpecies.defaultName }}",
-                        color = Color.White,
-                        fontFamily = InterFontFamily,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(profile.dailyProgress.coerceAtLeast(0.05f))
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(tint),
                     )
                 }
             }
@@ -1320,7 +817,69 @@ fun SwaraPetAdoptionDialog(
 }
 
 /**
- * Interactive Care, Feed & Rename Modal when user taps their Swara Pet on Home or Header.
+ * Global Mini-Pet badge placed beside page titles ("Beranda", "Cari", "Pustaka", "Profil").
+ */
+@Composable
+fun SwaraMiniPetHeaderBadge(
+    isPlaying: Boolean,
+    onClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
+    val profile = SwaraPetStore.rememberProfile()
+    if (hidden || !profile.adopted) return
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        SwaraPetAvatar(
+            species = profile.species,
+            stage = profile.stage,
+            growthScale = 0.85f,
+            isPlaying = isPlaying,
+            isChilly = profile.isChilly,
+            outfit = profile.outfit,
+            size = 32.dp,
+        )
+    }
+}
+
+/**
+ * Optional animated Mini-Pet sitting playfully above the song title on the Player screen.
+ */
+@Composable
+fun SwaraPlayerMiniPetOverlay(
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
+    val (showOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
+    val profile = SwaraPetStore.rememberProfile()
+    if (hidden || !showOnPlayer || !profile.adopted) return
+
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        SwaraPetAvatar(
+            species = profile.species,
+            stage = profile.stage,
+            growthScale = 0.82f,
+            isPlaying = isPlaying,
+            isChilly = profile.isChilly,
+            outfit = profile.outfit,
+            size = 36.dp,
+        )
+    }
+}
+
+/**
+ * Full-Screen Swara Pets 2.0 Sanctuary (replaces old small popup dialog).
  */
 @Composable
 fun SwaraPetCareDialog(
@@ -1332,236 +891,522 @@ fun SwaraPetCareDialog(
     val scope = rememberCoroutineScope()
     val profile = SwaraPetStore.rememberProfile()
     val isLight = SwaraThemeState.isLight
-    val ink = if (isLight) Color(0xFF101218) else Color.White
-    val subInk = ink.copy(alpha = 0.65f)
-    val surfaceBg = if (isLight) Color(0xFFF7F8FC).copy(alpha = 0.96f) else Color(0xFF14161D).copy(alpha = 0.95f)
-    val borderCol = if (isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
+    val bg = if (isLight) Color(0xFFF6F7FB) else Color(0xFF0A0B10)
+    val cardBg = if (isLight) Color.White else Color(0xFF141620)
+    val cardBorder = if (isLight) Color(0xFFE3E7F0) else Color.White.copy(alpha = 0.09f)
+    val textPrimary = if (isLight) Color(0xFF101218) else Color.White
+    val textSecondary = if (isLight) Color(0xFF5A6070) else Color(0xFFA1A1A6)
 
-    var isHappy by remember { mutableStateOf(false) }
-    var isEating by remember { mutableStateOf(false) }
+    var happyPulse by remember { mutableStateOf(false) }
     var editingName by remember { mutableStateOf(false) }
     var draftName by remember(profile.name) { mutableStateOf(profile.name) }
-    var feedFeedback by remember { mutableIntStateOf(0) }
+    var showMenu by remember { mutableStateOf(false) }
+    val (showOnPlayer, setShowOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
+    val (_, setHidePet) = rememberPreference(HideSwaraPetKey, defaultValue = false)
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val shape = RoundedCornerShape(28.dp)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Box(
             modifier = Modifier
-                .padding(horizontal = 22.dp)
-                .widthIn(max = 400.dp)
-                .shadow(28.dp, shape)
-                .clip(shape)
-                .background(surfaceBg)
-                .border(1.dp, borderCol, shape)
-                .padding(22.dp),
+                .fillMaxSize()
+                .background(bg)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(profile.species.glowColor.copy(alpha = 0.22f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "${profile.stage.label} · Ukuran ${(profile.growthScale * 100).toInt()}%",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.08f))
-                        .clickable(onClick = onDismiss),
-                ) {
-                    Text("✕", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            Box(
-                contentAlignment = Alignment.Center,
+            Column(
                 modifier = Modifier
-                    .size(126.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            isHappy = true
-                            delay(850)
-                            isHappy = false
-                        }
-                    },
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SwaraPetAvatar(
-                    species = profile.species,
-                    stage = profile.stage,
-                    growthScale = profile.growthScale,
-                    isPlaying = isPlaying,
-                    isHappy = isHappy,
-                    isEating = isEating,
-                    size = 116.dp,
-                )
-            }
-
-            Spacer(Modifier.height(6.dp))
-
-            if (editingName) {
+                // Header: Back + Streak Counter + Menu ...
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ink.copy(alpha = 0.08f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(cardBg)
+                            .border(1.dp, cardBorder, CircleShape)
+                            .clickable(onClick = onDismiss),
                     ) {
-                        BasicTextField(
-                            value = draftName,
-                            onValueChange = { draftName = it.take(18) },
-                            singleLine = true,
-                            textStyle = TextStyle(color = ink, fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                            cursorBrush = SolidColor(profile.species.glowColor),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Icon(Icons.Rounded.ArrowBackIosNew, contentDescription = "Kembali", tint = textPrimary, modifier = Modifier.size(18.dp))
                     }
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(profile.species.glowColor)
-                            .clickable {
-                                SwaraPetStore.rename(context, draftName)
-                                editingName = false
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .background(Color(0xFFFF6B35).copy(alpha = 0.18f))
+                            .border(1.dp, Color(0xFFFF6B35).copy(alpha = 0.45f), CircleShape)
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
                     ) {
-                        Text("Simpan", color = Color.White, fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "🔥 ${profile.streakDays} Hari Runtunan",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = if (isLight) Color(0xFFC2410C) else Color(0xFFFFB088),
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(cardBg)
+                            .border(1.dp, cardBorder, CircleShape)
+                            .clickable { showMenu = !showMenu },
+                    ) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "Menu", tint = textPrimary, modifier = Modifier.size(20.dp))
                     }
                 }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.clickable { editingName = true },
+
+                // Inline Quick Menu (...)
+                AnimatedVisibility(visible = showMenu) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(cardBg)
+                            .border(1.dp, cardBorder, RoundedCornerShape(20.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    editingName = true
+                                    showMenu = false
+                                }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = textPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Ubah Nama Pet", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = textPrimary)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { setShowOnPlayer(!showOnPlayer) }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Text("Tampilkan Mini-Pet di Pemutar", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = textPrimary, modifier = Modifier.weight(1f))
+                            AppSwitch(checked = showOnPlayer, onCheckedChange = setShowOnPlayer)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, "Swara Pet-ku ${profile.name} sudah Level ${profile.level} dengan ${profile.streakDays} hari runtunan musik di Swara! 🎵🔥 https://swaraapp.my.id")
+                                    }
+                                    runCatching { context.startActivity(Intent.createChooser(shareIntent, "Bagikan Swara Pet")) }
+                                    showMenu = false
+                                }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, tint = textPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Bagikan ke Story / Sosmed", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = textPrimary)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    setHidePet(true)
+                                    onDismiss()
+                                }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Text("Sembunyikan Swara Pet", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFFEF4444))
+                        }
+                    }
+                }
+
+                // Pet Stage Hero
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                0f to profile.species.primaryColor.copy(alpha = if (isLight) 0.18f else 0.22f),
+                                1f to cardBg,
+                            ),
+                        )
+                        .border(1.dp, cardBorder, RoundedCornerShape(28.dp))
+                        .padding(20.dp),
                 ) {
-                    Text(
-                        text = profile.name,
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "✎",
-                        color = subInk,
-                        fontSize = 13.sp,
-                    )
+                    if (editingName) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BasicTextField(
+                                value = draftName,
+                                onValueChange = { if (it.length <= 18) draftName = it },
+                                singleLine = true,
+                                textStyle = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = textPrimary, textAlign = TextAlign.Center),
+                                cursorBrush = SolidColor(profile.species.glowColor),
+                                modifier = Modifier
+                                    .widthIn(min = 120.dp, max = 200.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isLight) Color(0xFFF1F5F9) else Color.White.copy(alpha = 0.08f))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(profile.species.glowColor)
+                                    .clickable {
+                                        SwaraPetStore.rename(context, draftName)
+                                        editingName = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text("Simpan", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+                            }
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.clickable { editingName = true },
+                        ) {
+                            Text(profile.name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = textPrimary)
+                            Icon(Icons.Rounded.Edit, contentDescription = "Edit Nama", tint = textSecondary, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Text("Level ${profile.level} • ${profile.stage.label}", fontFamily = InterFontFamily, fontSize = 13.sp, color = textSecondary)
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(154.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                happyPulse = true
+                                scope.launch {
+                                    delay(500)
+                                    happyPulse = false
+                                }
+                            },
+                    ) {
+                        SwaraPetAvatar(
+                            species = profile.species,
+                            stage = profile.stage,
+                            growthScale = profile.growthScale,
+                            isPlaying = isPlaying,
+                            isHappy = happyPulse,
+                            isChilly = profile.isChilly,
+                            outfit = profile.outfit,
+                            size = 136.dp,
+                        )
+                    }
+                    if (profile.isChilly && !isPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFFF97316).copy(alpha = 0.16f))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = "🎵 Putar musik hari ini agar ${profile.name} tetap hangat & tumbuh!",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.5.sp,
+                                color = if (isLight) Color(0xFF9A3412) else Color(0xFFFDBA74),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Target Dengar Harian", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = textPrimary)
+                                Text("${profile.todayMinutes}/20 mnt", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = profile.species.glowColor)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isLight) Color(0xFFE5E7EB) else Color.White.copy(alpha = 0.10f)),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(profile.dailyProgress.coerceAtLeast(0.03f))
+                                        .height(8.dp)
+                                        .clip(CircleShape)
+                                        .background(profile.species.glowColor),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Perjalanan Pertumbuhan (Lv.1 - Lv.10)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(cardBg)
+                        .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Perjalanan Pertumbuhan", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textPrimary)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for (lv in 1..SwaraPetProfile.MAX_LEVEL) {
+                            val reached = profile.level >= lv
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (reached) profile.species.glowColor.copy(alpha = 0.22f) else Color.Transparent)
+                                    .border(1.dp, if (reached) profile.species.glowColor else cardBorder, CircleShape)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = "Lv.$lv",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = if (profile.level == lv) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = if (reached) textPrimary else textSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Aksesoris & Outfit
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(cardBg)
+                        .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Aksesoris & Outfit", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textPrimary)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SwaraPetOutfit.entries.forEach { outfit ->
+                            val unlocked = profile.level >= outfit.unlockLevel
+                            val equipped = profile.outfit == outfit
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .width(86.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (equipped) profile.species.glowColor.copy(alpha = 0.18f) else Color.Transparent)
+                                    .border(1.dp, if (equipped) profile.species.glowColor else cardBorder, RoundedCornerShape(16.dp))
+                                    .clickable(enabled = unlocked) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        SwaraPetStore.equipOutfit(context, outfit)
+                                    }
+                                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
+                                    contentDescription = null,
+                                    tint = if (equipped) profile.species.glowColor else textSecondary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(outfit.label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = if (unlocked) textPrimary else textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (unlocked) (if (equipped) "Dipakai" else "Pakai") else "Lv.${outfit.unlockLevel}", fontFamily = InterFontFamily, fontSize = 10.sp, color = textSecondary)
+                            }
+                        }
+                    }
+                }
+
+                // Misi Dengar Harian
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(cardBg)
+                        .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Misi Dengar Harian", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textPrimary)
+                    MissionRow("Dengarkan musik 5 menit", "${profile.todayMinutes.coerceAtMost(5)}/5 mnt", profile.todayMinutes >= 5, textPrimary, textSecondary, profile.species.glowColor)
+                    MissionRow("Putar 3 lagu berbeda", "${profile.todaySongsCount.coerceAtMost(3)}/3 lagu", profile.todaySongsCount >= 3, textPrimary, textSecondary, profile.species.glowColor)
+                    MissionRow("Capai target hangat 20 menit", "${profile.todayMinutes}/20 mnt", profile.todayMinutes >= 20, textPrimary, textSecondary, profile.species.glowColor)
+                }
+
+                // Lencana Runtunan
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(cardBg)
+                        .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Lencana Runtunan", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textPrimary)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf(3, 10, 30, 100, 200).forEach { days ->
+                            val earned = profile.streakDays >= days
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(if (earned) Color(0xFFFF6B35).copy(alpha = 0.20f) else Color.Transparent)
+                                        .border(1.2.dp, if (earned) Color(0xFFFF6B35) else cardBorder, CircleShape),
+                                ) {
+                                    Text(if (earned) "🔥" else "🔒", fontSize = 18.sp)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text("${days}h", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = if (earned) textPrimary else textSecondary)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissionRow(
+    title: String,
+    progress: String,
+    done: Boolean,
+    textPrimary: Color,
+    textSecondary: Color,
+    accent: Color,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, color = textPrimary, modifier = Modifier.weight(1f))
+        Text(
+            text = if (done) "Selesai ✓" else progress,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            color = if (done) accent else textSecondary,
+        )
+    }
+}
+
+/**
+ * First-time Pet Adoption Dialog (3 Species + Custom Name).
+ */
+@Composable
+fun SwaraPetAdoptionDialog(
+    onDismiss: () -> Unit,
+    onAdopted: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isLight = SwaraThemeState.isLight
+    val cardBg = if (isLight) Color.White else Color(0xFF141620)
+    val cardBorder = if (isLight) Color(0xFFE3E7F0) else Color.White.copy(alpha = 0.12f)
+    val textPrimary = if (isLight) Color(0xFF101218) else Color.White
+    val textSecondary = if (isLight) Color(0xFF5A6070) else Color(0xFFA1A1A6)
+
+    var selected by remember { mutableStateOf(SwaraPetSpecies.MOCHI) }
+    var petName by remember { mutableStateOf(SwaraPetSpecies.MOCHI.defaultName) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(cardBg)
+                .border(1.dp, cardBorder, RoundedCornerShape(28.dp))
+                .padding(20.dp),
+        ) {
+            Text("Pilih Swara Pet-mu", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = textPrimary)
+            Text("Pet akan tumbuh dan membuka outfit baru otomatis setiap hari saat kamu mendengarkan musik.", fontFamily = InterFontFamily, fontSize = 12.5.sp, color = textSecondary, textAlign = TextAlign.Center)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwaraPetSpecies.entries.forEach { sp ->
+                    val active = selected == sp
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (active) sp.primaryColor.copy(alpha = 0.18f) else Color.Transparent)
+                            .border(1.2.dp, if (active) sp.glowColor else cardBorder, RoundedCornerShape(18.dp))
+                            .clickable {
+                                selected = sp
+                                petName = sp.defaultName
+                            }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        SwaraPetAvatar(species = sp, stage = SwaraPetStage.BABY, growthScale = 0.86f, isPlaying = active, size = 58.dp)
+                        Text(sp.defaultName, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = textPrimary)
+                    }
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = if (profile.stage == SwaraPetStage.LEGEND) {
-                    "Tahap Legenda tercapai! Total ${profile.feedCount}x makan · Streak ${profile.streakDays} hari"
-                } else {
-                    "Makan ${profile.feedsToNextStage}x lagi untuk tumbuh lebih besar · Streak ${profile.streakDays} hari"
-                },
-                color = subInk,
-                fontFamily = InterFontFamily,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(12.dp))
-            Box(
+            BasicTextField(
+                value = petName,
+                onValueChange = { if (it.length <= 18) petName = it },
+                singleLine = true,
+                textStyle = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = textPrimary, textAlign = TextAlign.Center),
+                cursorBrush = SolidColor(selected.glowColor),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape)
-                    .background(ink.copy(alpha = 0.10f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(profile.stageProgress.coerceIn(0.06f, 1f))
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(profile.species.glowColor),
-                )
-            }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (isLight) Color(0xFFF3F4F8) else Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            )
 
-            Spacer(Modifier.height(16.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(CircleShape)
+                    .background(selected.glowColor)
+                    .clickable {
+                        SwaraPetStore.adopt(context, selected, petName)
+                        onAdopted()
+                    },
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.08f))
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            scope.launch {
-                                isHappy = true
-                                delay(850)
-                                isHappy = false
-                            }
-                        }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Text(
-                        text = "Elus Pet",
-                        color = ink,
-                        fontFamily = InterFontFamily,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .clip(CircleShape)
-                        .background(profile.species.glowColor)
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            SwaraPetStore.feed(context)
-                            feedFeedback++
-                            scope.launch {
-                                isEating = true
-                                delay(850)
-                                isEating = false
-                            }
-                        }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Text(
-                        text = "Beri Makan (+Besar)",
-                        color = Color.White,
-                        fontFamily = InterFontFamily,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text("Adopsi ${petName.ifBlank { selected.defaultName }}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Color.White)
             }
         }
     }

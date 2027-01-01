@@ -536,12 +536,35 @@ internal fun RecapStoryHost(
     val periodShort = remember(data.stats.range, isId) { shortPeriodHeader(data.stats.range, isId) }
     val periodFull = remember(data.stats.range, isId) { fullPeriodTitle(data.stats.range, isId) }
 
+    var isClosing by remember { mutableStateOf(false) }
+    val exitScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isClosing) 0.88f else 1f,
+        animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing),
+        label = "recapExitScale",
+    )
+    val exitAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isClosing) 0f else 1f,
+        animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing),
+        label = "recapExitAlpha",
+    )
+    LaunchedEffect(isClosing) {
+        if (isClosing) {
+            delay(215)
+            onClosed()
+        }
+    }
+    val requestSmoothClose = {
+        if (!isClosing) {
+            isClosing = true
+        }
+    }
+
     Dialog(
         onDismissRequest = {
             if (sharingSlide != null) {
                 sharingSlide = null
             } else {
-                onClosed()
+                requestSmoothClose()
             }
         },
         properties = DialogProperties(
@@ -568,7 +591,12 @@ internal fun RecapStoryHost(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(Color.Black.copy(alpha = exitAlpha))
+                .graphicsLayer {
+                    scaleX = exitScale
+                    scaleY = exitScale
+                    alpha = exitAlpha
+                },
         ) {
             val useTabletFrame = maxWidth > 520.dp
             val frameShape = RoundedCornerShape(if (useTabletFrame) 28.dp else 0.dp)
@@ -592,7 +620,7 @@ internal fun RecapStoryHost(
                         if (sharingSlide != null) return@pointerInput
                         detectVerticalDragGestures(
                             onDragEnd = {
-                                if (dragAccum > 140f) onClosed()
+                                if (dragAccum > 140f) requestSmoothClose()
                                 dragAccum = 0f
                             },
                             onDragCancel = { dragAccum = 0f },
@@ -635,7 +663,7 @@ internal fun RecapStoryHost(
                         periodFull = periodFull,
                         isId = isId,
                         accent = palette.accent,
-                        onClose = onClosed,
+                        onClose = requestSmoothClose,
                         applySystemInsets = !useTabletFrame,
                     )
                 } else {
@@ -771,7 +799,7 @@ internal fun RecapStoryHost(
                                             .background(Color.White.copy(alpha = 0.14f))
                                             .clickable {
                                                 haptics.play(SwaraHaptic.Tap)
-                                                onClosed()
+                                                requestSmoothClose()
                                             },
                                     ) {
                                         Icon(
@@ -2632,97 +2660,127 @@ private fun SummarySlide(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 6.dp, bottom = 52.dp)
+            .padding(top = 2.dp, bottom = 52.dp)
             .replayEnter(delayMs = 100, durationMs = 500)
             .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF108578),
-                        Color(0xFF0A5268),
-                        Color(0xFF0B2948),
+            .background(Color(0xFF0A121C))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(28.dp)),
+    ) {
+        // Full-bleed #1 Artist Hero Banner at top (zero dead gap)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.36f)
+                .align(Alignment.TopCenter),
+        ) {
+            ReplayArtworkImage(
+                url = heroArtUrl,
+                sizePx = 720,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.16f),
+                            0.55f to Color(0xFF0A121C).copy(alpha = 0.65f),
+                            1f to Color(0xFF0A121C),
+                        ),
+                    ),
+            )
+        }
+
+        // Rich bottom editorial gradient
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.32f to Color(0xFF0A121C).copy(alpha = 0.85f),
+                        0.70f to Color(0xFF0B253A).copy(alpha = 0.96f),
+                        1f to Color(0xFF071320),
                     ),
                 ),
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(28.dp))
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-    ) {
+        )
+
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
-            // Top Row: Avatar + Big Period Title
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(2.dp, Color.White.copy(alpha = 0.42f), CircleShape),
+            // Top Editorial Header over Hero Art
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ReplayArtworkImage(
-                        url = heroArtUrl,
-                        sizePx = 320,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isId) "Kilas Balik" else "Your Wrap",
-                        color = Color.White.copy(alpha = 0.72f),
+                        text = if (isId) "SWARA WRAP" else "SWARA WRAP",
+                        color = Color(0xFF9DF7E5),
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.4.sp,
                     )
                     Text(
                         text = periodTitle,
-                        color = Color.White,
+                        color = Color.White.copy(alpha = 0.90f),
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 26.sp,
-                        letterSpacing = (-0.8).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (isId) {
-                            "${nf.format(stats.songCount)} lagu • ${nf.format(stats.artistCount)} artis"
-                        } else {
-                            "${nf.format(stats.songCount)} songs • ${nf.format(stats.artistCount)} artists"
-                        },
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
                     )
                 }
+                Spacer(Modifier.height(48.dp))
+                Text(
+                    text = data.heroArtist?.name ?: periodTitle,
+                    color = Color.White,
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 26.sp,
+                    letterSpacing = (-0.8).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (isId) {
+                        "Artis #1 · ${nf.format(stats.songCount)} lagu · ${nf.format(stats.artistCount)} artis"
+                    } else {
+                        "#1 Artist · ${nf.format(stats.songCount)} songs · ${nf.format(stats.artistCount)} artists"
+                    },
+                    color = Color.White.copy(alpha = 0.78f),
+                    fontFamily = InterFontFamily,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.18f)),
+                    .background(Color.White.copy(alpha = 0.16f)),
             )
 
-            // Middle: Spacious 2-Column Top 5 Artists | Top 5 Songs
+            // Middle: 2-Column Top 5 Artists | Top 5 Songs
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
-                        text = if (isId) "Artis Teratas" else "Top Artists",
+                        text = if (isId) "5 Artis Teratas" else "Top 5 Artists",
                         color = Color(0xFF9DF7E5),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                     )
                     data.artists.take(5).forEachIndexed { i, a ->
                         SummaryRankItem(rank = i + 1, label = a.name)
@@ -2730,15 +2788,15 @@ private fun SummarySlide(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
-                        text = if (isId) "Lagu Teratas" else "Top Songs",
+                        text = if (isId) "5 Lagu Teratas" else "Top 5 Songs",
                         color = Color(0xFF9DF7E5),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                     )
                     data.songs.take(5).forEachIndexed { i, s ->
                         SummaryRankItem(rank = i + 1, label = s.title)
@@ -2750,11 +2808,11 @@ private fun SummarySlide(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.18f)),
+                    .background(Color.White.copy(alpha = 0.16f)),
             )
 
-            // Bottom Totals + Brand Mark
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Bottom Totals + swaraapp.my.id Watermark
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -2765,7 +2823,7 @@ private fun SummarySlide(
                             text = if (isId) "Menit Mendengarkan" else "Minutes Listened",
                             color = Color.White.copy(alpha = 0.72f),
                             fontFamily = InterFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                         )
                         Text(
                             text = nf.format(totalMins),
@@ -2782,34 +2840,47 @@ private fun SummarySlide(
                             text = if (isId) "Genre Teratas" else "Top Genre",
                             color = Color.White.copy(alpha = 0.72f),
                             fontFamily = InterFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                         )
                         Text(
                             text = SwaraWrapShareRenderer.resolveFallbackGenre(data.stats),
                             color = Color.White,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Black,
-                            fontSize = 20.sp,
+                            fontSize = 19.sp,
                         )
                     }
                 }
 
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_mochy_mark),
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.90f),
-                        modifier = Modifier.size(14.dp),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_mochy_mark),
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.92f),
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "Swara",
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
+                    }
                     Text(
-                        text = "Swara",
-                        color = Color.White.copy(alpha = 0.90f),
+                        text = "swaraapp.my.id",
+                        color = Color.White.copy(alpha = 0.65f),
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.5.sp,
                     )
                 }
             }

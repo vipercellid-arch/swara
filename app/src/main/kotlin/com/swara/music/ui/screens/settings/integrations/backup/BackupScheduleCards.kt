@@ -69,17 +69,6 @@ internal fun BackupScheduleCards(connected: Boolean) {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
-    StorageCardColumn {
-        CardHeader(icon = R.drawable.cloud, title = "Sinkronisasi 1 File Tunggal") {
-            Text("Aktif", style = storageText(14f, FontWeight.Bold))
-        }
-        Text(
-            "Swara menyimpan 1 file cadangan terbaru (swara-cloud-sync.zip) yang terus diperbarui di tempat. Perangkat lain pada akun Google yang sama otomatis tersinkronisasi saat cadangan baru tersedia.",
-            style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
-            modifier = Modifier.padding(top = 8.dp),
-        )
-    }
 }
 
 // the same header the storage page's cache card has: a small light disc with the icon, the title, then whatever sits on the right

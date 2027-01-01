@@ -587,8 +587,9 @@ fun SwaraShowcaseHomeTop(
 }
 
 /**
- * Opsi 3: Gaya Beranda PULSE (Minimalist Quick-Play)
- * Grid 2x2 ubin kapsul putar cepat + chip pintasan + daftar Mulai Mendengarkan ultra-bersih.
+ * Opsi 3: Gaya Beranda PULSE v2.7.1 (Selera Kamu + Pet Strip + 2x2 Visual Mosaic + Wave Editorial)
+ * Rombak total dengan identitas unik: SwaraPet di atas, pengubah selera (Akrab / Campur / Baru),
+ * dek mosaik visual 2x2 dengan tombol putar, dan kartu editorial horizontal.
  */
 @Composable
 fun SwaraPulseHomeTop(
@@ -608,26 +609,110 @@ fun SwaraPulseHomeTop(
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val font = activeSwaraFontFamily()
     val topInset = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
-    val tileBg = if (isLight) Color.White else Color(0xFF15161D)
-    val tileBorder = if (isLight) Color(0xFFE2E5EE) else Color.White.copy(alpha = 0.08f)
+    val cardBg = if (isLight) Color.White else Color(0xFF15161D)
+    val cardBorder = if (isLight) Color(0xFFE2E5EE) else Color.White.copy(alpha = 0.09f)
     val textPrimary = if (isLight) Color(0xFF101218) else Color.White
-    val textSecondary = if (isLight) Color(0xFF5A6070) else Color.White.copy(alpha = 0.60f)
-    val dividerColor = if (isLight) Color(0xFFE6E8F0) else Color.White.copy(alpha = 0.07f)
+    val textSecondary = if (isLight) Color(0xFF5A6070) else Color.White.copy(alpha = 0.64f)
+
+    // 0 = Akrab, 1 = Campur, 2 = Baru
+    var tasteIndex by remember { mutableStateOf(0) }
+    val tasteLabels = listOf("Akrab", "Campur", "Baru")
+
+    val curatedSongs = remember(startSongs, tasteIndex) {
+        when (tasteIndex) {
+            1 -> startSongs.shuffled(kotlin.random.Random(42))
+            2 -> startSongs.reversed()
+            else -> startSongs
+        }
+    }
+    val mosaicItems = remember(quickItems, tasteIndex) {
+        val list = when (tasteIndex) {
+            1 -> quickItems.shuffled(kotlin.random.Random(77))
+            2 -> quickItems.reversed()
+            else -> quickItems
+        }
+        list.take(4)
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = topInset + 76.dp, start = SwaraHomeInset, end = SwaraHomeInset, bottom = 22.dp),
+            .padding(top = topInset + 72.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 2x2 Quick-Resume Pill Tiles
-        val tiles = quickItems.take(4)
-        if (tiles.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                tiles.chunked(2).forEach { pair ->
+        // 1. Swara Pet Strip di paling atas (hidup dan langsung terlihat)
+        SwaraPetHomeCard(
+            isPlaying = isPlaying,
+            compact = true,
+            onOpenCare = onOpenPetCare,
+            onOpenAdopt = onOpenPetAdopt,
+            modifier = Modifier.padding(horizontal = SwaraHomeInset),
+        )
+
+        // 2. Pengubah "Selera Kamu": Akrab / Campur / Baru
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SwaraHomeInset),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Selera Kamu",
+                fontFamily = font,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = textPrimary,
+            )
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(cardBg)
+                    .border(1.dp, cardBorder, CircleShape)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                tasteLabels.forEachIndexed { idx, label ->
+                    val active = tasteIndex == idx
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (active) {
+                                    if (isLight) Color(0xFF101218) else Color.White
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
+                            .clickable { tasteIndex = idx }
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = font,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            color = if (active) {
+                                if (isLight) Color.White else Color.Black
+                            } else {
+                                textSecondary
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Dek Mosaik Visual 2x2 dengan sampul penuh + tombol putar kaca
+        if (mosaicItems.isNotEmpty()) {
+            Column(
+                modifier = Modifier.padding(horizontal = SwaraHomeInset),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                mosaicItems.chunked(2).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         pair.forEach { item ->
                             val thumb = when (item) {
@@ -635,44 +720,75 @@ fun SwaraPulseHomeTop(
                                 is Album -> item.thumbnailUrl
                                 else -> item.thumbnailUrl
                             }
-                            Row(
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(54.dp)
-                                    .shadow(if (isLight) 4.dp else 0.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.05f))
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(tileBg)
-                                    .border(1.dp, tileBorder, RoundedCornerShape(16.dp))
-                                    .clickable { onQuickItemClick(item) }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    .height(114.dp)
+                                    .shadow(
+                                        if (isLight) 6.dp else 0.dp,
+                                        RoundedCornerShape(20.dp),
+                                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                                        spotColor = Color.Black.copy(alpha = 0.08f),
+                                    )
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(if (isLight) Color(0xFF1E2230) else Color(0xFF171923))
+                                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
+                                    .clickable { onQuickItemClick(item) },
                             ) {
+                                if (!thumb.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = thumb,
+                                        contentDescription = item.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (isLight) Color(0xFFECEEF4) else Color(0xFF22242E)),
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Black.copy(alpha = 0.08f),
+                                                0.52f to Color.Black.copy(alpha = 0.36f),
+                                                1f to Color.Black.copy(alpha = 0.84f),
+                                            ),
+                                        ),
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    if (!thumb.isNullOrBlank()) {
-                                        AsyncImage(
-                                            model = thumb,
-                                            contentDescription = item.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
+                                    Text(
+                                        text = item.title,
+                                        fontFamily = font,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = Color.White,
+                                        maxLines = 2,
+                                        lineHeight = 16.sp,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.24f))
+                                            .border(0.8.dp, Color.White.copy(alpha = 0.42f), CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PlayArrow,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 }
-                                Text(
-                                    text = item.title,
-                                    fontFamily = font,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -681,10 +797,13 @@ fun SwaraPulseHomeTop(
             }
         }
 
-        // Quick Shortcut Pills
+        // 4. Pintasan Cepat
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = SwaraHomeInset),
         ) {
             listOf(
                 stringResource(R.string.swara_quick_downloaded) to onOpenDownloads,
@@ -694,8 +813,8 @@ fun SwaraPulseHomeTop(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(tileBg)
-                        .border(1.dp, tileBorder, CircleShape)
+                        .background(cardBg)
+                        .border(1.dp, cardBorder, CircleShape)
                         .clickable(onClick = action)
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
@@ -710,41 +829,77 @@ fun SwaraPulseHomeTop(
             }
         }
 
-        // Airy Borderless "Mulai Mendengarkan" List
-        if (startSongs.isNotEmpty()) {
+        // 5. Kartu Editorial Gelombang Pulse (Horizontal Cards)
+        if (curatedSongs.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.home_start_listening),
+                text = "Gelombang ${tasteLabels[tasteIndex]}",
                 fontFamily = font,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = textPrimary,
+                modifier = Modifier.padding(horizontal = SwaraHomeInset),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                startSongs.take(4).forEachIndexed { idx, song ->
-                    Row(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = SwaraHomeInset),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                curatedSongs.take(6).forEach { song ->
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .width(156.dp)
+                            .shadow(
+                                if (isLight) 4.dp else 0.dp,
+                                RoundedCornerShape(18.dp),
+                                ambientColor = Color.Black.copy(alpha = 0.06f),
+                                spotColor = Color.Black.copy(alpha = 0.06f),
+                            )
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(cardBg)
+                            .border(1.dp, cardBorder, RoundedCornerShape(18.dp))
                             .clickable { onSongClick(song) }
-                            .padding(vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        AsyncImage(
-                            model = song.thumbnailUrl,
-                            contentDescription = song.title,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(if (isLight) Color(0xFFECEEF4) else Color(0xFF1F212A)),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(if (isLight) Color(0xFFECEEF4) else Color(0xFF20222C)),
+                        ) {
+                            AsyncImage(
+                                model = song.thumbnailUrl,
+                                contentDescription = song.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.48f))
+                                    .clickable { onSongMenu(song) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = song.title,
                                 fontFamily = font,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
                                 color = textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -752,43 +907,15 @@ fun SwaraPulseHomeTop(
                             Text(
                                 text = song.artists.joinToString(", ") { it.name },
                                 fontFamily = font,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 color = textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .clickable { onSongMenu(song) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = null,
-                                tint = textSecondary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    if (idx < startSongs.take(4).lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(0.6.dp)
-                                .background(dividerColor),
-                        )
                     }
                 }
             }
         }
-        SwaraPetHomeCard(
-            isPlaying = isPlaying,
-            compact = true,
-            onOpenCare = onOpenPetCare,
-            onOpenAdopt = onOpenPetAdopt,
-        )
     }
 }

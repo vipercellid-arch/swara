@@ -428,127 +428,147 @@ object SwaraWrapShareRenderer {
         val minutes = (stats.totalMs / 60_000L).coerceAtLeast(1L)
         val topGenre = topGenreName?.takeIf { it.isNotBlank() } ?: resolveFallbackGenre(stats)
 
-        // Vibrant Emerald-Teal Editorial Gradient (clean, airy, zero clutter)
+        // Full-Bleed Editorial Poster v2.7.1: #1 Artist Hero Banner + Deep Emerald-Slate Body (zero empty top gap)
+        val nf = NumberFormat.getIntegerInstance(Locale("id", "ID"))
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
-                0f, 0f, w.toFloat(), h.toFloat(),
-                intArrayOf(0xFF0E6E78.toInt(), 0xFF08424D.toInt(), 0xFF061E26.toInt()),
-                floatArrayOf(0f, 0.50f, 1f),
+                0f, 0f, w.toFloat() * 0.25f, h.toFloat(),
+                intArrayOf(0xFF0A141E.toInt(), 0xFF0B2E3C.toInt(), 0xFF06131C.toInt()),
+                floatArrayOf(0f, 0.52f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
 
-        // Top-left: "Wrap · <Periode>" (no redundant "Swara" prefix)
+        // Full-bleed top hero collage banner (0..640px)
+        val heroBannerH = 640f
+        val heroRect = RectF(0f, 0f, w.toFloat(), heroBannerH)
+        val heroBmp = artistBitmaps.firstOrNull { it != null } ?: songBitmaps.firstOrNull { it != null }
+        if (heroBmp != null) {
+            drawCenterCropBitmap(canvas, heroBmp, heroRect)
+        }
+        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, heroBannerH,
+                intArrayOf(0x55000000, 0x770A141E, 0xFF0A141E.toInt()),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(heroRect, scrimPaint)
+
+        // Top-left: "SWARA WRAP · <Periode>"
         val topLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xCCFFFFFF.toInt()
-            textSize = 34f
+            color = 0xFF9DF7E5.toInt()
+            textSize = 30f
+            letterSpacing = 0.08f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        canvas.drawText(trimText("Wrap · $periodLabel", topLabelPaint, w - 340f), left, 126f, topLabelPaint)
+        canvas.drawText(trimText("SWARA WRAP · ${periodLabel.uppercase(Locale.ROOT)}", topLabelPaint, w - 340f), left, 108f, topLabelPaint)
 
         // Top-right: Swara logo + brand
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFFFFFFF.toInt()
-            textSize = 36f
+            textSize = 34f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
         }
-        canvas.drawText("Swara", right, 126f, brandPaint)
+        canvas.drawText("Swara", right, 108f, brandPaint)
         if (markWhite != null) {
             val brandW = brandPaint.measureText("Swara")
-            val iconRect = RectF(right - brandW - 54f, 92f, right - brandW - 14f, 132f)
+            val iconRect = RectF(right - brandW - 50f, 76f, right - brandW - 12f, 114f)
             canvas.drawBitmap(markWhite, null, iconRect, Paint(Paint.FILTER_BITMAP_FLAG))
         }
 
-        // Hero Row: Circular #1 Artist Avatar + Big Period Title
-        val avatarSize = 184f
-        val avatarRect = RectF(left, 200f, left + avatarSize, 200f + avatarSize)
-        val heroBmp = artistBitmaps.firstOrNull { it != null } ?: songBitmaps.firstOrNull { it != null }
-        val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2EFFFFFF.toInt() }
-        val saveAv = canvas.save()
-        canvas.clipPath(Path().apply { addOval(avatarRect, Path.Direction.CW) })
-        if (heroBmp != null) drawCenterCropBitmap(canvas, heroBmp, avatarRect) else canvas.drawOval(avatarRect, placeholderPaint)
-        canvas.restoreToCount(saveAv)
-        canvas.drawOval(
-            avatarRect,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 4f
-                color = 0x55FFFFFF
-            },
-        )
-
-        val heroTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            textSize = 72f
-            letterSpacing = -0.02f
+        // Hero Artist #1 Title resting cleanly on bottom of banner
+        val heroTagPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xCCFFFFFF.toInt()
+            textSize = 28f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val titleX = avatarRect.right + 36f
-        canvas.drawText(trimText(periodLabel, heroTitlePaint, right - titleX), titleX, 316f, heroTitlePaint)
+        val heroTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            textSize = 78f
+            letterSpacing = -0.025f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val heroSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xB8FFFFFF.toInt()
+            textSize = 28f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val topArtistName = stats.topArtists.firstOrNull()?.name ?: periodLabel
+        canvas.drawText("ARTIS #1 · $periodLabel", left, 472f, heroTagPaint)
+        canvas.drawText(trimText(topArtistName, heroTitlePaint, right - left), left, 558f, heroTitlePaint)
+        canvas.drawText(
+            "${nf.format(stats.plays)} putaran · ${nf.format(stats.songCount)} lagu · ${nf.format(stats.artistCount)} artis",
+            left,
+            608f,
+            heroSubPaint,
+        )
 
-        // Hairline divider
-        drawHairline(canvas, left, right, 444f)
+        drawHairline(canvas, left, right, 654f)
 
-        // Two-Column Clean List: Artis Teratas (left) | Lagu Teratas (right)
-        val colGap = 48f
+        // Two-Column Clean List: 5 Artis Teratas (left) | 5 Lagu Teratas (right)
+        val colGap = 44f
         val colW = (right - left - colGap) / 2f
         val rightX = left + colW + colGap
 
         val secLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xB3FFFFFF.toInt()
+            color = 0xFF9DF7E5.toInt()
             textSize = 28f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val colHeaderY = 532f
-        canvas.drawText("Artis teratas", left, colHeaderY, secLabelPaint)
-        canvas.drawText("Lagu teratas", rightX, colHeaderY, secLabelPaint)
+        val colHeaderY = 724f
+        canvas.drawText("5 Artis Teratas", left, colHeaderY, secLabelPaint)
+        canvas.drawText("5 Lagu Teratas", rightX, colHeaderY, secLabelPaint)
 
         val rankPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x88FFFFFF.toInt()
-            textSize = 36f
+            color = 0x77FFFFFF.toInt()
+            textSize = 34f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val itemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFFFFFFF.toInt()
-            textSize = 36f
+            textSize = 34f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
         val rowStep = 104f
-        val rowStartY = 626f
+        val rowStartY = 812f
         stats.topArtists.take(5).forEachIndexed { i, artist ->
             val y = rowStartY + i * rowStep
             canvas.drawText("${i + 1}", left, y, rankPaint)
-            canvas.drawText(trimText(artist.name, itemPaint, colW - 46f), left + 46f, y, itemPaint)
+            canvas.drawText(trimText(artist.name, itemPaint, colW - 44f), left + 44f, y, itemPaint)
         }
         stats.topSongs.take(5).forEachIndexed { i, song ->
             val y = rowStartY + i * rowStep
             canvas.drawText("${i + 1}", rightX, y, rankPaint)
-            canvas.drawText(trimText(song.title, itemPaint, colW - 46f), rightX + 46f, y, itemPaint)
+            canvas.drawText(trimText(song.title, itemPaint, colW - 44f), rightX + 44f, y, itemPaint)
         }
 
         // Bottom Stats Row: Menit Mendengarkan (left) & Genre Teratas (right)
-        drawHairline(canvas, left, right, h - 380f)
+        drawHairline(canvas, left, right, 1384f)
 
         val statLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xB3FFFFFF.toInt()
-            textSize = 30f
+            textSize = 28f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val statValPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFFFFFFF.toInt()
-            textSize = 86f
+            textSize = 82f
             letterSpacing = -0.02f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        val statY = h - 270f
-        canvas.drawText("Menit mendengarkan", left, statY, statLabelPaint)
-        canvas.drawText(minutes.toString(), left, statY + 106f, statValPaint)
+        val statY = 1480f
+        canvas.drawText("Menit Mendengarkan", left, statY, statLabelPaint)
+        canvas.drawText(nf.format(minutes), left, statY + 102f, statValPaint)
 
-        canvas.drawText("Genre teratas", rightX, statY, statLabelPaint)
-        canvas.drawText(trimText(topGenre, statValPaint, colW), rightX, statY + 106f, statValPaint)
+        canvas.drawText("Genre Teratas", rightX, statY, statLabelPaint)
+        canvas.drawText(trimText(topGenre, statValPaint, colW), rightX, statY + 102f, statValPaint)
+
+        drawSwaraFooter(canvas, w, h, markWhite, "swaraapp.my.id")
     }
 
     // ============================================================================================

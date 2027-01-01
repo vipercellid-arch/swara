@@ -295,6 +295,7 @@ private fun AboutPillRow(
     ) {
         Text(
             text = text,
+            color = com.swara.music.ui.player.menu.MenuOnSurface,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,

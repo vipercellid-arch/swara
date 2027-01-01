@@ -207,4 +207,4 @@ jobs:
           else
             gh release create "$TAG" all-artifacts/apks/Swara-v2.7.0.apk all-artifacts/apks/Swara-TV-v2.7.0.apk               --title "Swara v2.7.0 (Android & Swara TV)"               --notes "Swara v2.7.0 untuk Android (HP/Tablet) & Swara TV"               --draft
           fi
-          gh release edit "$TAG" --draft=false --latest
+          gh release edit "$TAG" --draft=false --prerelease

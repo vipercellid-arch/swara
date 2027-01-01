@@ -321,8 +321,8 @@ private val PopupSpring = spring(
     visibilityThreshold = 0.0005f,
 )
 
-/** How much the app behind every sheet zooms out. */
-private const val BackdropRecede = 0.08f
+/** Swara v2.7.1: Popup opens directly over full-scale screen without background zoom-out. */
+private const val BackdropRecede = 0f
 
 /** A covered sheet shrinks to this scale (about its top edge)... */
 private const val RecedeScale = 0.9f
@@ -367,12 +367,11 @@ fun PopupSheetHost(
                 .graphicsLayer {
                     // Read inside the layer, not in composition: it changes on every frame of
                     // every drag/transition, and this way only this layer re-runs, not the app.
+                    // Swara v2.7.1: Tanpa zoom-out layar belakang saat popup terbuka
                     val p = active?.presence ?: 0f
-                    val scale = 1f - BackdropRecede * p
-                    scaleX = scale
-                    scaleY = scale
-                    shape = RoundedCornerShape((28f * p).dp)
-                    clip = p > 0f
+                    scaleX = 1f
+                    scaleY = 1f
+                    clip = false
                     // While the sheet moves, the app behind is drawn once into a layer and the
                     // zoom moves that - the same as behind the player. Zoomed live, every frame
                     // drew the whole app again at a new scale: each image, each line of text

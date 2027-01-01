@@ -494,7 +494,7 @@ private fun ActionRow(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(MenuRowSurface.copy(alpha = if (enabled) 1f else 0.6f))
+            .background(if (enabled) MenuRowSurface else MenuRowSurface.copy(alpha = MenuRowSurface.alpha * 0.6f))
             .clickable(enabled = enabled, interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {

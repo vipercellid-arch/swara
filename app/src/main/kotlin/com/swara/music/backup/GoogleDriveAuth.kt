@@ -94,10 +94,28 @@ object GoogleDriveAuth {
                     .addOnFailureListener { err -> if (cont.isActive) cont.resumeWithException(err) }
             }
         } catch (t: Throwable) {
-            throw CloudException(CloudProblem.Expired, t)
+            // Jangan hapus sesi Google Drive pada gangguan jaringan atau Play Services sementara
+            val isNetwork = t is java.io.IOException ||
+                t.cause is java.io.IOException ||
+                (t is com.google.android.gms.common.api.ApiException &&
+                    (t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.NETWORK_ERROR ||
+                     t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.TIMEOUT ||
+                     t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.INTERRUPTED ||
+                     t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.INTERNAL_ERROR))
+            val isAuthRevoked = t is com.google.android.gms.common.api.ApiException &&
+                (t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.SIGN_IN_REQUIRED ||
+                 t.statusCode == com.google.android.gms.common.api.CommonStatusCodes.INVALID_ACCOUNT)
+            throw CloudException(
+                when {
+                    isAuthRevoked -> CloudProblem.Expired
+                    isNetwork -> CloudProblem.Offline
+                    else -> CloudProblem.Busy
+                },
+                t,
+            )
         }
         if (result.hasResolution()) throw CloudException(CloudProblem.Expired)
-        return result.accessToken?.takeIf { it.isNotBlank() } ?: throw CloudException(CloudProblem.Expired)
+        return result.accessToken?.takeIf { it.isNotBlank() } ?: throw CloudException(CloudProblem.Busy)
     }
 
     private suspend fun fetchUserEmail(accessToken: String): String? = withContext(Dispatchers.IO) {

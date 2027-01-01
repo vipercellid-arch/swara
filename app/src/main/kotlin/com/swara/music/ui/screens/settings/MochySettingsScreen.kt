@@ -153,6 +153,7 @@ private val LocalizedSettingsPages = mapOf(
 private val SettingsIndex = listOf(
     // Customisation
     SettingsEntry("Customisation", "Customisation", "customisation_settings", "customize cover rounding playlist player home styles gesture swipe blur animation lyrics"),
+    SettingsEntry("Performa", "Performa", PerformanceSettingsRoute, "performa performance fps ram benchmark tes ponsel hemat seimbang maksimal liquid glass blur refresh rate"),
     SettingsEntry("Open font customizer", "Customisation", "customisation_settings", "font customizer typography heading global import ttf otf huruf", R.string.swara_font_open_customizer),
     SettingsEntry("Cover rounding", "Customisation", "customisation_settings", "square rounded corner radius px thumbnail art"),
     SettingsEntry("Playlist styles", "Customisation", "customisation_settings", "flow classic minimal header layout"),
@@ -485,6 +486,22 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                             statusLabel = customStatus,
                             selected = selected == "customisation_settings",
                             onClick = { open("customisation_settings") },
+                        )
+
+                        val (perfModeSetting) = rememberPreference(com.swara.music.constants.PerformanceModeKey, defaultValue = "auto")
+                        val perfStatusLabel = when (perfModeSetting) {
+                            "eco" -> "Hemat"
+                            "balanced" -> "Seimbang"
+                            "max" -> "Maksimal"
+                            "custom" -> "Kustom"
+                            else -> "Otomatis"
+                        }
+                        CategoryBubble(
+                            title = "Performa",
+                            iconRes = R.drawable.speed,
+                            statusLabel = perfStatusLabel,
+                            selected = selected == PerformanceSettingsRoute,
+                            onClick = { open(PerformanceSettingsRoute) },
                         )
 
                         CategoryBubble(

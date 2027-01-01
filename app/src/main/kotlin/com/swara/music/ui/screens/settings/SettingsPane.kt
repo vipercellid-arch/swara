@@ -50,6 +50,7 @@ val SettingsPaneRoutes = setOf(
     PlaybackSettingsRoute,
     NowPlayingSettingsRoute,
     "customisation_settings",
+    PerformanceSettingsRoute,
     "gesture_settings",
     StorageRoute,
     IntegrationsRoute,
