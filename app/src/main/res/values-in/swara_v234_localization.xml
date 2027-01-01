@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_rec_floating_lyrics">Tampilkan lirik mengambang di atas aplikasi lain</string>
+    <plurals name="profile_unit_songs">
+        <item quantity="other">Lagu</item>
+    </plurals>
+    <plurals name="profile_unit_hours">
+        <item quantity="other">Jam</item>
+    </plurals>
+    <plurals name="profile_unit_minutes">
+        <item quantity="other">Menit</item>
+    </plurals>
+
+    <!-- Swara v2.3.5: Sisa teks bahasa Inggris di Pengaturan -->
+    <string name="settings_section_network">Jaringan &amp; data</string>
+    <string name="settings_section_library_privacy">Pustaka &amp; privasi</string>
+    <string name="settings_section_listening">Saat mendengarkan</string>
+    <string name="settings_section_failures">Saat lagu gagal diputar</string>
+    <string name="settings_section_lyrics">Lirik</string>
+    <string name="settings_section_videos">Video</string>
+    <string name="settings_section_canvas">Kanvas</string>
+    <string name="settings_rec_spatial">Coba audio spasial di headphone kamu</string>
+    <string name="settings_rec_audio_pass">Maksimalkan keluaran USB DAC kamu</string>
+    <string name="settings_rec_canvas">Aktifkan kembali sampul bergerak</string>
+    <string name="settings_rec_data_saver">Hemat data seluler saat streaming</string>
+    <string name="settings_rec_lyrics_animation">Coba animasi lirik lainnya</string>
+    <string name="settings_rec_player_style">Ubah tampilan pemutar musik</string>
+    <string name="settings_rec_home_style">Ubah tata letak halaman Beranda</string>
+    <string name="settings_rec_app_icon">Pilih ikon aplikasi baru</string>
+    <string name="settings_rec_discord">Tampilkan lagu yang diputar di Discord</string>
+
+</resources>

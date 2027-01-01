@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_pick_title">Pilih video</string>
+    <string name="video_pick_subtitle">Video salah? Atau tanpa video?</string>
+    <string name="video_pick_auto">Biarkan Swara mencarikan</string>
+    <string name="video_pick_auto_sub">Video musik resmi, jika tersedia</string>
+    <string name="video_pick_none">Tanpa video</string>
+    <string name="video_pick_none_sub">Lagu ini hanya menampilkan sampul</string>
+    <string name="video_pick_yours">Dipilih olehmu</string>
+    <string name="video_wrong">Video salah?</string>
+    <string name="video_find">Cari video</string>
+</resources>
