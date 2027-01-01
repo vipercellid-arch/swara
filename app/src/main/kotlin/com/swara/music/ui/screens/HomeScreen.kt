@@ -483,16 +483,6 @@ private val HomeTopBarRise = 16.dp
 @Composable
 private fun HomeShell() {
     val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
-    var showPetAdoptionDialog by remember { mutableStateOf(false) }
-    var showPetCareDialog by remember { mutableStateOf(false) }
-    var selectedShowcaseMood by remember { mutableStateOf<String?>(null) }
-    val swaraPetProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
-    LaunchedEffect(swaraPetProfile.adopted) {
-        if (!swaraPetProfile.adopted) {
-            kotlinx.coroutines.delay(950)
-            showPetAdoptionDialog = true
-        }
-    }
     val profilePicUri by rememberPreference(ProfilePicUriKey, "")
     val profileImageUrl = profilePicUri
         .takeIf { it.isNotBlank() }
@@ -722,6 +712,47 @@ fun HomeScreen(
         }
             .distinctBy { it.id }
             .take(18)
+    }
+
+    var showPetAdoptionDialog by remember { mutableStateOf(false) }
+    var showPetCareDialog by remember { mutableStateOf(false) }
+    var selectedShowcaseMood by remember { mutableStateOf<String?>(null) }
+    val swaraPetProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
+    LaunchedEffect(swaraPetProfile.adopted) {
+        if (!swaraPetProfile.adopted) {
+            kotlinx.coroutines.delay(950)
+            showPetAdoptionDialog = true
+        }
+    }
+    val quickForYouState = rememberTrackGridState()
+    val variedQuickPicks: List<Song> = remember(forgottenFavorites, keepListening, startListeningSongs, mostPlayedSongsForHome, selectedShowcaseMood) {
+        val base = buildList<Song> {
+            forgottenFavorites?.forEach { add(it) }
+            keepListening?.filterIsInstance<Song>()?.forEach { add(it) }
+            startListeningSongs.forEach { add(it) }
+            mostPlayedSongsForHome?.forEach { add(it) }
+        }.distinctBy { it.id }
+        val mood = selectedShowcaseMood
+        if (mood.isNullOrBlank()) {
+            base.take(12)
+        } else {
+            val seed = mood.hashCode()
+            val keywords = when (mood) {
+                "Santai" -> listOf("chill", "acoustic", "lofi", "santai", "soft", "breeze")
+                "Fokus" -> listOf("piano", "instrumental", "study", "focus", "ambient")
+                "Energi" -> listOf("remix", "dance", "pop", "upbeat", "rock", "party")
+                "Romantis" -> listOf("love", "cinta", "hati", "romance", "forever", "sayang")
+                "Galau" -> listOf("sad", "rindu", "luka", "patah", "hilang", "tangis", "alone")
+                "Lokal" -> listOf("tulus", "hindia", "tiara", "yura", "mahalini", "sheila", "noah", "pamungkas", "nadin", "bernadya", "sal priadi")
+                "Tidur" -> listOf("sleep", "night", "malam", "lullaby", "rain", "calm")
+                else -> emptyList()
+            }
+            val matched = base.filter { song ->
+                val hay = (song.title + " " + song.artists.joinToString(" ") { it.name }).lowercase()
+                keywords.any { hay.contains(it) }
+            }
+            (matched + base.shuffled(kotlin.random.Random(seed))).distinctBy { it.id }.take(12)
+        }
     }
 
     val hopInLocalItems = remember(recentlyPlayed, keepListening, localPlaylists, mostPlayedSongsForHome) {
@@ -1488,57 +1519,25 @@ fun HomeScreen(
                 }
 
                 // Swara v2.7.0: Pilihan Cepat (Play For You) di paling atas Beranda + filter mood inline
-                if (!launchHold) {
-                    val variedQuickPicks = remember(dailyDiscover, forgottenFavorites, startListeningSongs, mostPlayedSongsForHome, selectedShowcaseMood) {
-                        val base = buildList {
-                            dailyDiscover?.forEach { add(it) }
-                            forgottenFavorites?.forEach { add(it) }
-                            startListeningSongs.forEach { add(it) }
-                            mostPlayedSongsForHome?.forEach { add(it) }
-                        }.distinctBy { it.id }
-                        val mood = selectedShowcaseMood
-                        if (mood.isNullOrBlank()) {
-                            base.take(12)
-                        } else {
-                            val seed = mood.hashCode()
-                            val keywords = when (mood) {
-                                "Santai" -> listOf("chill", "acoustic", "lofi", "santai", "soft", "breeze")
-                                "Fokus" -> listOf("piano", "instrumental", "study", "focus", "ambient")
-                                "Energi" -> listOf("remix", "dance", "pop", "upbeat", "rock", "party")
-                                "Romantis" -> listOf("love", "cinta", "hati", "romance", "forever", "sayang")
-                                "Galau" -> listOf("sad", "rindu", "luka", "patah", "hilang", "tangis", "alone")
-                                "Lokal" -> listOf("tulus", "hindia", "tiara", "yura", "mahalini", "sheila", "noah", "pamungkas", "nadin", "bernadya", "sal priadi")
-                                "Tidur" -> listOf("sleep", "night", "malam", "lullaby", "rain", "calm")
-                                else -> emptyList()
-                            }
-                            val matched = base.filter { song ->
-                                val hay = (song.title + " " + song.artists.joinToString(" ") { it.name }).lowercase()
-                                keywords.any { hay.contains(it) }
-                            }
-                            (matched + base.shuffled(kotlin.random.Random(seed))).distinctBy { it.id }.take(12)
-                        }
+                if (!launchHold && variedQuickPicks.isNotEmpty()) {
+                    homeItem("pilihan_cepat_title", revealSeen, "title") {
+                        HomeSectionTitle(
+                            title = if (selectedShowcaseMood != null) "Pilihan Cepat · $selectedShowcaseMood" else "Pilihan Cepat",
+                            onClick = if (selectedShowcaseMood != null) ({ selectedShowcaseMood = null }) else null,
+                        )
                     }
-                    if (variedQuickPicks.isNotEmpty()) {
-                        homeItem("pilihan_cepat_title", revealSeen, "title") {
-                            HomeSectionTitle(
-                                title = if (selectedShowcaseMood != null) "Pilihan Cepat · $selectedShowcaseMood" else "Pilihan Cepat",
-                                onClick = if (selectedShowcaseMood != null) ({ selectedShowcaseMood = null }) else null,
-                            )
-                        }
-                        homeItem("pilihan_cepat_grid", revealSeen, "trackGrid") {
-                            val quickForYouState = rememberTrackGridState()
-                            HomeTrackGrid(
-                                items = variedQuickPicks,
-                                state = quickForYouState,
-                                rowSpacing = 6.dp,
-                                columnWidth = trackColumnWidth,
-                                key = { _, song -> "qp_${song.id}_${selectedShowcaseMood ?: "all"}" },
-                                content = rankedTrackRow,
-                            )
-                        }
-                        item(key = "pilihan_cepat_spacer", contentType = "spacer") {
-                            Spacer(modifier = Modifier.height(18.dp))
-                        }
+                    homeItem("pilihan_cepat_grid", revealSeen, "trackGrid") {
+                        HomeTrackGrid(
+                            items = variedQuickPicks,
+                            state = quickForYouState,
+                            rowSpacing = 6.dp,
+                            columnWidth = trackColumnWidth,
+                            key = { _, song -> "qp_${song.id}_${selectedShowcaseMood ?: "all"}" },
+                            content = rankedTrackRow,
+                        )
+                    }
+                    item(key = "pilihan_cepat_spacer", contentType = "spacer") {
+                        Spacer(modifier = Modifier.height(18.dp))
                     }
                 }
 
