@@ -72,12 +72,11 @@ import com.swara.music.constants.PreloadScreensKey
 import com.swara.music.ui.component.BlurEffectCache
 import com.swara.music.ui.component.TopToaster
 import com.swara.music.ui.screens.audiolab.LabBackButton
-import com.swara.music.ui.screens.audiolab.PageTitleStyle
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.ui.theme.SwaraThemeState
 import com.swara.music.ui.theme.activeSwaraFontFamily
 import com.swara.music.ui.theme.rememberSwaraPalette
-import com.swara.music.ui.theme.swaraScreenBackground
+import com.swara.music.ui.component.swaraScreenBackground
 import com.swara.music.ui.utils.AppMotion
 import com.swara.music.ui.utils.stableStatusBars
 import com.swara.music.utils.SwaraAppState
@@ -253,7 +252,11 @@ fun PerformanceSettingsScreen(navController: NavController) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Performa",
-                    style = PageTitleStyle.copy(fontFamily = font),
+                    fontFamily = font,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
+                    letterSpacing = (-0.8).sp,
                     color = pal.textPrimary,
                 )
                 Text(

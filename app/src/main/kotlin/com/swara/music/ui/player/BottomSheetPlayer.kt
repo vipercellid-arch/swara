@@ -1567,8 +1567,9 @@ private fun PlayerSheet(
                     ) {
                         // Swara Pets 2.0: Optional animated Mini-Pet playfully bouncing above song title
                         if (!lyricsMounted && !studioEngaged) {
+                            val petPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
                             com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                                isPlaying = isPlaying,
+                                isPlaying = petPlaying,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = PlayerHorizontalPadding)

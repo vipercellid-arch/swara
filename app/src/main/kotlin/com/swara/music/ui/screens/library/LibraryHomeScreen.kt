@@ -359,7 +359,12 @@ fun LibraryHomeScreen(
             }
         }
 
-        
+        if (showLibraryPetCare) {
+            com.swara.music.ui.component.SwaraPetCareDialog(
+                isPlaying = libIsPlaying,
+                onDismiss = { showLibraryPetCare = false },
+            )
+        }
     }
 }
 
@@ -471,12 +476,7 @@ private fun LazyListScope.libraryAllTab(
             Spacer(modifier = Modifier.height(10.dp))
         }
     
-        if (showLibraryPetCare) {
-            com.swara.music.ui.component.SwaraPetCareDialog(
-                isPlaying = libIsPlaying,
-                onDismiss = { showLibraryPetCare = false },
-            )
-        }
+
     }
 
 

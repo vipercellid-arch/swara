@@ -724,12 +724,13 @@ fun HomeScreen(
             showPetAdoptionDialog = true
         }
     }
+    val petTickContext = LocalContext.current
     LaunchedEffect(isPlayingState.value, mediaMetadataState.value?.id, swaraPetProfile.adopted) {
         if (isPlayingState.value && swaraPetProfile.adopted) {
             while (true) {
                 kotlinx.coroutines.delay(5_000L)
                 com.swara.music.ui.component.SwaraPetStore.recordListeningTick(
-                    context = context,
+                    context = petTickContext,
                     deltaSeconds = 5,
                     currentSongId = mediaMetadataState.value?.id,
                 )
