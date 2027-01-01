@@ -345,10 +345,10 @@ fun PlaylistDetailScaffold(
     // there from the first frame, and keeping it means the cover never swaps mid-way
     val handedCover = remember(sharedElementKey) { containerTransformCover(sharedElementKey) }
     val coverUrl = handedCover ?: coverUrl
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
-    val effectiveShowCover = showCover && (roundCapsule || playlistStyle == PlaylistStyle.FLOW)
-    val effectiveRoundCapsule = roundCapsule || (showCover && playlistStyle == PlaylistStyle.MINIMAL)
-    val classicBackdrop = showCover && !roundCapsule && playlistStyle == PlaylistStyle.CLASSIC
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
+    val effectiveShowCover = showCover && (roundCapsule || playlistStyle == PlaylistStyle.CANVAS)
+    val effectiveRoundCapsule = roundCapsule || (showCover && playlistStyle == PlaylistStyle.STUDIO)
+    val classicBackdrop = showCover && !roundCapsule && playlistStyle == PlaylistStyle.VINYL
     val framedCover: (@Composable (Modifier) -> Unit)? = remember(cover, coverUrl) {
         when {
             cover != null -> cover
@@ -1006,12 +1006,15 @@ fun PlaylistHeader(
     // sits at the far end of the button row, like the library pages' grid and list switch
     actionsEnd: (@Composable () -> Unit)? = null,
 ) {
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
     val framedCover = LocalPlaylistFramedCover.current
-    // on its side the block sits on the cover at the left, so it never draws a framed cover of its own
     val side = LocalPlaylistSideHeader.current
-    val useMinimal = compact || (side == null && playlistStyle == PlaylistStyle.MINIMAL)
-    val useClassic = side == null && !compact && playlistStyle == PlaylistStyle.CLASSIC
+    val isLightBg = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val useVinyl = !compact && playlistStyle == PlaylistStyle.VINYL
+    val useStudio = compact || playlistStyle == PlaylistStyle.STUDIO
+    val titleColor = if (isLightBg) Color(0xFF101218) else Color.White
+    val subColor = if (isLightBg) Color(0xFF525866) else Color.White.copy(alpha = 0.66f)
+    val ruleColor = if (isLightBg) Color(0xFFD8DCE6) else Color.White.copy(alpha = 0.14f)
 
     val body: @Composable () -> Unit = {
         Column(
@@ -1021,78 +1024,272 @@ fun PlaylistHeader(
                 bottom = 14.dp,
             )
         ) {
-            if (useClassic && framedCover != null) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 22.dp),
-                ) {
-                    val shape = RoundedCornerShape(HomeCardCornerRadius)
-                    Box(
+            when {
+                // Opsi B: VINYL — Sculpted floating cover + matte black vinyl peeking right + unified Liquid Glass dock
+                useVinyl -> {
+                    if (framedCover != null) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 20.dp),
+                        ) {
+                            val coverSize = if (side != null) 154.dp else 188.dp
+                            val vinylSize = coverSize * 0.84f
+                            Box(
+                                modifier = Modifier.size(width = coverSize + vinylSize * 0.42f, height = coverSize),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                // Sleek matte black vinyl record peeking from the right edge
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .size(vinylSize)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.radialGradient(
+                                                0f to Color(0xFF2B2D34),
+                                                0.22f to Color(0xFF111216),
+                                                0.48f to Color(0xFF1E2027),
+                                                0.74f to Color(0xFF0E0F13),
+                                                1f to Color(0xFF25272F),
+                                            ),
+                                        )
+                                        .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(vinylSize * 0.28f)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF333640))
+                                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isLightBg) Color(0xFFF3F4F8) else Color(0xFF08080A)),
+                                        )
+                                    }
+                                }
+                                // Sculpted square cover art on top
+                                Box(
+                                    modifier = Modifier
+                                        .size(coverSize)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(BoneColor)
+                                        .border(
+                                            1.dp,
+                                            if (isLightBg) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.14f),
+                                            RoundedCornerShape(18.dp),
+                                        ),
+                                ) {
+                                    framedCover(Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = title,
+                        style = PlaylistTitleStyle,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                    if (stats.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stats,
+                            style = PlaylistStatsStyle,
+                            color = subColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    // Unified Liquid Glass Floating Action Dock
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
-                            .size(playlistClassicCoverSize())
-                            .clip(shape)
-                            .background(BoneColor),
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(if (isLightBg) Color.White.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.08f))
+                            .border(
+                                1.dp,
+                                if (isLightBg) Color(0xFFE2E5EE) else Color.White.copy(alpha = 0.15f),
+                                CircleShape,
+                            )
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
-                        framedCover(Modifier.fillMaxSize())
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
                     }
                 }
-            }
-            Text(
-                text = title,
-                style = if (useMinimal) PlaylistCompactTitleStyle else PlaylistTitleStyle,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (creators.isNotEmpty()) {
-                Spacer(Modifier.height(3.dp))
-                CreatorRow(creators, onCreatorClick)
-            }
-            if (!description.isNullOrBlank()) {
-                Spacer(Modifier.height(5.dp))
-                PlaylistDescription(description)
-            }
-            if (stats.isNotEmpty()) {
-                Spacer(Modifier.height(if (description.isNullOrBlank()) 3.dp else 6.dp))
-                Text(
-                    text = stats,
-                    style = PlaylistStatsStyle,
-                    color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
-                Spacer(Modifier.width(9.dp))
-                CircleAction(
-                    icon = R.drawable.shuffle,
-                    contentDescription = stringResource(R.string.shuffle),
-                    onClick = onShuffleClick,
-                    spinOnClick = true,
-                )
-                if (onSearchClick != null) {
-                    Spacer(Modifier.width(4.dp))
-                    CircleAction(
-                        icon = R.drawable.search_outline,
-                        contentDescription = stringResource(R.string.search_this_list),
-                        onClick = onSearchClick,
-                    )
+
+                // Opsi C: STUDIO — Swiss Audiophile Grid (mono catalog tag + bold left title + sharp right cover + hairline rule)
+                useStudio -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
+                            Text(
+                                text = if (stats.isNotEmpty()) "PLAYLIST · ${stats.uppercase()}" else "SWARA STUDIO",
+                                style = PlaylistStatsStyle.copy(
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = subColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = title,
+                                style = PlaylistCompactTitleStyle,
+                                color = titleColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (creators.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                CreatorRow(creators, onCreatorClick)
+                            }
+                        }
+                        if (framedCover != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(if (side != null) 78.dp else 94.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(BoneColor)
+                                    .border(1.dp, ruleColor, RoundedCornerShape(8.dp)),
+                            ) {
+                                framedCover(Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().height(0.75.dp).background(ruleColor))
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        Spacer(Modifier.width(9.dp))
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
+                    }
                 }
-                if (isSaved != null) {
-                    Spacer(Modifier.width(4.dp))
-                    CircleAction(
-                        icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
-                        contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
-                        onClick = onSaveClick,
+
+                // Opsi A: CANVAS — Full-Bleed Edge-to-Edge Poster dissolving into canvas
+                else -> {
+                    Text(
+                        text = title,
+                        style = PlaylistTitleStyle,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (actionsEnd != null) {
-                    Spacer(Modifier.weight(1f))
-                    actionsEnd()
+                    if (creators.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        CreatorRow(creators, onCreatorClick)
+                    }
+                    if (!description.isNullOrBlank()) {
+                        Spacer(Modifier.height(5.dp))
+                        PlaylistDescription(description)
+                    }
+                    if (stats.isNotEmpty()) {
+                        Spacer(Modifier.height(if (description.isNullOrBlank()) 3.dp else 6.dp))
+                        Text(
+                            text = stats,
+                            style = PlaylistStatsStyle,
+                            color = subColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        Spacer(Modifier.width(9.dp))
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
+                    }
                 }
             }
             if (sortControl != null) {
@@ -1109,7 +1306,7 @@ fun PlaylistHeader(
 
     if (side != null) {
         PublishSideHeader(side, body)
-    } else if (useMinimal || useClassic) {
+    } else if (useStudio || useVinyl) {
         Column(
             modifier = modifier
                 .fillMaxWidth()

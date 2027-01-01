@@ -486,21 +486,27 @@ fun MenuSheetSurface(
 
         val sheetShape = if (floating) RoundedCornerShape(FloatingCorner) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         val glassState = com.swara.music.LocalGlassState.current
-        val (disableBlur) = com.swara.music.utils.rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = true)
-        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-        val menuGlassActive = !disableBlur && liquidGlass && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+        val (swaraGlassMode) = com.swara.music.utils.rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+        val menuGlassActive = (swaraGlassMode != "solid" || liquidGlass) && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val isLightGlass = com.swara.music.ui.theme.SwaraThemeState.isLight
         val ambientTint = com.swara.music.LocalArtworkColor.current
 
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(if (floating && com.swara.music.ui.component.SwaraPlayerOverlayState.isPlayerExpanded) Alignment.TopEnd else Alignment.BottomCenter)
                 .then(
                     if (floating) {
-                        Modifier
-                            .padding(bottom = FloatingMargin)
-                            .offset { androidx.compose.ui.unit.IntOffset(0, -liftPx.toInt()) }
-                            .widthIn(max = FloatingMaxWidth)
+                        if (com.swara.music.ui.component.SwaraPlayerOverlayState.isPlayerExpanded) {
+                            Modifier
+                                .padding(top = 64.dp, end = 18.dp, bottom = FloatingMargin)
+                                .widthIn(max = 310.dp)
+                        } else {
+                            Modifier
+                                .padding(bottom = FloatingMargin)
+                                .offset { androidx.compose.ui.unit.IntOffset(0, -liftPx.toInt()) }
+                                .widthIn(max = FloatingMaxWidth)
+                        }
                     } else Modifier
                 )
                 .fillMaxWidth()
@@ -557,7 +563,7 @@ fun MenuSheetSurface(
                 com.swara.music.ui.component.GlassPillBackground(
                     state = glassState,
                     blurRadius = { 30f },
-                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.90f else 0.86f),
+                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.74f else 0.68f),
                     foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.50f else 0.44f),
                     accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.10f) },
                     tileMode = android.graphics.Shader.TileMode.CLAMP,

@@ -199,6 +199,49 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                 }
             }
 
+            val pairedTvs = remember(context) {
+                runCatching {
+                    val prefs = context.getSharedPreferences("mochy_link_tvs", android.content.Context.MODE_PRIVATE)
+                    com.swara.music.link.phone.PairedDeviceStore.read(prefs).filter { it.kind.isTv }
+                }.getOrDefault(emptyList())
+            }
+            if (pairedTvs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(20.dp))
+                SectionLabel("Swara TV")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pairedTvs.forEach { tv ->
+                        val matchingCast = castTargets.firstOrNull {
+                            it.name.equals(tv.name, ignoreCase = true) || it.id == tv.id
+                        }
+                        val tvSelected = isCasting && castingTo.equals(tv.name, ignoreCase = true)
+                        DeviceRow(
+                            label = tv.name.ifBlank { "Swara TV" },
+                            detail = if (tvSelected) {
+                                stringResource(R.string.swara_tv_output_active)
+                            } else {
+                                stringResource(R.string.swara_tv_output_ready)
+                            },
+                            icon = Icons.Rounded.Tv,
+                            selected = tvSelected,
+                            playing = tvSelected,
+                            onClick = {
+                                if (tvSelected) {
+                                    cast?.disconnect()
+                                } else if (matchingCast != null) {
+                                    tappedTarget = matchingCast.id
+                                    cast?.connectTo(matchingCast.id)
+                                } else {
+                                    castTargets.firstOrNull()?.let { firstTarget ->
+                                        tappedTarget = firstTarget.id
+                                        cast?.connectTo(firstTarget.id)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
             if (castTargets.isNotEmpty() || isCasting) {
                 Spacer(modifier = Modifier.height(22.dp))
                 SectionLabel(stringResource(R.string.ps_device_other_devices))

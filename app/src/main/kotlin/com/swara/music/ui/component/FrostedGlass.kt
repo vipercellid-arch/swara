@@ -96,8 +96,8 @@ fun FrostedChromeGlass(
     }
     val context = LocalContext.current
     val isLightTheme = com.swara.music.ui.theme.SwaraThemeState.isLight
-    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val blurQuality = LocalBlurQuality.current
     val isLowRamDevice = remember(context) {
         runCatching {
@@ -183,7 +183,7 @@ fun FrostedChromeGlass(
 internal fun rememberChromeModuleGlass(): com.swara.music.modules.skin.ActiveGlass? {
     // a look module can swap the frost for a glass shader of its own; android 13+ runs it, older phones and blur switched off keep the frost
     val (style) = rememberEnumPreference(ChromeGlassStyleKey, defaultValue = ChromeGlassStyle.FROSTED)
-    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val glass = com.swara.music.modules.skin.ActiveSkin.glass
     return glass.takeIf { style == ChromeGlassStyle.MODULE && !blurOff && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU }
 }

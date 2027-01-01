@@ -683,9 +683,9 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     val shape = remember(centred, metrics.floating) { sheetSurfaceShape(centred, metrics.floating) }
     val minHeight = if (centred) 0.dp else with(LocalDensity.current) { frame.minHeightPx.toDp() }
     val glassState = LocalGlassState.current
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
-    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-    val frostedActive = frame.frostedBlur && !disableBlur && liquidGlass && glassState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+    val frostedActive = frame.frostedBlur && (swaraGlassMode != "solid" || liquidGlass)
     val baseGlassColor = frame.surface ?: MenuSurface
     val isLightGlass = baseGlassColor.luminance() > 0.5f
 
@@ -752,7 +752,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 // Zero-Bleed Liquid Glass Ambient Mesh:
                 // - When opened over expanded Player: strictly tints from active song cover color (never bleeds HomeScreen!)
                 // - On HP Kentang / Low Quality / Android <12: zero-blur translucent glass mesh at silky 60fps
-                val solidBase = if (isLightGlass) Color(0xF0F5F7FB) else Color(0xEB15171E)
+                val solidBase = if (isLightGlass) Color(0xDDF6F7FB) else Color(0xDC13151C)
                 val ambientOverlay = if (overExpandedPlayer) {
                     ambientTint.copy(alpha = if (isLightGlass) 0.14f else 0.28f)
                 } else {
@@ -773,7 +773,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 GlassPillBackground(
                     state = glassState!!,
                     blurRadius = { 30f },
-                    tint = baseGlassColor.copy(alpha = if (isLightGlass) 0.78f else 0.72f),
+                    tint = baseGlassColor.copy(alpha = if (isLightGlass) 0.70f else 0.64f),
                     foundationColor = baseGlassColor.copy(alpha = if (isLightGlass) 0.36f else 0.32f),
                     accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) },
                     tileMode = android.graphics.Shader.TileMode.CLAMP,

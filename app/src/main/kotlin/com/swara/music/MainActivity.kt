@@ -640,12 +640,10 @@ class MainActivity : ComponentActivity() {
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
         ) {
-            val (ambientGlowMode) = rememberPreference(com.swara.music.constants.AmbientGlowModeKey, defaultValue = "subtle")
             val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
             val (swaraGlassClarity) = rememberPreference(com.swara.music.constants.SwaraGlassClarityKey, defaultValue = 0.55f)
-            LaunchedEffect(ambientCoverColor, ambientGlowMode, swaraGlassMode, swaraGlassClarity) {
+            LaunchedEffect(ambientCoverColor, swaraGlassMode, swaraGlassClarity) {
                 com.swara.music.ui.theme.SwaraThemeState.ambientGlowColor = ambientCoverColor
-                com.swara.music.ui.theme.SwaraThemeState.ambientGlowMode = ambientGlowMode
                 com.swara.music.ui.theme.SwaraThemeState.glassMode = swaraGlassMode
                 com.swara.music.ui.theme.SwaraThemeState.glassClarity = swaraGlassClarity
             }
@@ -666,13 +664,6 @@ class MainActivity : ComponentActivity() {
                     .fillMaxSize()
                     .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
             ) {
-                // Swara v2.4.0: Dynamic top & bottom ambient cover glow (center stays 100% clean)
-                com.swara.music.ui.component.SwaraAmbientCoverGlow(
-                    coverColor = ambientCoverColor,
-                    mode = ambientGlowMode,
-                    isLight = !useDarkTheme,
-                    modifier = Modifier.fillMaxSize(),
-                )
                 val glassState = remember { GlassState() }
                 val hideAppChrome = remember { mutableStateOf(false) }
                 val detailAccentColor = remember { mutableStateOf<Color?>(null) }

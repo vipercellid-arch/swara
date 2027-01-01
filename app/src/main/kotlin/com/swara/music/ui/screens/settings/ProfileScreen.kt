@@ -226,7 +226,7 @@ private object MochyGreeting {
 /** Where the header is in its pull-down / scratch / recap life. */
 private enum class HeaderStage { Collapsed, Pulling, Expanding, Expanded, Scanning, Invalid, Story }
 
-private val PageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF2F3F7) else Color(0xFF0F0F0F)
+private val PageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF14151B)
 
 @Composable
 fun ProfileScreen(navController: NavController) {
@@ -284,22 +284,118 @@ fun ProfileScreen(navController: NavController) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        Column(
+        val activeFont = com.swara.music.ui.theme.activeSwaraFontFamily()
+        val cardBorder = if (isLight) Color(0xFFE2E5EE) else Color.White.copy(alpha = 0.08f)
+
+        val heroProfileCard: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(surfaceCardBg)
+                    .border(1.dp, cardBorder, RoundedCornerShape(26.dp))
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(if (isLight) Color(0xFFECEEF4) else Color(0xFF23242D))
+                        .border(1.5.dp, primaryText.copy(alpha = 0.14f), CircleShape)
+                        .clickable { profile.open() },
+                ) {
+                    if (photo != null) {
+                        coil3.compose.AsyncImage(
+                            model = photo,
+                            contentDescription = displayName,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            text = displayName.take(1).uppercase(),
+                            style = PageTitle.copy(fontFamily = activeFont, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = displayName,
+                        style = PageTitle.copy(fontFamily = activeFont, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = joinedText,
+                        style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.5.sp, fontWeight = FontWeight.Normal, color = secondaryText),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(primaryText)
+                            .clickable { profile.open() }
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.swara_profile_edit),
+                            style = PageTitle.copy(
+                                fontFamily = activeFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.background,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        val supportAndCreatorCards: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SwaraProfileActionRow(
+                    title = stringResource(R.string.swara_about_support_qris),
+                    subtitle = stringResource(R.string.swara_profile_support_sub),
+                    badgeText = "",
+                    badgeColor = Color(0xFF2A1419),
+                    iconKind = "heart",
+                    onClick = { zoomOutState.showDonateSheet() },
+                )
+                SwaraProfileActionRow(
+                    title = stringResource(R.string.swara_profile_creator_title),
+                    subtitle = stringResource(R.string.swara_profile_creator_sub),
+                    badgeText = "IG",
+                    badgeColor = Color(0xFF8A2BE2),
+                    iconRes = R.drawable.creator_teves,
+                    onClick = { zoomOutState.showCreatorProfileSheet() },
+                )
+            }
+        }
+
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .zoomsAwayFor(profile)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.TopCenter,
         ) {
+            val isTabletWide = maxWidth >= 600.dp
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 680.dp),
+                    .widthIn(max = if (isTabletWide) 1040.dp else 680.dp),
             ) {
                 Spacer(Modifier.height(statusBarTop + 18.dp))
 
-                // Top bar: Brand mark + Profil title + Quick Settings icon
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -316,8 +412,8 @@ fun ProfileScreen(navController: NavController) {
                             modifier = Modifier.size(24.dp),
                         )
                         Text(
-                            text = "Profil",
-                            style = PageTitle.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                            text = stringResource(R.string.swara_nav_profile),
+                            style = PageTitle.copy(fontFamily = activeFont, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = primaryText),
                         )
                     }
                     Box(
@@ -326,7 +422,7 @@ fun ProfileScreen(navController: NavController) {
                             .size(40.dp)
                             .clip(CircleShape)
                             .background(surfaceCardBg)
-                            .border(1.dp, subtleBorder, CircleShape)
+                            .border(1.dp, cardBorder, CircleShape)
                             .clickable { navController.navigate("mochy_settings") },
                     ) {
                         Icon(
@@ -338,127 +434,59 @@ fun ProfileScreen(navController: NavController) {
                     }
                 }
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(22.dp))
 
-                // Mature Flagship Profile Hero (Zero tilting card, zero scratch gimmick)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(surfaceCardBg)
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    // Clean circular avatar
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clip(CircleShape)
-                            .background(if (isLight) Color(0xFFE4E6EE) else Color(0xFF23242D))
-                            .border(1.5.dp, primaryText.copy(alpha = 0.14f), CircleShape)
-                            .clickable { profile.open() },
+                if (isTabletWide) {
+                    // Swara v2.6.0 Tablet Landscape 2-Column Bento Dashboard
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        if (photo != null) {
-                            coil3.compose.AsyncImage(
-                                model = photo,
-                                contentDescription = displayName,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Text(
-                                text = displayName.take(1).uppercase(),
-                                style = PageTitle.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            heroProfileCard()
+                            supportAndCreatorCards()
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+                            VersionCard(
+                                updateHeadline = if (hasUpdate) UpdateHeadline else null,
+                                onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
+                                onPillClick = {
+                                    if (hasUpdate) {
+                                        zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
+                                    } else {
+                                        zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
+                                    }
+                                },
                             )
                         }
                     }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = displayName,
-                            style = PageTitle.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = primaryText),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                } else {
+                    // Phone Portrait Clean Stacked Glass Cards
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        heroProfileCard()
+                        ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+                        VersionCard(
+                            updateHeadline = if (hasUpdate) UpdateHeadline else null,
+                            onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
+                            onPillClick = {
+                                if (hasUpdate) {
+                                    zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
+                                } else {
+                                    zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
+                                }
+                            },
                         )
-                        Text(
-                            text = joinedText,
-                            style = PageTitle.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Normal, color = secondaryText),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(primaryText)
-                                    .clickable { profile.open() }
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                            ) {
-                                Text(
-                                    text = "Edit profil",
-                                    style = PageTitle.copy(
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.background,
-                                    ),
-                                )
-                            }
-
-                        }
+                        supportAndCreatorCards()
                     }
                 }
-
-                Spacer(Modifier.height(18.dp))
-
-                // Listening Time Stats Card
-                ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
-
-                Spacer(Modifier.height(16.dp))
-
-                // Version & Update Card
-                VersionCard(
-                    updateHeadline = if (hasUpdate) UpdateHeadline else null,
-                    onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
-                    onPillClick = {
-                        if (hasUpdate) {
-                            zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
-                        } else {
-                            zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
-                        }
-                    },
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                // Support & Creator Section
-                SwaraProfileActionRow(
-                    title = stringResource(R.string.swara_about_support_qris),
-                    subtitle = stringResource(R.string.swara_profile_support_sub),
-                    badgeText = "",
-                    badgeColor = Color(0xFF2A1419),
-                    iconKind = "heart",
-                    onClick = { zoomOutState.showDonateSheet() },
-                )
-                Spacer(Modifier.height(12.dp))
-                SwaraProfileActionRow(
-                    title = stringResource(R.string.swara_profile_creator_title),
-                    subtitle = stringResource(R.string.swara_profile_creator_sub),
-                    badgeText = "IG",
-                    badgeColor = Color(0xFF8A2BE2),
-                    iconRes = R.drawable.creator_teves,
-                    onClick = { zoomOutState.showCreatorProfileSheet() },
-                )
-
-
 
                 Spacer(Modifier.height(180.dp))
             }

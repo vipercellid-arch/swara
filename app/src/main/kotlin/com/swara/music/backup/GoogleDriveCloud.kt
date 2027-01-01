@@ -68,9 +68,16 @@ internal class GoogleDriveCloud(
         }.getOrNull()
     }
 
+    private val fileIdCachePrefs by lazy {
+        context.getSharedPreferences("swara_drive_file_cache", Context.MODE_PRIVATE)
+    }
+
     override suspend fun upload(file: File, name: String, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
         withTokenRetry { token ->
-            val existingId = findExistingFileId(token, name)
+            val cachedId = fileIdCachePrefs.getString("id_$name", null)?.takeIf { it.isNotBlank() }
+            val existingId = cachedId ?: findExistingFileId(token, name)?.also {
+                fileIdCachePrefs.edit().putString("id_$name", it).apply()
+            }
             if (existingId != null) {
                 val totalFileBytes = file.length().coerceAtLeast(1L)
                 val mediaBody = object : RequestBody() {
@@ -81,7 +88,7 @@ internal class GoogleDriveCloud(
                         file.source().use { src ->
                             val buf = okio.Buffer()
                             while (true) {
-                                val read = src.read(buf, 32_768L)
+                                val read = src.read(buf, 131_072L)
                                 if (read == -1L) break
                                 sink.write(buf, read)
                                 written += read
@@ -97,9 +104,13 @@ internal class GoogleDriveCloud(
                     .build()
                 try {
                     CloudHttp.client.newCall(patchReq).execute().use { resp ->
-                        checkHttp(resp.code)
+                        if (resp.code == 404 && cachedId != null) {
+                            fileIdCachePrefs.edit().remove("id_$name").apply()
+                        } else {
+                            checkHttp(resp.code)
+                            return@withTokenRetry
+                        }
                     }
-                    return@withTokenRetry
                 } catch (e: IOException) {
                     throw CloudException(CloudProblem.Offline, e)
                 }

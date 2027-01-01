@@ -328,7 +328,7 @@ fun LiquidGlassCollapsedRow(
     val isPlaying = connection?.isEffectivelyPlaying?.collectAsState(initial = false)?.value == true
     val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     val glassState = LocalGlassState.current
-    val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
+    val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
     val glassOn = liquidGlass && glassState != null
     val accentWash = rememberChromeAccentWash()
     val pillBg = when {

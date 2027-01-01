@@ -473,21 +473,6 @@ fun StatsScreen(navController: NavController) {
                 }
             }
 
-            // 3b. Swara v2.5.0: Kartu Karakter Musikmu (8 Karakter Kosmik)
-            val currentForCosmic = stats
-            if (currentForCosmic != null && !currentForCosmic.isEmpty) {
-                item(key = "cosmicCharacterCard") {
-                    val peakHour = remember(currentForCosmic.hourMs) {
-                        currentForCosmic.hourMs.indices.maxByOrNull { currentForCosmic.hourMs[it] } ?: 21
-                    }
-                    val cosmicChar = remember(peakHour) { resolveCosmicCharacter(peakHour) }
-                    SwaraCosmicCharacterCard(
-                        character = cosmicChar,
-                        forceDark = false,
-                    )
-                }
-            }
-
             val s = stats
             if (loading && s == null) {
                 item(key = "loading") {
@@ -819,6 +804,17 @@ fun StatsScreen(navController: NavController) {
                             }
                         }
                     }
+                }
+
+                // 7b. Swara v2.6.0: Kartu Karakter Musikmu (tepat di bawah Album Teratas)
+                item(key = "cosmicCharacterCard") {
+                    val peakHour = s.peakHour
+                    val cosmicChar = remember(peakHour) { resolveCosmicCharacter(peakHour) }
+                    SwaraCosmicCharacterCard(
+                        character = cosmicChar,
+                        isLight = pal.isLight,
+                        onOpenWrap = { showWrapStory = true },
+                    )
                 }
 
                 // 8. Genre Teratas (Chip)

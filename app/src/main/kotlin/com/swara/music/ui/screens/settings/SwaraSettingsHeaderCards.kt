@@ -36,7 +36,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.swara.music.backup.CloudBackupStep
 import com.swara.music.backup.CloudKind
-import com.swara.music.constants.AmbientGlowModeKey
 import com.swara.music.constants.SwaraGlassClarityKey
 import com.swara.music.constants.SwaraGlassModeKey
 import com.swara.music.ui.screens.settings.integrations.backup.BackupRoute
@@ -182,7 +181,8 @@ fun SwaraGlassAndGlowCard(modifier: Modifier = Modifier) {
     val font = activeSwaraFontFamily()
     val (glassMode, setGlassMode) = rememberPreference(SwaraGlassModeKey, defaultValue = "glass")
     val (glassClarity, setGlassClarity) = rememberPreference(SwaraGlassClarityKey, defaultValue = 0.55f)
-    val (glowMode, setGlowMode) = rememberPreference(AmbientGlowModeKey, defaultValue = "subtle")
+    val (_, setLiquidGlassPref) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+    val (_, setDisableBlurPref) = rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = false)
     val cardBg = if (pal.isLight) Color.White.copy(alpha = 0.94f) else pal.card.copy(alpha = 0.90f)
 
     Column(
@@ -205,7 +205,7 @@ fun SwaraGlassAndGlowCard(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = "Kaca Swara & Cahaya Sampul",
+                text = "Kaca Swara (Liquid Glass)",
                 fontFamily = font,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -220,13 +220,13 @@ fun SwaraGlassAndGlowCard(modifier: Modifier = Modifier) {
             SwaraSegmentChip(
                 label = "Kaca (Liquid Glass)",
                 selected = glassMode != "solid",
-                onClick = { setGlassMode("glass") },
+                onClick = { setGlassMode("glass"); setLiquidGlassPref(true); setDisableBlurPref(false) },
                 modifier = Modifier.weight(1f),
             )
             SwaraSegmentChip(
                 label = "Padat",
                 selected = glassMode == "solid",
-                onClick = { setGlassMode("solid") },
+                onClick = { setGlassMode("solid"); setLiquidGlassPref(false) },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -256,39 +256,6 @@ fun SwaraGlassAndGlowCard(modifier: Modifier = Modifier) {
                         activeTrackColor = pal.textPrimary,
                         inactiveTrackColor = pal.cardBorder,
                     ),
-                )
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Cahaya Sampul (Atas & Bawah Layar)",
-                fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.5.sp,
-                color = pal.textSecondary,
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                SwaraSegmentChip(
-                    label = "Mati",
-                    selected = glowMode == "off",
-                    onClick = { setGlowMode("off") },
-                    modifier = Modifier.weight(1f),
-                )
-                SwaraSegmentChip(
-                    label = "Tipis",
-                    selected = glowMode == "subtle",
-                    onClick = { setGlowMode("subtle") },
-                    modifier = Modifier.weight(1f),
-                )
-                SwaraSegmentChip(
-                    label = "Penuh",
-                    selected = glowMode == "full",
-                    onClick = { setGlowMode("full") },
-                    modifier = Modifier.weight(1f),
                 )
             }
         }

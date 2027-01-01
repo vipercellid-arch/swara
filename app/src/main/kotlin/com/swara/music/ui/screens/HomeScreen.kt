@@ -147,7 +147,6 @@ import com.swara.music.ui.component.HomeCardHighlight
 import com.swara.music.ui.component.HomeCompactTopBones
 import com.swara.music.ui.component.HomeCoverCard
 import com.swara.music.ui.component.HomeHopInCard
-import com.swara.music.ui.component.HomeTopGlow
 import com.swara.music.ui.component.homeRowHeight
 import com.swara.music.ui.component.HomeSectionBones
 import com.swara.music.ui.component.HeroCarouselBones
@@ -308,29 +307,6 @@ private fun <T> HomeTrackGrid(
     }
 }
 
-/** the listen now and hop in tops: room for the top bar, then the section over a glow of its own covers' colours */
-@Composable
-private fun HomeCompactTop(
-    glowCoverUrls: List<String>,
-    glowVisibility: () -> Float,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val topInset = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
-    Box {
-        // outside the launch rise, so the glow never slides down off the top edge while the intro plays
-        HomeTopGlow(
-            coverUrls = glowCoverUrls,
-            depth = topInset + 150.dp,
-            visibility = glowVisibility,
-            modifier = Modifier.matchParentSize(),
-        )
-        Column(modifier = Modifier.launchRise(order = 1)) {
-            Spacer(Modifier.height(topInset + 78.dp))
-            content()
-            Spacer(Modifier.height(34.dp))
-        }
-    }
-}
 
 private val HomeCardShape = RoundedCornerShape(HomeCardCornerRadius)
 private val CommunityThumbShape = RoundedCornerShape(12.dp)
@@ -507,7 +483,7 @@ private val HomeTopBarRise = 16.dp
  */
 @Composable
 private fun HomeShell() {
-    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.LISTEN_NOW)
+    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
     val profilePicUri by rememberPreference(ProfilePicUriKey, "")
     val profileImageUrl = profilePicUri
         .takeIf { it.isNotBlank() }
@@ -515,12 +491,12 @@ private fun HomeShell() {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (homeStyle == HomeStyle.MOCHYY) {
+            if (homeStyle == HomeStyle.SHOWCASE) {
                 HeroCarouselBones(modifier = Modifier.launchRise(order = 1))
             } else {
                 Spacer(Modifier.height(WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding() + 82.dp))
                 BonesHost(modifier = Modifier.launchRise(order = 1)) {
-                    HomeCompactTopBones(isHopIn = homeStyle == HomeStyle.HOP_IN)
+                    HomeCompactTopBones(isHopIn = homeStyle == HomeStyle.PULSE)
                 }
                 Spacer(Modifier.height(34.dp))
             }
@@ -726,7 +702,7 @@ fun HomeScreen(
     val startListeningGridState = rememberTrackGridState()
     val quickPicksLazyGridState = rememberTrackGridState()
     val forgottenFavoritesLazyGridState = rememberTrackGridState()
-    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.LISTEN_NOW)
+    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
 
     val startListeningSongs = remember(keepListening, recentHistorySongs, mostPlayedSongsForHome, forgottenFavorites) {
         buildList<Song> {
@@ -776,7 +752,7 @@ fun HomeScreen(
 
     val carouselHeightDp = com.swara.music.ui.component.heroHeight()
     val collapseDistancePx = with(LocalDensity.current) {
-        if (homeStyle == HomeStyle.MOCHYY) carouselHeightDp.toPx() else 140.dp.toPx()
+        if (homeStyle == HomeStyle.SHOWCASE) carouselHeightDp.toPx() else 140.dp.toPx()
     }
 
     val firstItemScrollOffset by remember(collapseDistancePx) {
@@ -1190,7 +1166,7 @@ fun HomeScreen(
                 .mapIndexed { index, section -> index to section }
                 .filter { (index, section) ->
                     feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
-                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
+                        true
                 }
             val (personalizedTopSections, regularHomePageSections) = allHomePageSections.partition { (_, sec) ->
                 sec.label == "Dari artis pilihanmu" || sec.label == "Album & rilisan" || sec.label == "Rekomendasi Swara"
@@ -1367,92 +1343,106 @@ fun HomeScreen(
                         )
                     ) {
                 when (homeStyle) {
-                    HomeStyle.MOCHYY -> {
-                        item(key = "hero", contentType = "hero") {
-                            HeroCarousel(
-                                keepListening = keepListening,
-                                lastPlayedSong = mediaMetadataState.value ?: lastPlayedSong,
-                                dailyDiscover = dailyDiscover,
-                                playerConnection = playerConnection,
-                                navController = navController,
-                                heroScrollProgressProvider = heroScrollProgressProvider,
-                                isLoading = isFirstLoad || starterSongs == null,
-                                hold = launchHold,
-                                gachaPool = gachaPool,
-                                starterItems = starterItems,
-                                playlistPicks = playlistPicks,
-                                similarRecommendations = similarRecommendations,
-                                onRepeat = mostPlayedSongsForHome,
-                                forgottenFavorites = forgottenFavorites,
-                                speedDialCovers = speedDialCovers,
-                                onSummonSpeedDial = openSpeedDial,
+                    HomeStyle.BENTO -> {
+                        item(key = "hero_bento", contentType = "hero_bento") {
+                            val featured = remember(startListeningSongs, mostPlayedSongsForHome, lastPlayedSong) {
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome.firstOrNull()
+                            }
+                            com.swara.music.ui.component.SwaraBentoHomeTop(
+                                featuredSong = featured,
+                                recentSongs = startListeningSongs,
+                                likedCount = mostPlayedSongsForHome.size.coerceAtLeast(startListeningSongs.size),
+                                onPlaySong = { song ->
+                                    playerConnection.playQueue(
+                                        YouTubeQueue.radio(song.toMediaMetadata())
+                                    )
+                                },
+                                onOpenLiked = { navController.navigate("auto_playlist/liked") },
+                                onShuffleMix = {
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    if (pool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Mix Harian",
+                                                items = pool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.launchRise(order = 1),
                             )
                         }
                     }
-                    HomeStyle.LISTEN_NOW -> {
-                        item(key = "hero_listen_now", contentType = "hero_compact") {
-                            // no glow under the launch bones; it fades in with the songs
-                            val glowCoverUrls = remember(startListeningSongs, launchHold) {
-                                if (launchHold) emptyList() else startListeningSongs.mapNotNull { it.thumbnailUrl }.take(2)
+                    HomeStyle.SHOWCASE -> {
+                        item(key = "hero_showcase", contentType = "hero_showcase") {
+                            val featured = remember(startListeningSongs, mostPlayedSongsForHome) {
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome.firstOrNull()
                             }
-                            HomeCompactTop(glowCoverUrls, topGlowVisibility) {
-                                if (launchHold || (isFirstLoad && startListeningSongs.isEmpty())) {
-                                    BonesHost {
-                                        HomeCompactTopBones(isHopIn = false)
-                                    }
-                                } else if (startListeningSongs.isNotEmpty()) {
-                                    HomeSectionTitle(title = stringResource(R.string.home_start_listening))
-                                    HomeTrackGrid(
-                                        items = startListeningSongs,
-                                        state = startListeningGridState,
-                                        rowSpacing = 6.dp,
-                                        columnWidth = trackColumnWidth,
-                                        key = { _, song -> "listen_now_${song.id}" },
-                                        content = trackRow,
+                            com.swara.music.ui.component.SwaraShowcaseHomeTop(
+                                featuredSong = featured,
+                                onPlayFeatured = { song ->
+                                    playerConnection.playQueue(
+                                        YouTubeQueue.radio(song.toMediaMetadata())
                                     )
-                                }
-                            }
+                                },
+                                onShuffleAll = {
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    if (pool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Swara Showcase",
+                                                items = pool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    }
+                                },
+                                onMoodChipClick = { mood ->
+                                    navController.navigate("search/$mood")
+                                },
+                                modifier = Modifier.launchRise(order = 1),
+                            )
                         }
                     }
-                    HomeStyle.HOP_IN -> {
-                        item(key = "hero_hop_in", contentType = "hero_compact") {
-                            // a library playlist's own thumbnailUrl is always null; its covers live in thumbnails
-                            val glowCoverUrls = remember(hopInLocalItems, launchHold) {
-                                if (launchHold) emptyList()
-                                else hopInLocalItems.mapNotNull { (it as? Playlist)?.thumbnails?.firstOrNull() ?: it.thumbnailUrl }.take(2)
-                            }
-                            HomeCompactTop(glowCoverUrls, topGlowVisibility) {
-                                if (launchHold || (isFirstLoad && hopInLocalItems.isEmpty())) {
-                                    BonesHost {
-                                        HomeCompactTopBones(isHopIn = true)
+                    HomeStyle.PULSE -> {
+                        item(key = "hero_pulse", contentType = "hero_pulse") {
+                            com.swara.music.ui.component.SwaraPulseHomeTop(
+                                quickItems = hopInLocalItems,
+                                startSongs = startListeningSongs,
+                                onQuickItemClick = { item ->
+                                    when (item) {
+                                        is Song -> playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                                        is Album -> navController.navigate("album/${item.id}")
+                                        is Playlist -> navController.navigate("local_playlist/${item.id}")
+                                        else -> navController.navigate("artist/${item.id}")
                                     }
-                                } else if (hopInLocalItems.isNotEmpty()) {
-                                    HomeSectionTitle(title = stringResource(R.string.home_hop_in))
-                                    val visibleItems = hopInLocalItems.take(hopInColumns * 2)
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = HomeContentInset),
-                                    ) {
-                                        visibleItems.chunked(hopInColumns).forEach { rowItems ->
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                modifier = Modifier.fillMaxWidth(),
-                                            ) {
-                                                rowItems.forEach { item ->
-                                                    hopInCard(item, Modifier.weight(1f))
-                                                }
-                                                repeat(hopInColumns - rowItems.size) {
-                                                    Spacer(Modifier.weight(1f))
-                                                }
-                                            }
-                                        }
+                                },
+                                onSongClick = { song ->
+                                    playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                                },
+                                onSongMenu = { song ->
+                                    menuState.show {
+                                        SongMenu(
+                                            originalSong = song,
+                                            navController = navController,
+                                            onDismiss = menuState::dismiss,
+                                        )
                                     }
-                                }
-                                Spacer(Modifier.height(34.dp))
-                            }
+                                },
+                                onOpenDownloads = { navController.navigate("auto_playlist/downloaded") },
+                                onOpenLiked = { navController.navigate("auto_playlist/liked") },
+                                onShuffleMix = {
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    if (pool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Mix Harian",
+                                                items = pool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.launchRise(order = 1),
+                            )
                         }
                     }
                 }

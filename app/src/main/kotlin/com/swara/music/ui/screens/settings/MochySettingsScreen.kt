@@ -443,12 +443,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                     Spacer(modifier = Modifier.height(18.dp))
 
                     val (curGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
-                    val (curGlowMode) = rememberPreference(com.swara.music.constants.AmbientGlowModeKey, defaultValue = "subtle")
-                    val customStatus = buildString {
-                        append(if (curGlassMode == "solid") "Padat" else "Kaca")
-                        append(" · ")
-                        append(when (curGlowMode) { "off" -> "Mati"; "full" -> "Penuh"; else -> "Tipis" })
-                    }
+                    val customStatus = if (curGlassMode == "solid") "Padat" else "Liquid Glass"
 
                     // Structured Category Groups with Live Right-Side Status Labels
                     Column(

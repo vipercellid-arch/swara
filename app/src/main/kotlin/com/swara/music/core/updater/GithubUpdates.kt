@@ -125,10 +125,14 @@ private suspend fun getReleases(force: Boolean): Result<List<ParsedRelease>> {
 // release only sees releases; nightly sees the prereleases and the releases, and takes the newest of all
 private fun ParsedRelease.inChannel(channel: UpdateChannel): Boolean {
     if (channel == UpdateChannel.Nightly) return true
-    if (!release.isNightly) return true
-    // Official Swara releases are published as GitHub prereleases with standard x.y.z tags
+    // Swara v2.6.0: Jalur STABLE hanya menerima rilis penuh (prerelease == false & draft == false)
     val tagLower = release.tag.lowercase()
-    return version.nightly == 0 && !tagLower.contains("beta") && !tagLower.contains("alpha") && !tagLower.contains("nightly")
+    return !release.isNightly &&
+        version.nightly == 0 &&
+        !tagLower.contains("beta") &&
+        !tagLower.contains("alpha") &&
+        !tagLower.contains("nightly") &&
+        !tagLower.contains("rc")
 }
 
 /** The newest release on [channel], whatever is installed. */

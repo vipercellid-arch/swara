@@ -78,19 +78,19 @@ fun MochyTheme(
                 onSecondary = Color.White,
                 secondaryContainer = Color(0xFFE3E9F0),
                 onSecondaryContainer = Color(0xFF0F172A),
-                background = Color(0xFFF5F7FA),
-                onBackground = Color(0xFF0F172A),
-                surface = Color(0xFFF5F7FA),
-                onSurface = Color(0xFF0F172A),
-                surfaceVariant = Color(0xFFE8EDF5),
-                onSurfaceVariant = Color(0xFF475569),
+                background = Color(0xFFF3F4F8),
+                onBackground = Color(0xFF101218),
+                surface = Color(0xFFF3F4F8),
+                onSurface = Color(0xFF101218),
+                surfaceVariant = Color(0xFFE9ECF3),
+                onSurfaceVariant = Color(0xFF525866),
                 surfaceContainerLowest = Color(0xFFFFFFFF),
-                surfaceContainerLow = Color(0xFFE3E9F0),
+                surfaceContainerLow = Color(0xFFECEEF4),
                 surfaceContainer = Color(0xFFFFFFFF),
-                surfaceContainerHigh = Color(0xFFDCE4EE),
-                surfaceContainerHighest = Color(0xFFD1DCE8),
-                outline = Color(0xFFB8C5D6),
-                outlineVariant = Color(0xFFCFD8E3),
+                surfaceContainerHigh = Color(0xFFE5E8F0),
+                surfaceContainerHighest = Color(0xFFDCDFE9),
+                outline = Color(0xFFC5CAD6),
+                outlineVariant = Color(0xFFE2E5EE),
                 surfaceTint = Color(0xFF0F766E),
             )
         }
@@ -105,9 +105,22 @@ fun MochyTheme(
     }
 
     val fontConfig = rememberSwaraFontConfig()
-    androidx.compose.runtime.LaunchedEffect(fontConfig.global.fontId, fontConfig.importedPath) {
-        val globalFam = resolveFontFamily(fontConfig.global.fontId, fontConfig.importedPath)
-        LookFont.family = if (fontConfig.global.fontId == FONT_INTER) null else globalFam
+    val resolvedGlobalFam = remember(fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val fam = resolveFontFamily(fontConfig.global.fontId, fontConfig.importedPath)
+        if (fontConfig.global.fontId == FONT_INTER) null else fam
+    }
+    val resolvedHeadingFam = remember(fontConfig.heading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val id = if (fontConfig.heading.fontId == FONT_INHERIT) fontConfig.global.fontId else fontConfig.heading.fontId
+        if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
+    }
+    val resolvedSubFam = remember(fontConfig.subheading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val id = if (fontConfig.subheading.fontId == FONT_INHERIT) fontConfig.global.fontId else fontConfig.subheading.fontId
+        if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
+    }
+    androidx.compose.runtime.SideEffect {
+        LookFont.family = resolvedGlobalFam ?: resolvedHeadingFam ?: resolvedSubFam
+        LookFont.headingFamily = resolvedHeadingFam ?: resolvedGlobalFam
+        LookFont.subheadingFamily = resolvedSubFam ?: resolvedGlobalFam
     }
     val typography = remember(fontConfig) { buildSwaraTypography(fontConfig) }
     MaterialTheme(

@@ -27,6 +27,8 @@ internal val DefaultInterFamily = FontFamily(
 /** a look module's font, standing in for inter across the app while that look is on; null is inter */
 object LookFont {
     var family: FontFamily? by mutableStateOf(null)
+    var headingFamily: FontFamily? by mutableStateOf(null)
+    var subheadingFamily: FontFamily? by mutableStateOf(null)
 }
 
 // read through a state, so text set in it follows a look's font turning on or off
