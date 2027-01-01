@@ -299,6 +299,9 @@ fun PlaylistSelectTick(checked: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier.size(36.dp),
     ) {
+        val isLightTick = com.swara.music.ui.theme.SwaraThemeState.isLight
+        val tickInk = if (isLightTick) Color(0xFF111113) else Color.White
+        val tickCheckTint = if (isLightTick) Color.White else Color.Black
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -307,18 +310,18 @@ fun PlaylistSelectTick(checked: Boolean, modifier: Modifier = Modifier) {
                     val p = progress.coerceIn(0f, 1f)
                     val ring = 1.5.dp.toPx()
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.55f * (1f - p)),
+                        color = tickInk.copy(alpha = 0.55f * (1f - p)),
                         radius = (size.minDimension - ring) / 2f,
                         style = Stroke(ring),
                     )
                     // the spring overshoots, so the disc swells a hair past its size and settles
-                    drawCircle(color = Color.White, radius = size.minDimension / 2f * progress.coerceAtLeast(0f))
+                    drawCircle(color = tickInk, radius = size.minDimension / 2f * progress.coerceAtLeast(0f))
                 },
         ) {
             Icon(
                 painter = painterResource(R.drawable.check),
                 contentDescription = stringResource(if (checked) R.string.pc_mode_selected else R.string.pc_mode_not_selected),
-                tint = PillContent,
+                tint = tickCheckTint,
                 modifier = Modifier
                     .size(14.dp)
                     .graphicsLayer {

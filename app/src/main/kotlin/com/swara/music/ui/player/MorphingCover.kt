@@ -1318,6 +1318,29 @@ private fun MiniPreviousButton(progressProvider: () -> Float, endpointsPx: Morph
         ) {
             AnimatedSkipGlyph(cycle = cycle, backwards = true, color = MaterialTheme.colorScheme.onSurface, width = MiniSkipWidth)
         }
+
+        // Swara Pets 3.0: Mini-Pet perched directly on top of the Mini-Player album cover (Phone & Tablet)
+        if (!editMode) {
+            var showMiniPetSanctuary by remember { mutableStateOf(false) }
+            com.swara.music.ui.component.SwaraMiniPlayerPetBadge(
+                isPlaying = isPlaying,
+                songTitle = trackInfo.title,
+                songArtist = trackInfo.artist,
+                onClick = { showMiniPetSanctuary = true },
+                modifier = Modifier
+                    .offset(x = endpoints.miniArtX + 8.dp, y = endpoints.miniArtY - 22.dp)
+                    .graphicsLayer {
+                        val p = progressProvider().coerceIn(0f, 1f)
+                        alpha = (1f - p * 7f).coerceIn(0f, 1f)
+                    },
+            )
+            if (showMiniPetSanctuary) {
+                com.swara.music.ui.component.SwaraPetCareDialog(
+                    isPlaying = isPlaying,
+                    onDismiss = { showMiniPetSanctuary = false },
+                )
+            }
+        }
     }
 }
 

@@ -66,7 +66,7 @@ import com.swara.music.ui.component.SheetIcon
 import kotlinx.coroutines.delay
 import com.swara.music.ui.component.sheetHandleRoom
 
-private val CardSurface = MenuRowSurface
+private val CardSurface: Color get() = MenuRowSurface
 private val SheetEasing = MenuEasing
 private val Muted = Color(0xFFAAAAAA)
 private val PresetMinutes = listOf(1, 5, 10, 15, 25, 30, 45, 60)
@@ -469,7 +469,7 @@ private fun CustomTimeCard(onSet: (Long) -> Unit) {
                 .fillMaxWidth()
                 .height(46.dp)
                 .clip(RoundedCornerShape(50))
-                .background(if (canSet) Color.White else Color(0xFF26262B))
+                .background(if (canSet) MenuOnSurface else MenuRowSurface)
                 .clickable(
                     enabled = canSet,
                     interactionSource = remember { MutableInteractionSource() },
@@ -479,7 +479,7 @@ private fun CustomTimeCard(onSet: (Long) -> Unit) {
         ) {
             Text(
                 text = label,
-                color = if (canSet) Color.Black else Color(0xFF777777),
+                color = if (canSet) (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color.White else Color.Black) else MenuOnSurface.copy(alpha = 0.45f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -491,7 +491,7 @@ private fun CustomTimeCard(onSet: (Long) -> Unit) {
 private fun FieldColon() {
     Text(
         text = ":",
-        color = Color(0xFF666666),
+        color = MenuOnSurface.copy(alpha = 0.45f),
         fontSize = 24.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 16.dp),
@@ -508,8 +508,8 @@ private fun TimeField(value: String, onValueChange: (String) -> Unit, label: Str
                 .fillMaxWidth()
                 .height(60.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF0F0F12))
-                .border(1.dp, Color(0xFF2C2C30), RoundedCornerShape(14.dp))
+                .background(MenuRowSurface)
+                .border(1.dp, MenuOnSurface.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
         ) {
             BasicTextField(
                 value = value,
@@ -520,12 +520,12 @@ private fun TimeField(value: String, onValueChange: (String) -> Unit, label: Str
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = TextStyle(color = MenuOnSurface, fontSize = 24.sp, textAlign = TextAlign.Center),
-                cursorBrush = SolidColor(Color.White),
+                cursorBrush = SolidColor(MenuOnSurface),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (value.isEmpty()) {
-                Text(text = "00", color = Color(0xFF555555), fontSize = 24.sp, textAlign = TextAlign.Center)
+                Text(text = "00", color = MenuOnSurface.copy(alpha = 0.32f), fontSize = 24.sp, textAlign = TextAlign.Center)
             }
         }
         Spacer(modifier = Modifier.height(4.dp))

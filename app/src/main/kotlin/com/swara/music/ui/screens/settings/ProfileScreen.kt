@@ -415,18 +415,6 @@ fun ProfileScreen(navController: NavController) {
                             text = stringResource(R.string.swara_nav_profile),
                             style = PageTitle.copy(fontFamily = activeFont, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = primaryText),
                         )
-                        var showProfilePetCare by remember { mutableStateOf(false) }
-                        val profIsPlaying = com.swara.music.LocalPlayerConnection.current?.isEffectivelyPlaying?.collectAsState()?.value == true
-                        com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
-                            isPlaying = profIsPlaying,
-                            onClick = { showProfilePetCare = true },
-                        )
-                        if (showProfilePetCare) {
-                            com.swara.music.ui.component.SwaraPetCareDialog(
-                                isPlaying = profIsPlaying,
-                                onDismiss = { showProfilePetCare = false },
-                            )
-                        }
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -467,6 +455,9 @@ fun ProfileScreen(navController: NavController) {
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+                            SwaraGoogleLoginProfileCard(
+                                onClick = { navController.navigate(com.swara.music.ui.screens.settings.integrations.backup.BackupRoute) },
+                            )
                             VersionCard(
                                 updateHeadline = if (hasUpdate) UpdateHeadline else null,
                                 onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
@@ -485,6 +476,9 @@ fun ProfileScreen(navController: NavController) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         heroProfileCard()
                         ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+                        SwaraGoogleLoginProfileCard(
+                            onClick = { navController.navigate(com.swara.music.ui.screens.settings.integrations.backup.BackupRoute) },
+                        )
                         VersionCard(
                             updateHeadline = if (hasUpdate) UpdateHeadline else null,
                             onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
@@ -500,7 +494,7 @@ fun ProfileScreen(navController: NavController) {
                     }
                 }
 
-                Spacer(Modifier.height(180.dp))
+                Spacer(Modifier.height(230.dp))
             }
         }
 
@@ -976,5 +970,65 @@ private fun SwaraProfileActionRow(
             Text(title, color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White).copy(alpha = 0.62f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+
+@Composable
+private fun SwaraGoogleLoginProfileCard(onClick: () -> Unit) {
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val cardBg = if (isLight) Color(0xFFFFFFFF).copy(alpha = 0.88f) else Color(0xFF15161B).copy(alpha = 0.86f)
+    val borderCol = if (isLight) Color(0xFF101218).copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
+    val primaryCol = if (isLight) Color(0xFF111114) else Color.White
+    val secondaryCol = if (isLight) Color(0xFF5A5D68) else Color(0xFFA1A1AA)
+    val font = com.swara.music.ui.theme.activeSwaraFontFamily()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(cardBg)
+            .border(1.dp, borderCol, RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(if (isLight) Color(0xFFE8F0FE) else Color(0xFF1E293B)),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.backup),
+                contentDescription = null,
+                tint = if (isLight) Color(0xFF2563EB) else Color(0xFF60A5FA),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Login Akun Google",
+                fontFamily = font,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = primaryCol,
+            )
+            Text(
+                text = "Sinkronkan pustaka, playlist, Swara Pet & rutinitasmu",
+                fontFamily = font,
+                fontSize = 12.sp,
+                color = secondaryCol,
+            )
+        }
+        Text(
+            text = "›",
+            fontFamily = font,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            color = secondaryCol,
+        )
     }
 }

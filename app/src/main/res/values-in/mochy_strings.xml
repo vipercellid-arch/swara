@@ -250,8 +250,8 @@
     <string name="views">Tayangan</string>
     <string name="likes">Suka</string>
     <string name="dislikes">Tidak Suka</string>
-    <string name="subscribe">Subscribe</string>
-    <string name="subscribed">Disubscribe</string>
+    <string name="subscribe">Ikuti</string>
+    <string name="subscribed">Mengikuti</string>
     <string name="playlist_not_found">Playlist tidak ditemukan</string>
     <string name="playlist_not_found_desc">Playlist yang diminta tidak dapat dimuat</string>
     <string name="empty_playlist">Playlist Kosong</string>

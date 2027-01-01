@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_speed_title">Kecepatan dan tempo pemutaran</string>
+    <string name="ps_speed_speed">Kecepatan</string>
+    <string name="ps_speed_pitch">Nada (Pitch)</string>
+    <string name="ps_speed_reset">ATUR ULANG KE NORMAL</string>
+    <string name="speed_only_this_song">Simpan hanya untuk lagu ini</string>
+    <string name="speed_only_this_song_detail">Berlaku khusus untuk %1$s</string>
+    <string name="song_edit_need_library">Tambahkan lagu ini ke pustakamu terlebih dahulu untuk mengubahnya.</string>
+    <string name="song_edit_add_library">Tambahkan ke pustaka</string>
+    <string name="song_edit_not_now">Nanti saja</string>
+    <string name="similar_artists">Artis Serupa</string>
+    <string name="in_library">Di pustakamu</string>
+    <string name="choose_different_version">Pilih versi lain</string>
+</resources>

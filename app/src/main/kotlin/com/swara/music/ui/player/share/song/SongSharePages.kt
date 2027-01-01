@@ -105,25 +105,11 @@ internal fun PopupSheetState.showKindPage(session: SongShareSession): PopupSheet
                 Icon(
                     painterResource(R.drawable.link),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.8f),
+                    tint = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White).copy(alpha = 0.8f),
                     modifier = Modifier.align(Alignment.Center).size(40.dp),
                 )
             }
-            ChoiceTile(
-                title = "Swara Code",
-                subtitle = "Kartu barcode & QR lagu untuk dipindai di Swara",
-                onClick = {
-                    popup.showWithHandle(buttonBar = { GoBackButton(popup::dismiss) }) {
-                        ShareTitle("Swara Code")
-                        com.swara.music.ui.player.share.SwaraCodeShareContent(
-                            song = session.song,
-                            onDone = { popup.dismissAll() },
-                        )
-                    }
-                },
-            ) {
-                com.swara.music.ui.player.share.SwaraCodeMiniTilePreview(song = session.song)
-            }
+
         }
     }
 }
@@ -220,7 +206,7 @@ internal fun ShareSwitchRow(title: String, hint: String, checked: Boolean, enabl
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
+            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White)
             Text(hint, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = ShareMuted)
         }
         AppSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
@@ -249,7 +235,7 @@ internal fun PopupSheetState.showBackgroundType(session: SongShareSession) {
                 Icon(
                     painterResource(R.drawable.play),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
                     modifier = Modifier.align(Alignment.Center).size(34.dp),
                 )
             }
@@ -336,7 +322,7 @@ internal fun ChoiceTile(
                 fontSize = 20.sp,
                 lineHeight = 23.sp,
                 letterSpacing = (-0.7).sp,
-                color = Color.White,
+                color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))

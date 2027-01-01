@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -362,6 +363,40 @@ object SwaraPetStore {
  * - Cute chilly/sleepy wrapped-blanket state when user hasn't listened yet today
  * - Unlockable Outfit / Accessories rendering (Headphones, Beanie, Scarf, Star Glasses, Crown)
  */
+
+enum class SwaraPetMood {
+    CALM,
+    SAD,
+    UPBEAT,
+    PARTY_DISCO,
+    SLEEPING,
+}
+
+fun inferSwaraPetMood(title: String?, artist: String?, isPlaying: Boolean): SwaraPetMood {
+    if (!isPlaying) {
+        val hour = runCatching { java.time.LocalTime.now().hour }.getOrDefault(14)
+        return if (hour >= 22 || hour < 6) SwaraPetMood.SLEEPING else SwaraPetMood.CALM
+    }
+    val text = "${title.orEmpty()} ${artist.orEmpty()}".lowercase()
+    val partyKeywords = listOf(
+        "dj ", "remix", "disco", "party", "dance", "club", "edm", "rave", "house", "techno",
+        "blackpink", "bts", "twice", "newjeans", "aespa", "stray kids", "seventeen", "ive",
+        "le sserafim", "jung kook", "jungkook", "lisa", "jennie", "itzy", "exo", "nct",
+        "k-pop", "kpop", "funkot", "jedag", "bass", "bounce", "upbeat", "hype", "dynamite", "butter"
+    )
+    if (partyKeywords.any { text.contains(it) }) return SwaraPetMood.PARTY_DISCO
+
+    val sadKeywords = listOf(
+        "sad", "cry", "tears", "hurt", "heartbreak", "broken", "alone", "lonely", "goodbye",
+        "miss you", "sorry", "pain", "galau", "sedih", "pilu", "rindu", "pergi", "luka",
+        "hampa", "kecewa", "sisa rasa", "tak ingin usai", "komang", "sial", "runtuh",
+        "acoustic", "ballad", "slowed", "reverb", "perfect", "glimpse of us", "all too well"
+    )
+    if (sadKeywords.any { text.contains(it) }) return SwaraPetMood.SAD
+
+    return SwaraPetMood.UPBEAT
+}
+
 @Composable
 fun SwaraPetAvatar(
     species: SwaraPetSpecies,
@@ -371,6 +406,8 @@ fun SwaraPetAvatar(
     isHappy: Boolean = false,
     isChilly: Boolean = false,
     outfit: SwaraPetOutfit = SwaraPetOutfit.HEADPHONES,
+    mood: SwaraPetMood = if (isPlaying) SwaraPetMood.UPBEAT else SwaraPetMood.CALM,
+    interactive: Boolean = false,
     size: Dp = 76.dp,
     modifier: Modifier = Modifier,
 ) {
@@ -427,24 +464,97 @@ fun SwaraPetAvatar(
         label = "petGrowthScale",
     )
 
-    Canvas(
+    var petBurstCount by remember { mutableIntStateOf(0) }
+    val petHeartAnim = remember { Animatable(0f) }
+    LaunchedEffect(petBurstCount) {
+        if (petBurstCount > 0) {
+            petHeartAnim.snapTo(0f)
+            petHeartAnim.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        }
+    }
+    LaunchedEffect(petBurstCount) {
+        if (petBurstCount > 0) {
+            jumpOffset.animateTo(-12f, spring(dampingRatio = 0.45f, stiffness = 560f))
+            jumpOffset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 360f))
+        }
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .graphicsLayer {
-                val bobY = sin(bobPhase) * (if (isPlaying) 5.5f else if (isChilly) 1.5f else 3.0f)
-                translationY = bobY + jumpOffset.value
-                translationX = if (isChilly && !isPlaying) shiverPhase * 1.4f else 0f
-                val breathe = 1f + sin(bobPhase) * (if (isPlaying) 0.045f else 0.02f)
-                scaleX = animatedGrowth * (2f - breathe)
-                scaleY = animatedGrowth * breathe
-            },
+            .then(
+                if (interactive) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { petBurstCount++ }
+                } else Modifier
+            ),
     ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val amp = when {
+                        mood == SwaraPetMood.PARTY_DISCO -> 7.2f
+                        isPlaying && mood == SwaraPetMood.SAD -> 2.4f
+                        isPlaying -> 5.5f
+                        mood == SwaraPetMood.SLEEPING -> 1.2f
+                        isChilly -> 1.5f
+                        else -> 3.0f
+                    }
+                    val bobY = sin(bobPhase) * amp
+                    translationY = bobY + jumpOffset.value
+                    translationX = when {
+                        isChilly && !isPlaying -> shiverPhase * 1.9f
+                        mood == SwaraPetMood.PARTY_DISCO -> sin(bobPhase * 0.5f) * 2.5f
+                        else -> 0f
+                    }
+                    val breathe = 1f + sin(bobPhase) * (if (mood == SwaraPetMood.PARTY_DISCO) 0.06f else if (isPlaying) 0.045f else 0.02f)
+                    scaleX = animatedGrowth * (2f - breathe)
+                    scaleY = animatedGrowth * breathe
+                },
+        ) {
         val cx = this.size.width / 2f
         val cy = this.size.height * 0.56f
         val r = this.size.minDimension * 0.30f
 
-        // Soft ambient glow
-        val glowCol = if (isChilly && !isPlaying) Color(0xFF93C5FD) else species.glowColor
+        // Swara Pets 3.0: Party/Disco spotlight beams behind Pet for DJ/K-Pop/Dance tracks
+        if (mood == SwaraPetMood.PARTY_DISCO && isPlaying) {
+            val beam1X = cx + sin(bobPhase) * (this.size.width * 0.28f)
+            val beam2X = cx - sin(bobPhase + 1.4f) * (this.size.width * 0.28f)
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFEC4899).copy(alpha = 0.52f), Color.Transparent),
+                    start = Offset(beam1X, 0f),
+                    end = Offset(cx, cy + r),
+                ),
+                start = Offset(beam1X, 0f),
+                end = Offset(cx, cy + r),
+                strokeWidth = r * 0.85f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.48f), Color.Transparent),
+                    start = Offset(beam2X, 0f),
+                    end = Offset(cx, cy + r),
+                ),
+                start = Offset(beam2X, 0f),
+                end = Offset(cx, cy + r),
+                strokeWidth = r * 0.85f,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        // Soft ambient glow (adapts to chilly / sad / disco mood)
+        val glowCol = when {
+            isChilly && !isPlaying -> Color(0xFF93C5FD)
+            mood == SwaraPetMood.SAD -> Color(0xFF60A5FA)
+            mood == SwaraPetMood.PARTY_DISCO -> Color(0xFFF472B6)
+            else -> species.glowColor
+        }
         drawCircle(
             brush = Brush.radialGradient(
                 0f to glowCol.copy(alpha = if (isPlaying) 0.42f else 0.24f),
@@ -622,6 +732,54 @@ fun SwaraPetAvatar(
                 end = Offset(xFloat + r * 0.09f, yFloat - r * 0.34f),
                 strokeWidth = r * 0.06f,
                 cap = StrokeCap.Round,
+            )
+        }
+    }
+
+        // Swara Pets 3.0: Sleep mode Zzz floating badge
+        if (mood == SwaraPetMood.SLEEPING && !isPlaying) {
+            Text(
+                text = "Zzz",
+                color = Color(0xFF93C5FD),
+                fontSize = (size.value * 0.16f).coerceIn(8f, 14f).sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .graphicsLayer {
+                        translationY = -sin(bobPhase) * 3f
+                        alpha = 0.7f + 0.3f * sin(bobPhase)
+                    },
+            )
+        }
+        // Swara Pets 3.0: Floating heart particles on petting/rubbing
+        if (petBurstCount > 0 && petHeartAnim.value < 0.99f) {
+            val p = petHeartAnim.value
+            val heartAlpha = (1f - p).coerceIn(0f, 1f)
+            Text(
+                text = "♥",
+                color = Color(0xFFFF4D8D).copy(alpha = heartAlpha),
+                fontSize = (size.value * 0.24f).coerceIn(11f, 20f).sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        translationY = -(p * size.value * 0.45f)
+                        translationX = sin(p * 6f) * 8f
+                        scaleX = 0.8f + p * 0.45f
+                        scaleY = 0.8f + p * 0.45f
+                    },
+            )
+            Text(
+                text = "♥",
+                color = Color(0xFFFF85B3).copy(alpha = heartAlpha * 0.85f),
+                fontSize = (size.value * 0.18f).coerceIn(9f, 15f).sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .graphicsLayer {
+                        translationY = -(p * size.value * 0.36f)
+                        translationX = -sin(p * 5f) * 6f
+                    },
             )
         }
     }
@@ -817,11 +975,13 @@ fun SwaraPetHomeCard(
 }
 
 /**
- * Global Mini-Pet badge placed beside page titles ("Beranda", "Cari", "Pustaka", "Profil").
+ * Swara Pets 3.0: Mini-Pet perched directly on top of the Mini-Player's album cover (Phone & Tablet).
  */
 @Composable
-fun SwaraMiniPetHeaderBadge(
+fun SwaraMiniPlayerPetBadge(
     isPlaying: Boolean,
+    songTitle: String? = null,
+    songArtist: String? = null,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -829,42 +989,18 @@ fun SwaraMiniPetHeaderBadge(
     val profile = SwaraPetStore.rememberProfile()
     if (hidden || !profile.adopted) return
 
+    val mood = remember(songTitle, songArtist, isPlaying) {
+        inferSwaraPetMood(songTitle, songArtist, isPlaying)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-    ) {
-        SwaraPetAvatar(
-            species = profile.species,
-            stage = profile.stage,
-            growthScale = 0.85f,
-            isPlaying = isPlaying,
-            isChilly = profile.isChilly,
-            outfit = profile.outfit,
-            size = 32.dp,
-        )
-    }
-}
-
-/**
- * Optional animated Mini-Pet sitting playfully above the song title on the Player screen.
- */
-@Composable
-fun SwaraPlayerMiniPetOverlay(
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
-    val (showOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
-    val profile = SwaraPetStore.rememberProfile()
-    if (hidden || !showOnPlayer || !profile.adopted) return
-
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
+            .size(32.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
     ) {
         SwaraPetAvatar(
             species = profile.species,
@@ -873,7 +1009,48 @@ fun SwaraPlayerMiniPetOverlay(
             isPlaying = isPlaying,
             isChilly = profile.isChilly,
             outfit = profile.outfit,
-            size = 36.dp,
+            mood = mood,
+            interactive = true,
+            size = 30.dp,
+        )
+    }
+}
+
+/**
+ * Swara Pets 3.0: Animated Mini-Pet sitting directly above the song title (left-aligned)
+ * in both Portrait and Landscape/Tablet Player modes, with live mood reactions & petting hearts.
+ */
+@Composable
+fun SwaraPlayerMiniPetOverlay(
+    isPlaying: Boolean,
+    songTitle: String? = null,
+    songArtist: String? = null,
+    alignment: Alignment.Horizontal = Alignment.Start,
+    modifier: Modifier = Modifier,
+) {
+    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
+    val (showOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
+    val profile = SwaraPetStore.rememberProfile()
+    if (hidden || !showOnPlayer || !profile.adopted) return
+
+    val mood = remember(songTitle, songArtist, isPlaying) {
+        inferSwaraPetMood(songTitle, songArtist, isPlaying)
+    }
+    Row(
+        horizontalArrangement = if (alignment == Alignment.CenterHorizontally) Arrangement.Center else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        SwaraPetAvatar(
+            species = profile.species,
+            stage = profile.stage,
+            growthScale = 0.84f,
+            isPlaying = isPlaying,
+            isChilly = profile.isChilly,
+            outfit = profile.outfit,
+            mood = mood,
+            interactive = true,
+            size = 38.dp,
         )
     }
 }

@@ -718,9 +718,14 @@ fun HomeScreen(
     var showPetCareDialog by remember { mutableStateOf(false) }
     var selectedShowcaseMood by remember { mutableStateOf<String?>(null) }
     val swaraPetProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
-    LaunchedEffect(swaraPetProfile.adopted) {
-        if (!swaraPetProfile.adopted) {
-            kotlinx.coroutines.delay(950)
+    val (hideSwaraPetPref) = rememberPreference(com.swara.music.constants.HideSwaraPetKey, defaultValue = false)
+    val adoptCheckContext = LocalContext.current
+    LaunchedEffect(swaraPetProfile.adopted, hideSwaraPetPref) {
+        val onboarded = runCatching {
+            java.io.File(adoptCheckContext.noBackupFilesDir, "setup_wizard_completed").exists()
+        }.getOrDefault(true)
+        if (onboarded && !swaraPetProfile.adopted && !hideSwaraPetPref) {
+            kotlinx.coroutines.delay(1_100)
             showPetAdoptionDialog = true
         }
     }
@@ -1540,14 +1545,26 @@ fun HomeScreen(
                         )
                     }
                     homeItem("pilihan_cepat_grid", revealSeen, "trackGrid") {
-                        HomeTrackGrid(
-                            items = variedQuickPicks,
-                            state = quickForYouState,
-                            rowSpacing = 6.dp,
-                            columnWidth = trackColumnWidth,
-                            key = { _, song -> "qp_${song.id}_${selectedShowcaseMood ?: "all"}" },
-                            content = rankedTrackRow,
-                        )
+                        if (homeStyle == HomeStyle.PULSE) {
+                            HomeTrackGrid(
+                                items = variedQuickPicks,
+                                state = quickForYouState,
+                                rowSpacing = 6.dp,
+                                columnWidth = trackColumnWidth,
+                                key = { _, song -> "qp_${song.id}_${selectedShowcaseMood ?: "all"}" },
+                                content = rankedTrackRow,
+                            )
+                        } else {
+                            com.swara.music.ui.component.SwaraStyleQuickPicksCatalog(
+                                isShowcase = homeStyle == HomeStyle.SHOWCASE,
+                                songs = variedQuickPicks,
+                                onPlaySong = { song ->
+                                    playerConnection.playQueue(
+                                        YouTubeQueue.radio(song.toMediaMetadata())
+                                    )
+                                },
+                            )
+                        }
                     }
                     item(key = "pilihan_cepat_spacer", contentType = "spacer") {
                         Spacer(modifier = Modifier.height(18.dp))
@@ -1932,20 +1949,7 @@ fun HomeScreen(
                     )
                 }
 
-                val (seasonalEventOn) = rememberPreference(com.swara.music.constants.SeasonalEventEnabledKey, defaultValue = true)
-                if (seasonalEventOn)
-                // Swara v2.2.2: Festive New Year twinkling string lights header (Auvalys-inspired, fades out smoothly on scroll)
-                com.swara.music.ui.component.SwaraNewYearLightsHeader(
-                    isLightTheme = com.swara.music.ui.theme.SwaraThemeState.isLight,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding())
-                        .height(34.dp)
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer {
-                            alpha = (1f - heroScrollProgressProvider() * 2.2f).coerceIn(0f, 1f)
-                        },
-                )
+                // Swara v2.7.2: Holiday string lights removed for a clean top header
 
                 Row(
                     modifier = Modifier
@@ -1962,7 +1966,7 @@ fun HomeScreen(
                     val isScrolled by remember { derivedStateOf { heroScrollProgress > 0.5f } }
                     val topBarProgress by animateFloatAsState(
                         targetValue = if (isScrolled) 1f else 0f,
-                        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
                         label = "topBarProgress"
                     )
 
@@ -1998,7 +2002,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.graphicsLayer {
-                                alpha = 1f - topBarProgress
+                                alpha = (1f - topBarProgress * 2.2f).coerceIn(0f, 1f)
                                 val scale = 1f - topBarProgress * 0.22f
                                 scaleX = scale
                                 scaleY = scale
@@ -2082,7 +2086,8 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.graphicsLayer {
-                                alpha = topBarProgress
+                                // Non-overlapping cross-fade: only appears once Swara logo + WRAP '26 have faded out
+                                alpha = ((topBarProgress - 0.52f) / 0.48f).coerceIn(0f, 1f)
                             },
                         ) {
                             Text(
@@ -2096,12 +2101,6 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                             )
-                            if (isScrolled) {
-                                com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
-                                    isPlaying = isPlayingState.value,
-                                    onClick = { showPetCareDialog = true },
-                                )
-                            }
                         }
                     }
 

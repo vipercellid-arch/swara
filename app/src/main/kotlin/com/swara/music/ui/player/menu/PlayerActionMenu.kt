@@ -498,19 +498,23 @@ fun PlayerActionMenu(
 
                 Spacer(modifier = Modifier.height(SectionGap))
 
+                // Swara v2.7.2: Dynamic anti-duplicate with outer custom quick-action bar (Ubah Pemutar -> Ubah Menu)
+                val outerMenuLayout = com.swara.music.ui.player.studio.rememberPlayerMenuLayout()
+                val outerActions = remember(outerMenuLayout.slots, outerMenuLayout.side) {
+                    (outerMenuLayout.slots + outerMenuLayout.side).toSet()
+                }
+
                 DeviceVolumeRow()
-                Spacer(modifier = Modifier.height(8.dp))
-                MenuRow(
-                    icon = R.drawable.cast,
-                    title = stringResource(R.string.menu_change_output),
-                    onClick = { showAudioDevices = true },
-                )
                 // a linked tv with mochy open: play there, line it up there, or work it as a remote
                 DeviceMenuRows(onDismiss = onDismiss)
-                Spacer(modifier = Modifier.height(8.dp))
-                SleepTimerRow(onClick = { showSleepTimer = true })
-                Spacer(modifier = Modifier.height(8.dp))
-                KeepScreenOnRow()
+                if (com.swara.music.ui.player.studio.PlayerMenuAction.SLEEP_TIMER !in outerActions) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SleepTimerRow(onClick = { showSleepTimer = true })
+                }
+                if (com.swara.music.ui.player.studio.PlayerMenuAction.KEEP_AWAKE !in outerActions) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    KeepScreenOnRow()
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 FloatingLyricsRow()
                 Spacer(modifier = Modifier.height(8.dp))
@@ -540,13 +544,15 @@ fun PlayerActionMenu(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                MenuRow(
-                    icon = R.drawable.speed,
-                    title = stringResource(R.string.video_mode_speed),
-                    onClick = { showPlaybackSpeed = true },
-                )
-                if (onEqualizer != null) {
+                if (com.swara.music.ui.player.studio.PlayerMenuAction.SPEED !in outerActions) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MenuRow(
+                        icon = R.drawable.speed,
+                        title = stringResource(R.string.video_mode_speed),
+                        onClick = { showPlaybackSpeed = true },
+                    )
+                }
+                if (onEqualizer != null && com.swara.music.ui.player.studio.PlayerMenuAction.EQUALIZER !in outerActions) {
                     Spacer(modifier = Modifier.height(8.dp))
                     MenuRow(
                         icon = R.drawable.equalizer,
@@ -559,12 +565,6 @@ fun PlayerActionMenu(
                 }
 
                 Spacer(modifier = Modifier.height(SectionGap))
-
-                MenuRow(
-                    icon = if (trackInfo.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-                    title = if (trackInfo.liked) stringResource(R.string.menu_remove_from_liked) else stringResource(R.string.menu_add_to_liked),
-                    onClick = { playerConnection.toggleLike() },
-                )
 
                 Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(

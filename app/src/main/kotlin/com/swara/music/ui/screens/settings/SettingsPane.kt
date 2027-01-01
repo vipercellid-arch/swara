@@ -52,6 +52,7 @@ val SettingsPaneRoutes = setOf(
     "customisation_settings",
     PerformanceSettingsRoute,
     "gesture_settings",
+    SwaraRoutinesRoute,
     StorageRoute,
     IntegrationsRoute,
     DiscordRoute,

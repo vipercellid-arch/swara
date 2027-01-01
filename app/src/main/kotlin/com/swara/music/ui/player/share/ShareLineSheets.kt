@@ -154,7 +154,7 @@ private fun PickedSummary(session: LyricsShareSession) {
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         letterSpacing = (-0.5).sp,
-                        color = Color.White,
+                        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
                     )
                 }
                 Text(

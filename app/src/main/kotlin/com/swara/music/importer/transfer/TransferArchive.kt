@@ -67,6 +67,8 @@ internal object TransferArchive {
         "not_recommended" to com.swara.music.utils.NotRecommended.PREFS_NAME,
         "source_modules" to "source_modules",
         "display" to "mochy_settings",
+        "swara_pets_v2" to "swara_pets_v2",
+        "swara_routines_v1" to "swara_routines_v1",
     )
 
     // sign-ins and tokens stay behind, the new app signs in again instead of carrying them around in a zip

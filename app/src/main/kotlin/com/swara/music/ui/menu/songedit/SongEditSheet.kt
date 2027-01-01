@@ -101,7 +101,7 @@ private class SongEditFlow(
         ) {
             Text(
                 text = stringResource(R.string.song_edit_need_library),
-                color = Color.White,
+                color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,

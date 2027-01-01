@@ -269,7 +269,7 @@ private fun BoxScope.BannerBlurBand(
 ) {
     val mask = remember(atTop) {
         if (atTop) {
-            Brush.verticalGradient(0f to Color.Black, 0.35f to Color.Black.copy(alpha = 0.85f), 1f to Color.Transparent)
+            Brush.verticalGradient(0f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black), 0.35f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black).copy(alpha = 0.85f), 1f to Color.Transparent)
         } else {
             Brush.verticalGradient(0f to Color.Transparent, 0.55f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black).copy(alpha = 0.88f), 1f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black))
         }

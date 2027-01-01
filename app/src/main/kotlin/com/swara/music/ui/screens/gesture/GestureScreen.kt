@@ -596,14 +596,15 @@ private fun SwaraPerformanceSection() {
     val (_, setElementBlur) = rememberPreference(com.swara.music.constants.ElementBlurKey, defaultValue = true)
     val (musicHaptics, setMusicHaptics) = rememberPreference(com.swara.music.constants.MusicHapticsEnabledKey, defaultValue = false)
 
-    val options = listOf(
-        "auto" to "Otomatis",
-        "eco" to "Mode Ringan / Anti-Panas",
-        "max" to "Performa Maksimal",
-    )
+    val (hideSwaraPet, setHideSwaraPet) = rememberPreference(com.swara.music.constants.HideSwaraPetKey, defaultValue = false)
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val pillUnselectedBg = if (isLight) Color(0xFFECEEF3) else Color(0xFF1A1A20)
+    val pillUnselectedFg = if (isLight) Color(0xFF111114) else Color.White
+
+    // Swara v2.7.2: Standalone Music Haptics + Tampilkan Swara Pet toggle (3 redundant Performance buttons removed)
     LabCard(padding = CardPadding) {
         Text(
-            "Optimasi Perangkat & Suhu",
+            "Interaksi & Swara Pet",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
@@ -611,42 +612,14 @@ private fun SwaraPerformanceSection() {
             color = LabColors.Primary,
         )
         Text(
-            "Atur keseimbangan performa grafis dan suhu perangkat secara lokal.",
+            "Atur getaran ritme musik dan visibilitas teman musik Swara Pet.",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             color = LabColors.Secondary,
             modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
         )
-        val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
-        val pillSelectedBg = if (isLight) Color(0xFF111114) else Color.White
-        val pillSelectedFg = if (isLight) Color.White else Color.Black
-        val pillUnselectedBg = if (isLight) Color(0xFFECEEF3) else Color(0xFF1A1A20)
-        val pillUnselectedFg = if (isLight) Color(0xFF111114) else Color.White
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            options.forEach { (key, title) ->
-                val sel = mode == key
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (sel) pillSelectedBg else pillUnselectedBg)
-                        .clickable {
-                            mode = key
-                            com.swara.music.utils.SwaraAppState.setPerformanceMode(context, key)
-                            val eco = com.swara.music.utils.SwaraAppState.isEcoModeActive(context)
-                            com.swara.music.ui.component.BlurEffectCache.applyPerformanceMode(key, eco)
-                            setDisableBlur(key == "eco")
-                            setElementBlur(key != "eco")
-                            com.swara.music.ui.utils.AppMotion.elementBlur = (key != "eco")
-                            com.swara.music.ui.component.TopToaster.show(text = title, iconRes = R.drawable.ic_mochy_mark)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Text(title, color = if (sel) pillSelectedFg else pillUnselectedFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
-            }
-            Spacer(Modifier.height(4.dp))
             val hasVibrator = remember(context) {
                 val vib = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                     (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
@@ -677,19 +650,39 @@ private fun SwaraPerformanceSection() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Music Haptics", color = pillUnselectedFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    if (!hasVibrator) {
-                        Text(
-                            "Motor getar tidak tersedia di perangkat ini",
-                            color = LabColors.Secondary,
-                            fontSize = 11.5.sp,
-                        )
-                    }
+                    Text(
+                        if (!hasVibrator) "Motor getar tidak tersedia di perangkat ini" else "Getaran halus mengikuti ketukan lagu",
+                        color = LabColors.Secondary,
+                        fontSize = 11.5.sp,
+                    )
                 }
-                Text(
-                    text = if (!hasVibrator) "N/A" else if (musicHaptics) "AKTIF" else "MATI",
-                    color = if (hasVibrator && musicHaptics) (if (isLight) Color(0xFF16A34A) else Color(0xFF4ADE80)) else Color(0xFF6B7280),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.sp,
+                com.swara.music.ui.component.AppSwitch(
+                    checked = hasVibrator && musicHaptics,
+                    enabled = hasVibrator,
+                    onCheckedChange = { if (hasVibrator) setMusicHaptics(it) },
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(pillUnselectedBg)
+                    .clickable { setHideSwaraPet(!hideSwaraPet) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Tampilkan Swara Pet", color = pillUnselectedFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "Munculkan kembali Swara Pet di Mini-Player & layar Pemutar",
+                        color = LabColors.Secondary,
+                        fontSize = 11.5.sp,
+                    )
+                }
+                com.swara.music.ui.component.AppSwitch(
+                    checked = !hideSwaraPet,
+                    onCheckedChange = { show -> setHideSwaraPet(!show) },
                 )
             }
         }

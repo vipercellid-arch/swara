@@ -254,6 +254,7 @@ private val SettingsIndex = listOf(
     SettingsEntry("YouTube Music", "Integrations", YouTubeSyncRoute, "youtube ytm sync account sign in likes library playlists history"),
 
     // Storage
+    SettingsEntry("Rutinitas Musik", "Rutinitas", SwaraRoutinesRoute, "rutinitas jadwal otomatis alarm bluetooth headset sleep timer morning mix"),
     SettingsEntry("Storage", "Storage", "storage_settings", "space disk size cache downloads clear free junk delete"),
     SettingsEntry("Music cache limit", "Storage", "storage_settings", "cache size limit space song stream"),
     SettingsEntry("Manage downloads", "Storage", "storage_settings", "downloads delete remove biggest offline space"),
@@ -514,6 +515,14 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
 
                         Spacer(modifier = Modifier.height(6.dp))
                         SettingsGroupTitle("DATA & PERANGKAT")
+
+                        CategoryBubble(
+                            title = "Rutinitas Musik",
+                            iconRes = R.drawable.sleep_timer,
+                            statusLabel = "Baru",
+                            selected = selected == SwaraRoutinesRoute,
+                            onClick = { open(SwaraRoutinesRoute) },
+                        )
 
                         CategoryBubble(
                             title = stringResource(R.string.storage),

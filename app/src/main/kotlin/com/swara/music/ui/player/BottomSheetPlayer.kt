@@ -1565,17 +1565,7 @@ private fun PlayerSheet(
                                 letTouchesThroughWhenHidden()
                             }
                     ) {
-                        // Swara Pets 2.0: Optional animated Mini-Pet playfully bouncing above song title
-                        if (!lyricsMounted && !studioEngaged) {
-                            val petPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
-                            com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                                isPlaying = petPlaying,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PlayerHorizontalPadding)
-                                    .padding(bottom = 4.dp),
-                            )
-                        }
+
                         if (isFlagship && !lyricsMounted) {
                             com.swara.music.ui.utils.OwnScope {
                                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -1624,9 +1614,23 @@ private fun PlayerSheet(
                                             )
                                         }
                                         if (studioEngaged) {
+                                            val liveLyricPreview = remember(bestPartLyrics?.lyrics, bestPartProgress.position) {
+                                                val raw = bestPartLyrics?.lyrics.orEmpty()
+                                                if (raw.isBlank()) {
+                                                    "♫ ${mediaMetadata?.title.orEmpty().ifBlank { "Lirik sinkron real-time" }}"
+                                                } else {
+                                                    val parsed = com.swara.music.lyrics.LyricsUtils.parseLyrics(raw)
+                                                    val posMs = bestPartProgress.position
+                                                    val active = parsed.lastOrNull { it.time <= posMs && it.text.isNotBlank() }
+                                                        ?: parsed.firstOrNull { it.text.isNotBlank() }
+                                                    active?.text?.let { "♫ $it" }
+                                                        ?: raw.lineSequence().firstOrNull { it.isNotBlank() }?.let { "♫ $it" }
+                                                        ?: "♫ ${mediaMetadata?.title.orEmpty()}"
+                                                }
+                                            }
                                             androidx.compose.material3.Text(
-                                                text = "♫ Melodi mengalun lembut di malam ini...",
-                                                color = Color.White.copy(alpha = 0.82f),
+                                                text = liveLyricPreview,
+                                                color = Color.White.copy(alpha = 0.86f),
                                                 fontSize = 11.sp,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                                                 maxLines = 1,
@@ -1637,6 +1641,20 @@ private fun PlayerSheet(
                                     }
                                 }
                             }
+                        }
+                        // Swara Pets 3.0: Mini-Pet directly above song title (left-aligned) with live mood & petting
+                        if (!lyricsMounted && !studioEngaged) {
+                            val petPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
+                            com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                                isPlaying = petPlaying,
+                                songTitle = mediaMetadata?.title,
+                                songArtist = mediaMetadata?.artists?.joinToString { it.name },
+                                alignment = Alignment.Start,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerHorizontalPadding)
+                                    .padding(bottom = 2.dp),
+                            )
                         }
                         SongInfoRow(
                             // Only while the sheet is up: during a slide the title's root position

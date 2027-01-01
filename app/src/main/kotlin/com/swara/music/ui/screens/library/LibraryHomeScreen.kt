@@ -166,10 +166,6 @@ fun LibraryHomeScreen(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
-                    com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
-                        isPlaying = libIsPlaying,
-                        onClick = { showLibraryPetCare = true },
-                    )
                     SearchAvatar(
                         imageUrl = profilePicStr.ifBlank { null },
                         onClick = { navController.navigateToTab("settings") },

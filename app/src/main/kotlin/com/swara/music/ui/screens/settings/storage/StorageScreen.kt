@@ -100,6 +100,7 @@ fun StorageScreen(navController: NavController, viewModel: StorageViewModel = hi
 
         Spacer(Modifier.height(26.dp))
         TransferSection()
+        Spacer(Modifier.height(180.dp))
     }
 }
 

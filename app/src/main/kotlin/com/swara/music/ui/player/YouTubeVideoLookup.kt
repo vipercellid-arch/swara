@@ -100,8 +100,20 @@ suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
     val key = "$title|$artist"
     if (OfficialVideoIdCache.contains(key)) return OfficialVideoIdCache.get(key)
 
-    val normalizedTitle = normalizeCanvasSongTitle(title)
-    val normalizedArtist = normalizeCanvasArtistName(artist)
+    // Swara v2.7.2: Strip "(with ...)", "(feat. ...)", "[Remix]" etc. and split primary artist
+    // so Official Music Videos like "Jamie Miller - Here's Your Perfect (Official Music Video)" always match.
+    val cleanTitle = title
+        .replace(Regex("\\s*[\\(\\[](?:feat\\.?|ft\\.?|with|remix|version|live|official)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "")
+        .trim()
+        .ifBlank { title }
+    val primaryArtist = artist
+        .split(",", "&", "feat.", "ft.", " x ", " X ", " and ", " with ")
+        .firstOrNull { it.isNotBlank() }
+        ?.trim()
+        ?: artist
+
+    val normalizedTitle = normalizeCanvasSongTitle(cleanTitle)
+    val normalizedArtist = normalizeCanvasArtistName(primaryArtist)
     val rawTitleLower = title.lowercase()
 
     fun isCleanCandidate(candidate: SongItem): Boolean {
@@ -112,28 +124,33 @@ suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
         val candidateTitle = normalizeCanvasSongTitle(candidate.title)
         val candidateArtist = normalizeCanvasArtistName(candidate.artists.joinToString { it.name })
         val titleMatches = candidateTitle.contains(normalizedTitle, ignoreCase = true) ||
-            normalizedTitle.contains(candidateTitle, ignoreCase = true)
+            normalizedTitle.contains(candidateTitle, ignoreCase = true) ||
+            rawCandLower.contains(cleanTitle.lowercase())
         val artistMatches = candidateArtist.contains(normalizedArtist, ignoreCase = true) ||
-            normalizedArtist.contains(candidateArtist, ignoreCase = true)
+            normalizedArtist.contains(candidateArtist, ignoreCase = true) ||
+            rawCandLower.contains(primaryArtist.lowercase())
         return titleMatches && artistMatches
     }
 
-    val primaryResults = YouTube.search(query = "$title $artist", filter = YouTube.SearchFilter.FILTER_VIDEO)
-        .getOrElse { return null }.items
-        .filterIsInstance<SongItem>()
+    // Pass 1: Explicit Official Music Video query with clean title & primary artist
+    val officialQueryResults = YouTube.search(
+        query = "$cleanTitle $primaryArtist Official Music Video",
+        filter = YouTube.SearchFilter.FILTER_VIDEO,
+    ).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
 
-    var match = primaryResults
+    var match = officialQueryResults
         .filter(::isCleanCandidate)
-        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV || scoreOfficialVideoCandidate(it) >= 7 }
+        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV || scoreOfficialVideoCandidate(it) >= 5 }
         .maxByOrNull(::scoreOfficialVideoCandidate)
 
+    // Pass 2: Standard video search with full title + primary artist
     if (match == null) {
-        val fallbackResults = YouTube.search(
-            query = "$title $artist Official Music Video",
+        val primaryResults = YouTube.search(
+            query = "$cleanTitle $primaryArtist",
             filter = YouTube.SearchFilter.FILTER_VIDEO,
         ).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
 
-        match = fallbackResults
+        match = primaryResults
             .filter(::isCleanCandidate)
             .filter {
                 val rawLower = it.title.lowercase()
@@ -141,9 +158,11 @@ suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
                     rawLower.contains("official") ||
                     rawLower.contains("mv") ||
                     rawLower.contains("music video") ||
-                    rawLower.contains("live performance")
+                    rawLower.contains("live") ||
+                    scoreOfficialVideoCandidate(it) >= 0
             }
             .maxByOrNull(::scoreOfficialVideoCandidate)
+            ?: officialQueryResults.firstOrNull { isCleanCandidate(it) }
     }
 
     OfficialVideoIdCache.put(key, match?.id)

@@ -36,6 +36,9 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -912,6 +915,143 @@ fun SwaraPulseHomeTop(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * Swara v2.7.2: Differentiated lower music catalog per Home Style (Bento 2-col/4-col tiles,
+ * Showcase cinematic cards) so each Home Style has its own identity beyond the top hero.
+ */
+@Composable
+fun SwaraStyleQuickPicksCatalog(
+    isShowcase: Boolean,
+    songs: List<com.swara.music.db.entities.Song>,
+    onPlaySong: (com.swara.music.db.entities.Song) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (songs.isEmpty()) return
+    val pal = rememberSwaraPalette()
+    val font = activeSwaraFontFamily()
+
+    if (isShowcase) {
+        // Showcase: Wide cinematic horizontal cards
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            items(songs.take(10), key = { "sc_cat_${it.id}" }) { song ->
+                Box(
+                    modifier = Modifier
+                        .size(width = 168.dp, height = 188.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(pal.card)
+                        .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+                        .clickable { onPlaySong(song) },
+                ) {
+                    AsyncImage(
+                        model = song.song.thumbnailUrl,
+                        contentDescription = song.song.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.52f to Color.Black.copy(alpha = 0.22f),
+                                    1f to Color.Black.copy(alpha = 0.84f),
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            text = song.song.title,
+                            fontFamily = font,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = song.artists.joinToString { it.name }.ifBlank { "Swara" },
+                            fontFamily = font,
+                            fontSize = 11.5.sp,
+                            color = Color.White.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        // Bento: Compact 2-column (Phone) / 3-column (Tablet) modular Bento tiles
+        BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            val cols = if (maxWidth >= 600.dp) 3 else 2
+            val rows = songs.take(cols * 3).chunked(cols)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                rows.forEach { rowSongs ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowSongs.forEach { song ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(pal.card)
+                                    .border(1.dp, pal.cardBorder, RoundedCornerShape(18.dp))
+                                    .clickable { onPlaySong(song) }
+                                    .padding(8.dp),
+                            ) {
+                                AsyncImage(
+                                    model = song.song.thumbnailUrl,
+                                    contentDescription = song.song.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = song.song.title,
+                                        fontFamily = font,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.5.sp,
+                                        color = pal.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = song.artists.joinToString { it.name }.ifBlank { "Swara" },
+                                        fontFamily = font,
+                                        fontSize = 11.sp,
+                                        color = pal.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                        if (rowSongs.size < cols) {
+                            repeat(cols - rowSongs.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

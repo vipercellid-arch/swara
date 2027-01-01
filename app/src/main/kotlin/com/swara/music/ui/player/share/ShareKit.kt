@@ -46,7 +46,7 @@ internal val ShareRowTextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = ShareRowFontSize,
     letterSpacing = (-0.3).sp,
-    color = Color.White,
+    color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
 )
 
 /** A picked line's fill: the cover's two strongest colours, side to side across [width]. */
@@ -106,7 +106,7 @@ internal fun ShareTitle(
                 fontWeight = FontWeight.Bold,
                 fontSize = 34.sp,
                 letterSpacing = (-1.6).sp,
-                color = Color.White,
+                color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White,
             )
             if (beta) {
                 Spacer(Modifier.width(12.dp))

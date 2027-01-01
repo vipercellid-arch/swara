@@ -862,6 +862,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Swara v2.7.2: Permanently prevent Mini-Player from staying stuck in isDismissed
+                // when playback starts/resumes from Home hero card, search, or any transition.
+                val activeMetaForSheet = playerConnection?.mediaMetadata?.collectAsState()?.value
+                val isPlayingForSheet = playerConnection?.isPlaying?.collectAsState()?.value ?: false
+                LaunchedEffect(activeMetaForSheet?.id, isPlayingForSheet) {
+                    if ((activeMetaForSheet != null || isPlayingForSheet) && playerBottomSheetState.isDismissed) {
+                        playerBottomSheetState.collapseSoft()
+                    }
+                }
+
                 DisposableEffect(playerConnection, playerBottomSheetState) {
                     val player = playerConnection?.player ?: return@DisposableEffect onDispose { }
                     val listener = object : Player.Listener {
@@ -869,10 +879,12 @@ class MainActivity : ComponentActivity() {
                             mediaItem: MediaItem?,
                             reason: Int,
                         ) {
-                            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
-                                mediaItem != null &&
-                                playerBottomSheetState.isDismissed
-                            ) {
+                            if (mediaItem != null && playerBottomSheetState.isDismissed) {
+                                playerBottomSheetState.collapseSoft()
+                            }
+                        }
+                        override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            if (isPlaying && player.currentMediaItem != null && playerBottomSheetState.isDismissed) {
                                 playerBottomSheetState.collapseSoft()
                             }
                         }
@@ -1134,34 +1146,7 @@ class MainActivity : ComponentActivity() {
 
                                     Box {
 
-                                        if (!hideAppChrome.value) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .launchRise(order = 3)
-                                                .fillMaxWidth()
-                                                .height(bottomInset + navPadding + 40.dp)
-                                                // the tint fades over 500 ms, read it while drawing so the bar doesn't recompose
-                                                .drawBehind {
-                                                    val tint = navScrimTint
-                                                    drawRect(
-                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                            colors = listOf(
-                                                                Color.Transparent,
-                                                                tint.copy(alpha = 0.5f),
-                                                                tint.copy(alpha = 0.9f),
-                                                                tint
-                                                            )
-                                                        )
-                                                    )
-                                                }
-                                                .graphicsLayer {
-                                                    val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                    translationY = navBarTotalHeight.toPx() * progress
-                                                }
-                                        )
-
-                                        }
+                                        // Swara v2.7.2: Bottom white fog behind bottom nav removed (progressive blur top header only)
 
                                         if (!hideAppChrome.value) {
                                         // the bar slides away as the player opens, every piece of it together

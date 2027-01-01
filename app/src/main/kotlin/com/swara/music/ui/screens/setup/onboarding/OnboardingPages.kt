@@ -100,7 +100,7 @@ internal fun ImportModePage(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OnbChoiceCard(
                 icon = painterResource(R.drawable.cloud),
-                title = "Pulihkan dari Google Drive",
+                title = "Login dengan Akun Google",
                 description = "Masuk ke akun Google Drive untuk langsung memulihkan pustaka, playlist, statistik, & font Swara milikmu.",
                 onClick = onDeviceTransfer,
             )

@@ -542,11 +542,10 @@ fun MenuSheetSurface(
                     }
                     translationY = offsetPx.floatValue + shift
                     if (depth > 0f) {
-                        val scale = 1f - (1f - RecedeScale) * depth.coerceAtMost(2f)
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        alpha = 1f - (depth - 1f).coerceIn(0f, 1f)
+                        // Swara v2.7.2: 100% zero background zoom-out; keep 1.0x scale and fade covered sheets cleanly
+                        scaleX = 1f
+                        scaleY = 1f
+                        alpha = (1f - depth * 0.92f).coerceIn(0f, 1f)
                     }
                     shape = sheetShape
                     clip = true
@@ -560,16 +559,39 @@ fun MenuSheetSurface(
                 }
         ) {
             if (menuGlassActive && glassState != null) {
-                com.swara.music.ui.component.GlassPillBackground(
-                    state = glassState,
-                    blurRadius = { 38f },
-                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.58f else 0.52f),
-                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.36f else 0.32f),
-                    accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.10f) },
-                    tileMode = android.graphics.Shader.TileMode.CLAMP,
-                    bleed = true,
-                    modifier = Modifier.matchParentSize(),
-                )
+                // Swara v2.7.2: Prevent 0% clarity (Bening) from bleeding the underlying Home/Settings screen
+                // through Player popups or stacked sheets. Inside expanded Player or covering sheets, use a
+                // high-readability Player-scoped Liquid Glass surface instead of sampling Home's glassState.
+                val isolateFromHome = com.swara.music.ui.component.SwaraPlayerOverlayState.isPlayerExpanded || isCovering
+                if (isolateFromHome) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                MenuSurface.copy(
+                                    alpha = if (isCovering) {
+                                        if (isLightGlass) 0.96f else 0.94f
+                                    } else {
+                                        if (isLightGlass) 0.90f else 0.86f
+                                    }
+                                )
+                            )
+                            .background(
+                                ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.12f)
+                            )
+                    )
+                } else {
+                    com.swara.music.ui.component.GlassPillBackground(
+                        state = glassState,
+                        blurRadius = { 38f },
+                        tint = MenuSurface.copy(alpha = if (isLightGlass) 0.72f else 0.66f),
+                        foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.48f else 0.44f),
+                        accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.10f) },
+                        tileMode = android.graphics.Shader.TileMode.CLAMP,
+                        bleed = true,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .matchParentSize()

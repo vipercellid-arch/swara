@@ -597,6 +597,13 @@ internal fun FlagshipLandscape(
                             translationY = (1f - p) * 24.dp.toPx() + handed * 30.dp.toPx()
                         },
                 ) {
+                    com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                        isPlaying = playingNow,
+                        songTitle = track.title,
+                        songArtist = track.artist,
+                        alignment = Alignment.Start,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                    )
                     SongTitles(title = track.title, artist = track.artist, onClick = onSongInfo)
                 }
             } else {
@@ -615,6 +622,13 @@ internal fun FlagshipLandscape(
                             translationY = (1f - p) * 20.dp.toPx()
                         },
                 ) {
+                    com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                        isPlaying = playingNow,
+                        songTitle = track.title,
+                        songArtist = track.artist,
+                        alignment = Alignment.Start,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                    )
                     SongTitles(title = track.title, artist = track.artist, onClick = onSongInfo, compact = true)
                     Spacer(Modifier.height(8.dp))
                     com.swara.music.ui.player.VolumeRow(listening = true)
@@ -668,6 +682,13 @@ internal fun FlagshipLandscape(
                                 .then(if (studioAnchors != null) Modifier.studioAnchor(studioAnchors) { it.songInfo } else Modifier)
                                 .then(Modifier.studioMiddleLayer(studioParts) { it.songInfo }),
                         ) {
+                            com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                                isPlaying = playingNow,
+                                songTitle = track.title,
+                                songArtist = track.artist,
+                                alignment = Alignment.Start,
+                                modifier = Modifier.padding(bottom = 2.dp),
+                            )
                             SongTitles(title = track.title, artist = track.artist, onClick = onSongInfo)
                         }
                         Spacer(Modifier.height(10.dp))

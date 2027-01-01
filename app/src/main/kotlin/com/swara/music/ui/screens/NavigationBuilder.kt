@@ -450,6 +450,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.swara.music.ui.screens.settings.integrations.ScrobbleServiceScreen(navController = navController, site = site)
     }
 
+    composable(com.swara.music.ui.screens.settings.SwaraRoutinesRoute) {
+        com.swara.music.ui.screens.settings.SwaraRoutinesScreen(navController = navController)
+    }
+
     composable(com.swara.music.ui.screens.settings.ProxySettingsRoute) {
         com.swara.music.ui.screens.settings.ProxySettingsScreen(navController = navController)
     }

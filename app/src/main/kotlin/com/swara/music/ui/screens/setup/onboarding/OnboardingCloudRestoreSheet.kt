@@ -159,14 +159,14 @@ fun OnboardingCloudRestoreSheet(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Pulihkan dari Google Drive",
+                    text = "Login dengan Akun Google",
                     fontFamily = font,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = pal.textPrimary,
                 )
                 Text(
-                    text = "Masuk dengan akun Google untuk mengambil pustaka, playlist, statistik, & font Swara milikmu.",
+                    text = "Masuk ke Akun Swara untuk memulihkan pustaka, playlist, Swara Pet, statistik, & pengaturanmu secara otomatis.",
                     fontFamily = font,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,

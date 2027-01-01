@@ -298,10 +298,6 @@ fun SearchScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    com.swara.music.ui.component.SwaraMiniPetHeaderBadge(
-                        isPlaying = searchIsPlaying,
-                        onClick = { showSearchPetCare = true },
-                    )
                     SearchAvatar(imageUrl = profilePicStr.ifBlank { null }, onClick = { navController.navigateToTab("settings") })
                 }
             },

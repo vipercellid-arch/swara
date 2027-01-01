@@ -54,7 +54,7 @@ import kotlin.math.log2
 import com.swara.music.ui.component.RemoteFocus
 import com.swara.music.ui.component.sheetHandleRoom
 
-private val CardSurface = MenuRowSurface
+private val CardSurface: Color get() = MenuRowSurface
 
 @Composable
 fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
@@ -179,7 +179,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
+                    .background(MenuOnSurface)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = RemoteFocus,
@@ -189,7 +189,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(android.R.string.ok),
-                    color = Color.Black,
+                    color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color.White else Color.Black,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -226,7 +226,7 @@ private fun OnlyThisSongRow(checked: Boolean, songTitle: String?, enabled: Boole
             if (!songTitle.isNullOrBlank()) {
                 Text(
                     text = stringResource(R.string.speed_only_this_song_detail, songTitle),
-                    color = Color(0xFFB3B3B3),
+                    color = MenuOnSurface.copy(alpha = 0.68f),
                     fontSize = 12.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -257,7 +257,7 @@ private fun ValueSlider(label: String, value: Float, onValueChange: (Float) -> U
             )
             Text(
                 text = String.format("%.2f×", value),
-                color = Color(0xFFB3B3B3),
+                color = MenuOnSurface.copy(alpha = 0.68f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
             )

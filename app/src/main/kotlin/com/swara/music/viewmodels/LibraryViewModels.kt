@@ -126,11 +126,9 @@ constructor(
                     it[ArtistSortDescendingKey] ?: true,
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (filter, sortType, descending) ->
-                when (filter) {
-                    ArtistFilter.LIKED -> database.artistsBookmarked(sortType, descending)
-                    ArtistFilter.LIBRARY -> database.artists(sortType, descending)
-                }
+            .flatMapLatest { (_, sortType, descending) ->
+                // Swara v2.7.2: Pustaka -> Artis shows only subscribed/followed artists
+                database.artistsBookmarked(sortType, descending)
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     fun sync() {
