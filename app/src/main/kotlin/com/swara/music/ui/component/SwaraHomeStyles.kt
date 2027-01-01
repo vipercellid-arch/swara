@@ -64,6 +64,7 @@ import com.swara.music.db.entities.LocalItem
 import com.swara.music.db.entities.Playlist
 import com.swara.music.db.entities.Song
 import com.swara.music.ui.theme.activeSwaraFontFamily
+import com.swara.music.ui.theme.rememberSwaraPalette
 import com.swara.music.ui.utils.stableSystemBars
 
 private val SwaraHomeInset = 18.dp

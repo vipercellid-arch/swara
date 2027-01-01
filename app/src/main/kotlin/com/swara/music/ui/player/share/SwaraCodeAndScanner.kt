@@ -465,6 +465,10 @@ object SwaraCodeCodec {
         }.getOrNull()
     }
 
+    fun decodeBitmapAny(bitmap: Bitmap): String? {
+        return tryDecodeQr(bitmap) ?: decodeSwaraWaveBarcode(bitmap)
+    }
+
 }
 
 @Composable

@@ -598,7 +598,7 @@ internal fun FlagshipLandscape(
                         },
                 ) {
                     com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                        isPlaying = playingNow,
+                        isPlaying = transportState.isPlaying,
                         songTitle = track.title,
                         songArtist = track.artist,
                         alignment = Alignment.Start,
@@ -623,7 +623,7 @@ internal fun FlagshipLandscape(
                         },
                 ) {
                     com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                        isPlaying = playingNow,
+                        isPlaying = transportState.isPlaying,
                         songTitle = track.title,
                         songArtist = track.artist,
                         alignment = Alignment.Start,
@@ -683,7 +683,7 @@ internal fun FlagshipLandscape(
                                 .then(Modifier.studioMiddleLayer(studioParts) { it.songInfo }),
                         ) {
                             com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                                isPlaying = playingNow,
+                                isPlaying = transportState.isPlaying,
                                 songTitle = track.title,
                                 songArtist = track.artist,
                                 alignment = Alignment.Start,

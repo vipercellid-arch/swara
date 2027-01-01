@@ -1617,7 +1617,7 @@ private fun PlayerSheet(
                                             val liveLyricPreview = remember(bestPartLyrics?.lyrics, bestPartProgress.position) {
                                                 val raw = bestPartLyrics?.lyrics.orEmpty()
                                                 if (raw.isBlank()) {
-                                                    "♫ ${mediaMetadata?.title.orEmpty().ifBlank { "Lirik sinkron real-time" }}"
+                                                    "♫ ${trackInfo.title.ifBlank { "Lirik sinkron real-time" }}"
                                                 } else {
                                                     val parsed = com.swara.music.lyrics.LyricsUtils.parseLyrics(raw)
                                                     val posMs = bestPartProgress.position
@@ -1625,7 +1625,7 @@ private fun PlayerSheet(
                                                         ?: parsed.firstOrNull { it.text.isNotBlank() }
                                                     active?.text?.let { "♫ $it" }
                                                         ?: raw.lineSequence().firstOrNull { it.isNotBlank() }?.let { "♫ $it" }
-                                                        ?: "♫ ${mediaMetadata?.title.orEmpty()}"
+                                                        ?: "♫ ${trackInfo.title}"
                                                 }
                                             }
                                             androidx.compose.material3.Text(
@@ -1647,8 +1647,8 @@ private fun PlayerSheet(
                             val petPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
                             com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
                                 isPlaying = petPlaying,
-                                songTitle = mediaMetadata?.title,
-                                songArtist = mediaMetadata?.artists?.joinToString { it.name },
+                                songTitle = trackInfo.title,
+                                songArtist = trackInfo.artist,
                                 alignment = Alignment.Start,
                                 modifier = Modifier
                                     .fillMaxWidth()
