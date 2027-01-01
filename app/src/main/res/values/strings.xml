@@ -453,7 +453,7 @@
     <string name="swara_about_creator_role">@xelvny · Creator of Swara</string>
     <string name="swara_about_title">About Swara</string>
     <string name="swara_about_version_by">Swara v%1$s · By Teves</string>
-    <string name="swara_about_description">Swara is a modern music player crafted by Xelvyn with a full Audio Lab (3D Stage, 8D Audio, Dolby Atmos, Equalizer), local cross-device integration, full Tablet &amp; TV support, and zero ads.</string>
+    <string name="swara_about_description">Swara is a modern music player crafted by Xelvyn with a full Audio Lab (3D Stage, 8D Audio, Dolby Atmos, Equalizer), Swara TV pairing, single-file Google Drive sync, local Tanya Swara assistant, and zero ads.</string>
     <string name="swara_about_creator_section">Creator &amp; Developer</string>
     <string name="swara_about_creator_ig_hint">Creator of Swara · Tap to open Instagram</string>
     <string name="swara_about_quick_actions">Quick Actions</string>
@@ -553,4 +553,20 @@
     <string name="swara_unofficial_title">Unofficial App Detected</string>
     <string name="swara_unofficial_desc">This APK was not downloaded from the official Swara release. Please install the official version for your safety.</string>
     <string name="swara_unofficial_btn">Download Official Swara</string>
+    <!-- Swara v2.6.0 -->
+    <string name="swara_home_continue">Continue</string>
+    <string name="swara_home_ready_play">Ready to play</string>
+    <string name="swara_song_count_short">%1$d songs</string>
+    <string name="swara_home_daily_mix">Daily Mix</string>
+    <string name="swara_home_spotlight">Top Pick</string>
+    <string name="swara_mood_chill">Chill</string>
+    <string name="swara_mood_focus">Focus</string>
+    <string name="swara_mood_energy">Energy</string>
+    <string name="swara_mood_local">Local</string>
+    <string name="swara_quick_downloaded">Downloaded</string>
+    <string name="swara_quick_favorites">Favorites</string>
+    <string name="swara_profile_edit">Edit profile</string>
+    <string name="swara_nav_profile">Profile</string>
+    <string name="swara_tv_output_active">Playing on Swara TV · Real-time lyrics synced</string>
+    <string name="swara_tv_output_ready">Tap to play on Swara TV with live remote &amp; lyrics</string>
 </resources>

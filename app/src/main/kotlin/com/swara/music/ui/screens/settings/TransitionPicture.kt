@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -27,6 +28,8 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+
+private val CanvasInk: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White
 
 internal enum class TransitionStyle { Auto, Manual, CrossMix }
 
@@ -119,8 +122,8 @@ private class PictureTools {
         glowCenter = center
         glowRadius = radius
         return Brush.radialGradient(
-            0f to Color.White,
-            0.45f to Color.White.copy(alpha = 0.35f),
+            0f to CanvasInk,
+            0.45f to CanvasInk.copy(alpha = 0.35f),
             1f to Color.Transparent,
             center = center,
             radius = radius,
@@ -147,7 +150,7 @@ private fun DrawScope.drawWaveBars(shape: Shape, sweep: Float, glow: Float, brea
         val edge = smoothStep((u / 0.08f).coerceIn(0f, 1f)) * smoothStep(((1f - u) / 0.08f).coerceIn(0f, 1f))
         val reach = max(shape.half * open * loud * (breath + 0.14f * near), tiny)
         val alpha = ((0.22f + 0.5f * open) * edge + 0.35f * near).coerceAtMost(1f)
-        drawLine(Color.White.copy(alpha = alpha), Offset(x, shape.cy - reach), Offset(x, shape.cy + reach), barWidth, StrokeCap.Round)
+        drawLine(CanvasInk.copy(alpha = alpha), Offset(x, shape.cy - reach), Offset(x, shape.cy + reach), barWidth, StrokeCap.Round)
     }
 }
 
@@ -166,8 +169,8 @@ private fun DrawScope.drawCrossLine(tools: PictureTools, path: Path, shape: Shap
         x = min(x + step, shape.right)
         path.lineTo(x, shape.cy - sign * shape.half * shape.opening(x))
     }
-    drawPath(path, Color.White.copy(alpha = alpha * 0.1f), style = tools.haze)
-    drawPath(path, Color.White.copy(alpha = alpha), style = tools.line)
+    drawPath(path, CanvasInk.copy(alpha = alpha * 0.1f), style = tools.haze)
+    drawPath(path, CanvasInk.copy(alpha = alpha), style = tools.line)
 }
 
 // crossmix: a soft light where the songs meet, breathing with the beat, and three strands weaving through it
@@ -190,8 +193,8 @@ private fun DrawScope.drawKnot(tools: PictureTools, shape: Shape, time: Float, o
             val bell = square(1f - d * d)
             path.lineTo(x, shape.cy + shape.half * 0.5f * bell * sin(d * 7.5f + phase))
         }
-        drawPath(path, Color.White.copy(alpha = 0.05f + 0.04f * on), style = tools.strandHaze)
-        drawPath(path, Color.White.copy(alpha = 0.14f + 0.16f * on), style = tools.strand)
+        drawPath(path, CanvasInk.copy(alpha = 0.05f + 0.04f * on), style = tools.strandHaze)
+        drawPath(path, CanvasInk.copy(alpha = 0.14f + 0.16f * on), style = tools.strand)
     }
 }
 

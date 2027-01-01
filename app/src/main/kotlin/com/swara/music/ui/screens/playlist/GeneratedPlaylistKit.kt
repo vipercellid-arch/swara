@@ -219,7 +219,7 @@ fun GeneratedSearchCapsule(
                 Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = stringResource(R.string.clear),
-                    tint = Color.White,
+                    tint = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White,
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -233,7 +233,7 @@ fun GeneratedGroupHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = SectionTitleStyle,
-        color = Color.White,
+        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White,
         maxLines = 1,
         modifier = modifier.padding(start = PlaylistInset, end = PlaylistInset, top = 22.dp, bottom = 6.dp),
     )
@@ -245,7 +245,7 @@ fun GeneratedNoResults(query: String, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.platform_generated_empty, query),
         style = PlaylistStatsStyle.copy(fontSize = 13.sp),
-        color = Color.White.copy(alpha = 0.6f),
+        color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White).copy(alpha = 0.62f),
         modifier = modifier.padding(horizontal = PlaylistInset, vertical = 24.dp),
     )
 }

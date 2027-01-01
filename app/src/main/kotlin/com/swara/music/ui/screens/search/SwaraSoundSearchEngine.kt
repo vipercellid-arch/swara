@@ -124,7 +124,7 @@ object SwaraSoundSearchEngine {
 
     @SuppressLint("MissingPermission")
     suspend fun listenAndIdentify(
-        maxSeconds: Int = 11,
+        maxSeconds: Int = 9,
         onAmplitude: (Float) -> Unit,
         onStatus: (String) -> Unit,
     ): SoundRecognitionResult? = withContext(Dispatchers.IO) {
@@ -166,10 +166,11 @@ object SwaraSoundSearchEngine {
         val pcmBytes = ByteArrayOutputStream(maxBytes)
         val readChunk = ByteArray(4096)
 
+        // Swara v2.4.0: Faster progressive checkpoints (2.2s, 4.5s, 7.2s) for snappier song recognition
         val checkpointsBytes = intArrayOf(
-            (bytesPerSecond * 3.6f).toInt(),
-            (bytesPerSecond * 6.4f).toInt(),
-            (bytesPerSecond * 9.2f).toInt(),
+            (bytesPerSecond * 2.2f).toInt(),
+            (bytesPerSecond * 4.5f).toInt(),
+            (bytesPerSecond * 7.2f).toInt(),
         )
         var nextCheckpoint = 0
 

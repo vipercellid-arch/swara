@@ -341,7 +341,7 @@ internal fun VideoQualitySheet(session: YouTubeVideoSession?, onDismiss: () -> U
             if (sizes.isEmpty()) {
                 Text(
                     text = stringResource(R.string.video_quality_not_loaded),
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = com.swara.music.ui.player.menu.MenuOnSurface.copy(alpha = 0.55f),
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 )
@@ -369,14 +369,14 @@ internal fun QualityRow(title: String, description: String?, selected: Boolean, 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = com.swara.music.ui.player.menu.MenuOnSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
             if (description != null) {
                 Text(
                     text = description,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = com.swara.music.ui.player.menu.MenuOnSurface.copy(alpha = 0.62f),
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     modifier = Modifier.padding(top = 2.dp),
@@ -388,7 +388,7 @@ internal fun QualityRow(title: String, description: String?, selected: Boolean, 
             Icon(
                 painter = painterResource(R.drawable.check),
                 contentDescription = null,
-                tint = Color.White,
+                tint = com.swara.music.ui.player.menu.MenuOnSurface,
                 modifier = Modifier.size(20.dp),
             )
         }

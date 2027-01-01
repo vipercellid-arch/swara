@@ -8,28 +8,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swara.music.R
 import com.swara.music.constants.CanvasBestQualityKey
+import com.swara.music.constants.CanvasThumbnailAnimationKey
 import com.swara.music.ui.player.video.QualityRow
 import com.swara.music.ui.screens.settings.videoSizeName
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.utils.rememberPreference
 
-// what the animated cover row reads as: "Best · 4K", the pick and the size really playing
+// what the animated cover row reads as: "Best · 4K", "Light", or "Mati"
 @Composable
-internal fun canvasQualityLabel(best: Boolean, playingSide: Int): String {
+internal fun canvasQualityLabel(best: Boolean, playingSide: Int, enabled: Boolean = true): String {
+    if (!enabled) return "Mati"
     val pick = stringResource(if (best) R.string.canvas_quality_best else R.string.canvas_quality_light)
     return if (playingSide > 0) stringResource(R.string.canvas_quality_now, pick, videoSizeName(playingSide)) else pick
 }
 
-// the animated cover's two picks, the same switch as the one in settings
+// the animated cover's three picks: Terbaik, Ringan, and Mati
 @Composable
 internal fun CanvasQualitySheet(onDismiss: () -> Unit) {
+    val (canvasEnabled, setCanvasEnabled) = rememberPreference(CanvasThumbnailAnimationKey, defaultValue = true)
     val (best, setBest) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
     MenuSheetSurface(onDismiss = onDismiss, wrapHeight = true) { _ ->
         val close = LocalMenuSheetClose.current
@@ -50,8 +52,9 @@ internal fun CanvasQualitySheet(onDismiss: () -> Unit) {
             QualityRow(
                 title = stringResource(R.string.canvas_quality_best),
                 description = stringResource(R.string.canvas_quality_best_desc),
-                selected = best,
+                selected = canvasEnabled && best,
                 onClick = {
+                    setCanvasEnabled(true)
                     setBest(true)
                     close()
                 },
@@ -60,9 +63,20 @@ internal fun CanvasQualitySheet(onDismiss: () -> Unit) {
             QualityRow(
                 title = stringResource(R.string.canvas_quality_light),
                 description = stringResource(R.string.canvas_quality_light_desc),
-                selected = !best,
+                selected = canvasEnabled && !best,
                 onClick = {
+                    setCanvasEnabled(true)
                     setBest(false)
+                    close()
+                },
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            QualityRow(
+                title = "Mati",
+                description = "Matikan sampul animasi untuk menghemat baterai dan data",
+                selected = !canvasEnabled,
+                onClick = {
+                    setCanvasEnabled(false)
                     close()
                 },
             )

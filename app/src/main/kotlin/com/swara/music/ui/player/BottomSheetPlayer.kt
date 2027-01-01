@@ -922,7 +922,7 @@ private fun PlayerSheet(
         fun menuActionActive(action: com.swara.music.ui.player.studio.PlayerMenuAction): Boolean = when (action) {
             com.swara.music.ui.player.studio.PlayerMenuAction.LIKE -> trackInfo.liked
             com.swara.music.ui.player.studio.PlayerMenuAction.SLEEP_TIMER -> playerConnection.service.sleepTimer.isActive
-            com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> seeVideo
+            com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO -> com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.value
             com.swara.music.ui.player.studio.PlayerMenuAction.REPEAT -> transportState.repeatMode != Player.REPEAT_MODE_OFF
             com.swara.music.ui.player.studio.PlayerMenuAction.SHUFFLE -> transportState.shuffleModeEnabled
             com.swara.music.ui.player.studio.PlayerMenuAction.ROTATE -> styleTurned
@@ -2304,8 +2304,23 @@ private fun ExpandMenuOverlay(
     controlsDrawShift: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
-    val menuLabels = slots.map { stringResource(it.labelRes) }
-    val menuItems = slots.mapIndexed { i, action -> menuLabels[i] to action.icon }
+    val inlineVideoOn by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
+    val isIdLocale = java.util.Locale.getDefault().language.let { it.equals("id", ignoreCase = true) || it.equals("in", ignoreCase = true) }
+    val menuLabels = slots.map { action ->
+        if (action == com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO && inlineVideoOn) {
+            if (isIdLocale) "Kembali ke sampul" else "Switch to artwork"
+        } else {
+            stringResource(action.labelRes)
+        }
+    }
+    val menuItems = slots.mapIndexed { i, action ->
+        val iconRes = if (action == com.swara.music.ui.player.studio.PlayerMenuAction.SEE_VIDEO && inlineVideoOn) {
+            R.drawable.music_note
+        } else {
+            action.icon
+        }
+        menuLabels[i] to iconRes
+    }
 
     val density = LocalDensity.current
     // one per item, so a style that adds items gets its own set instead of reading past the end

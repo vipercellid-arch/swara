@@ -82,28 +82,94 @@ private val SinkingFoot = Modifier.drawWithCache {
 @Composable
 internal fun PlaylistStylePreview(style: PlaylistStyle, coverRadius: Dp) {
     when (style) {
-        PlaylistStyle.FLOW -> Box(Modifier.fillMaxSize().background(ArtFill)) {
-            TitleBars(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 38.dp))
-        }
-        // the squared cover over a soft blur of itself
-        PlaylistStyle.CLASSIC -> Column(Modifier.fillMaxSize().background(SoftArtFill).padding(top = 14.dp)) {
+        // Opsi A: CANVAS — Full-bleed edge-to-edge poster fading smoothly into canvas
+        PlaylistStyle.CANVAS -> Box(Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(78.dp)
-                    .background(ArtLight, RoundedCornerShape(scaledRadius(coverRadius, 0.28f))),
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.56f)
+                    .background(ArtFill),
             )
-            Spacer(Modifier.height(10.dp))
-            TitleBars(Modifier.padding(start = 12.dp))
-        }
-        PlaylistStyle.MINIMAL -> Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 16.dp)) {
-            Bar(56.dp, 7.dp)
-            Spacer(Modifier.height(5.dp))
-            Bar(26.dp, 8.dp)
-            Spacer(Modifier.height(12.dp))
-            repeat(4) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 10.dp, end = 10.dp, bottom = 14.dp),
+            ) {
+                TitleBars(Modifier)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Bar(32.dp, 9.dp)
+                    Bar(24.dp, 9.dp)
+                }
+                Spacer(Modifier.height(8.dp))
                 TrackRow(coverRadius)
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(5.dp))
+                TrackRow(coverRadius)
+            }
+        }
+        // Opsi B: VINYL — Sculpted floating cover + matte vinyl disc peeking right + glass dock
+        PlaylistStyle.VINYL -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 12.dp, start = 10.dp, end = 10.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(width = 76.dp, height = 56.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(46.dp)
+                        .background(ArtFill, androidx.compose.foundation.shape.CircleShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .background(ArtLight, RoundedCornerShape(scaledRadius(coverRadius, 0.25f))),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Bar(52.dp, 6.dp)
+            Spacer(Modifier.height(6.dp))
+            Bar(74.dp, 11.dp)
+            Spacer(Modifier.height(8.dp))
+            TrackRow(coverRadius)
+        }
+        // Opsi C: STUDIO — Swiss audiophile grid: bold left title + sharp right cover + hairline rules
+        PlaylistStyle.STUDIO -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 10.dp, top = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Bar(30.dp, 3.dp)
+                    Bar(44.dp, 7.dp)
+                    Bar(34.dp, 7.dp)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(ArtLight, RoundedCornerShape(3.dp)),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ArtFill))
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Bar(30.dp, 8.dp)
+                Bar(18.dp, 8.dp)
+            }
+            Spacer(Modifier.height(8.dp))
+            repeat(3) {
+                TrackRow(coverRadius)
+                Spacer(Modifier.height(5.dp))
             }
         }
     }
@@ -155,11 +221,36 @@ internal fun PlayerStylePreview(style: PlayerStyle) {
                     }
                 }
             } else {
-                // the flagship's cover runs edge to edge across the top
-                Box(Modifier.fillMaxWidth().height(96.dp).background(ArtFill))
+                // Swara v2.5.0 Flagship preview: edge-to-edge cover + Bagian Terbaik glass pill + mini lyrics
+                Box(Modifier.fillMaxWidth().height(84.dp).background(ArtFill)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 8.dp, bottom = 7.dp)
+                            .clip(Pill)
+                            .background(Color.White.copy(alpha = 0.22f))
+                            .padding(horizontal = 6.dp, vertical = 2.5.dp),
+                    ) {
+                        Box(Modifier.size(4.dp).background(Color(0xFFFDE047), CircleShape))
+                        Bar(32.dp, 3.dp, Ink)
+                    }
+                }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             NowPlayingBars()
+            if (style != PlayerStyle.TURNTABLE) {
+                Spacer(Modifier.height(7.dp))
+                // Mini-lyrics preview row matching full-screen Flagship player
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                ) {
+                    Bar(66.dp, 3.5.dp, Bone)
+                    Bar(48.dp, 3.dp, BoneDim)
+                }
+            }
         }
     }
     }
@@ -170,30 +261,75 @@ internal fun PlayerStylePreview(style: PlayerStyle) {
 internal fun HomeStylePreview(style: HomeStyle, coverRadius: Dp) {
     val radius = RoundedCornerShape(scaledRadius(coverRadius, 0.2f))
     when (style) {
-        HomeStyle.MOCHYY -> Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(108.dp).background(ArtFill)) {
-                TitleBars(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 12.dp))
+        // Opsi 1: BENTO — Asymmetric 2-col Bento Grid (large left card + 2 stacked right cards)
+        HomeStyle.BENTO -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 10.dp, top = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(74.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.08f)
+                        .fillMaxHeight()
+                        .background(ArtFill, radius),
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(0.92f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth().weight(1f).background(ArtLight, radius))
+                    Box(Modifier.fillMaxWidth().weight(1f).background(SoftArtFill, radius))
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            Shelf(radius, Modifier.padding(start = 12.dp))
-        }
-        HomeStyle.LISTEN_NOW -> Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 10.dp, top = 16.dp)) {
-            Bar(62.dp, 6.dp)
             Spacer(Modifier.height(9.dp))
-            repeat(3) {
-                ListenRow(radius)
-                Spacer(Modifier.height(7.dp))
-            }
-            Spacer(Modifier.height(4.dp))
-            Bar(44.dp, 5.dp)
+            Bar(46.dp, 5.dp)
             Spacer(Modifier.height(6.dp))
             Shelf(radius)
         }
-        HomeStyle.HOP_IN -> Column(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 16.dp)) {
-            Bar(34.dp, 6.dp)
-            Spacer(Modifier.height(9.dp))
+        // Opsi 2: SHOWCASE — Cinematic Hero Spotlight card + mood chips + compact list
+        HomeStyle.SHOWCASE -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 10.dp, top = 14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .background(ArtFill, radius),
+            ) {
+                TitleBars(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp))
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Bar(22.dp, 7.dp)
+                Bar(20.dp, 7.dp)
+                Bar(24.dp, 7.dp)
+            }
+            Spacer(Modifier.height(8.dp))
+            ListenRow(radius)
+            Spacer(Modifier.height(6.dp))
+            ListenRow(radius)
+        }
+        // Opsi 3: PULSE — 2x2 Quick-Resume pill tiles + airy borderless track list
+        HomeStyle.PULSE -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 10.dp, top = 14.dp),
+        ) {
             repeat(2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     repeat(2) { HopTile(radius, Modifier.weight(1f)) }
                 }
                 Spacer(Modifier.height(5.dp))
@@ -201,7 +337,9 @@ internal fun HomeStylePreview(style: HomeStyle, coverRadius: Dp) {
             Spacer(Modifier.height(6.dp))
             Bar(44.dp, 5.dp)
             Spacer(Modifier.height(6.dp))
-            Shelf(radius)
+            ListenRow(radius)
+            Spacer(Modifier.height(5.dp))
+            ListenRow(radius)
         }
     }
 }

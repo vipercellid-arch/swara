@@ -71,7 +71,7 @@ import com.swara.music.ui.component.rememberSheetGrabberBend
 import com.swara.music.ui.component.underSheetHandle
 
 val MenuSurface: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFAFAFC) else Color(0xFF0B0B0C)
-val MenuRowSurface: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFECEDF2) else Color(0xFF161619)
+val MenuRowSurface: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218).copy(alpha = 0.065f) else Color.White.copy(alpha = 0.085f)
 val MenuOnSurface: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111113) else Color.White
 
 internal val MenuEasing = CubicBezierEasing(0.57f, 0.53f, 0f, 1f)
@@ -486,21 +486,27 @@ fun MenuSheetSurface(
 
         val sheetShape = if (floating) RoundedCornerShape(FloatingCorner) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         val glassState = com.swara.music.LocalGlassState.current
-        val (disableBlur) = com.swara.music.utils.rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = true)
-        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-        val menuGlassActive = !disableBlur && liquidGlass && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+        val (swaraGlassMode) = com.swara.music.utils.rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+        val (liquidGlass) = com.swara.music.utils.rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+        val menuGlassActive = (swaraGlassMode != "solid" || liquidGlass) && glassState != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         val isLightGlass = com.swara.music.ui.theme.SwaraThemeState.isLight
         val ambientTint = com.swara.music.LocalArtworkColor.current
 
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(if (floating && com.swara.music.ui.component.SwaraPlayerOverlayState.isPlayerExpanded) Alignment.TopEnd else Alignment.BottomCenter)
                 .then(
                     if (floating) {
-                        Modifier
-                            .padding(bottom = FloatingMargin)
-                            .offset { androidx.compose.ui.unit.IntOffset(0, -liftPx.toInt()) }
-                            .widthIn(max = FloatingMaxWidth)
+                        if (com.swara.music.ui.component.SwaraPlayerOverlayState.isPlayerExpanded) {
+                            Modifier
+                                .padding(top = 64.dp, end = 18.dp, bottom = FloatingMargin)
+                                .widthIn(max = 310.dp)
+                        } else {
+                            Modifier
+                                .padding(bottom = FloatingMargin)
+                                .offset { androidx.compose.ui.unit.IntOffset(0, -liftPx.toInt()) }
+                                .widthIn(max = FloatingMaxWidth)
+                        }
                     } else Modifier
                 )
                 .fillMaxWidth()
@@ -556,9 +562,9 @@ fun MenuSheetSurface(
             if (menuGlassActive && glassState != null) {
                 com.swara.music.ui.component.GlassPillBackground(
                     state = glassState,
-                    blurRadius = { 30f },
-                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.90f else 0.86f),
-                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.50f else 0.44f),
+                    blurRadius = { 38f },
+                    tint = MenuSurface.copy(alpha = if (isLightGlass) 0.58f else 0.52f),
+                    foundationColor = MenuSurface.copy(alpha = if (isLightGlass) 0.36f else 0.32f),
                     accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.10f) },
                     tileMode = android.graphics.Shader.TileMode.CLAMP,
                     bleed = true,

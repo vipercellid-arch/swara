@@ -6,6 +6,7 @@ import java.io.File
 
 /** the clouds a backup can go to, by the name saved with the account */
 enum class CloudKind(val label: String) {
+    GoogleDrive("Google Drive"),
     Dropbox("Dropbox"),
     OneDrive("OneDrive"),
     WebDav("WebDAV"),
@@ -38,6 +39,9 @@ class CloudException(val problem: CloudProblem, cause: Throwable? = null) : Exce
 
 /** how backups are named: swara-backup-<phone>-<date>-<time>.zip, so each phone keeps and trims only its own */
 object BackupNames {
+    /** Swara v2.4.0: 1 file sinkronisasi tunggal untuk seluruh perangkat dalam 1 akun Google Drive */
+    const val CanonicalSyncFile = "swara-cloud-sync.zip"
+
     private const val Prefix = "swara-backup-"
     private const val Suffix = ".zip"
     private val Stamp = Regex("-\\d{8}-\\d{6}$")
@@ -48,11 +52,16 @@ object BackupNames {
 
     fun newName(device: String, stamp: String): String = "$Prefix$device-$stamp$Suffix"
 
-    /** true for any mochy backup, whichever phone made it */
-    fun isBackup(name: String): Boolean = name.startsWith(Prefix) && name.endsWith(Suffix) && Stamp.containsMatchIn(name.removeSuffix(Suffix))
+    fun singleDeviceName(device: String): String = CanonicalSyncFile
 
-    /** true for a backup this phone made, the only ones it ever deletes */
-    fun isFrom(name: String, device: String): Boolean = isBackup(name) && deviceOf(name) == device
+    /** true for the canonical single-account sync file or any legacy Swara backup zip */
+    fun isBackup(name: String): Boolean =
+        name == CanonicalSyncFile ||
+            (name.startsWith(Prefix) && name.endsWith(Suffix) && name.length > Prefix.length + Suffix.length)
 
-    fun deviceOf(name: String): String = name.removePrefix(Prefix).removeSuffix(Suffix).replace(Stamp, "")
+    fun isFrom(name: String, device: String): Boolean = isBackup(name) && (name == CanonicalSyncFile || deviceOf(name) == device)
+
+    fun deviceOf(name: String): String =
+        if (name == CanonicalSyncFile) "Sinkronisasi Cloud Swara"
+        else name.removePrefix(Prefix).removeSuffix(Suffix).replace(Stamp, "")
 }

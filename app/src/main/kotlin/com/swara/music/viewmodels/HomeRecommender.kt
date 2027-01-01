@@ -134,15 +134,18 @@ class HomeRecommender(
             count = 8,
         )
 
-        val topArtists = database.mostPlayedArtists(
+        val playedArtists = database.mostPlayedArtists(
             System.currentTimeMillis() - 86400000L * 30,
             limit = 14,
         ).first()
             .filter { it.artist.isYouTubeArtist && it.artist.name.lowercase() !in avoidArtists }
             .sortedByDescending { it.timeListened ?: 0 }
+        val followedArtists = database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
+            .filter { it.artist.isYouTubeArtist && it.artist.bookmarkedAt != null && it.artist.name.lowercase() !in avoidArtists }
+        val topArtists = (followedArtists.take(6) + playedArtists)
+            .distinctBy { it.id }
+            .take(14)
             .ifEmpty {
-                // nothing played yet: the artists picked during onboarding (saved to the library)
-                // stand in until listening history takes over
                 database.artists(com.swara.music.constants.ArtistSortType.CREATE_DATE, true).first()
                     .filter { it.artist.isYouTubeArtist && it.artist.name.lowercase() !in avoidArtists }
                     .take(14)

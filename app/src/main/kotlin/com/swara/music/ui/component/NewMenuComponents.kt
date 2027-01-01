@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.swara.music.ui.player.menu.MenuOnSurface
 
 /**
  * The actions at the top of a menu. The first two are the ones people use every time they open
@@ -87,7 +88,7 @@ private fun WhiteIcon(size: Dp, icon: @Composable () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
-            .graphicsLayer { colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn) },
+            .graphicsLayer { colorFilter = ColorFilter.tint(MenuOnSurface, BlendMode.SrcIn) },
     ) {
         icon()
     }

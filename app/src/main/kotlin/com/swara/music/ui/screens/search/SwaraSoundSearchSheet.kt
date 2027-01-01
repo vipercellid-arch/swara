@@ -471,7 +471,7 @@ fun SwaraSoundSearchDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(com.swara.music.ui.theme.rememberSwaraPalette().bg)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -483,8 +483,8 @@ fun SwaraSoundSearchDialog(
                         Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFFFFFFFF).copy(alpha = 0.06f + smoothAmp * 0.14f),
-                                Color(0xFF1A1A22).copy(alpha = 0.25f),
-                                Color.Black,
+                                com.swara.music.ui.theme.rememberSwaraPalette().cardElevated.copy(alpha = 0.35f),
+                                com.swara.music.ui.theme.rememberSwaraPalette().bg,
                             ),
                             radius = 900f + smoothAmp * 350f,
                         ),
@@ -509,7 +509,7 @@ fun SwaraSoundSearchDialog(
                             .size(40.dp)
                             .clip(CircleShape)
                             .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
-                            .border(1.dp, Color(0xFF232326), CircleShape)
+                            .border(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder, CircleShape)
                             .clickable {
                                 stopAllListening()
                                 onDismiss()
@@ -535,14 +535,14 @@ fun SwaraSoundSearchDialog(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (showHistory) Color.White else com.swara.music.ui.screens.audiolab.LabColors.Card)
-                            .border(1.dp, Color(0xFF232326), CircleShape)
+                            .background(if (showHistory) com.swara.music.ui.screens.audiolab.LabColors.Primary else com.swara.music.ui.screens.audiolab.LabColors.Card)
+                            .border(1.dp, com.swara.music.ui.screens.audiolab.LabColors.StageLine, CircleShape)
                             .clickable { showHistory = !showHistory },
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.music_history),
                             contentDescription = "Riwayat lagu dikenali",
-                            tint = if (showHistory) Color.Black else Color.White,
+                            tint = if (showHistory) com.swara.music.ui.screens.audiolab.LabColors.Card else com.swara.music.ui.screens.audiolab.LabColors.Primary,
                             modifier = Modifier.size(19.dp),
                         )
                     }
@@ -590,8 +590,8 @@ fun SwaraSoundSearchDialog(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFF141416))
-                                        .border(1.dp, Color(0xFF232326), RoundedCornerShape(999.dp))
+                                        .background(com.swara.music.ui.theme.rememberSwaraPalette().card)
+                                        .border(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder, RoundedCornerShape(999.dp))
                                         .padding(horizontal = 14.dp, vertical = 6.dp),
                                 ) {
                                     Text(
@@ -609,10 +609,10 @@ fun SwaraSoundSearchDialog(
                                     modifier = Modifier
                                         .size(204.dp)
                                         .clip(RoundedCornerShape(26.dp))
-                                        .background(Color(0xFF141416))
+                                        .background(com.swara.music.ui.theme.rememberSwaraPalette().card)
                                         .border(
                                             width = if (previewPlaying) 2.dp else 1.dp,
-                                            color = if (previewPlaying) Color.White else Color(0xFF232326),
+                                            color = if (previewPlaying) com.swara.music.ui.theme.rememberSwaraPalette().textPrimary else com.swara.music.ui.theme.rememberSwaraPalette().cardBorder,
                                             shape = RoundedCornerShape(26.dp),
                                         )
                                         .clickable(enabled = playableVideoId != null) {
@@ -776,7 +776,7 @@ fun SwaraSoundSearchDialog(
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
-                                            .border(1.dp, Color(0xFF232326), RoundedCornerShape(999.dp))
+                                            .border(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder, RoundedCornerShape(999.dp))
                                             .clickable {
                                                 val q = listOf(result.title, result.artist).filter { it.isNotBlank() }.joinToString(" ")
                                                 onDismiss()
@@ -792,7 +792,7 @@ fun SwaraSoundSearchDialog(
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
-                                            .border(1.dp, Color(0xFF232326), RoundedCornerShape(999.dp))
+                                            .border(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder, RoundedCornerShape(999.dp))
                                             .clickable { startRecognizeMusic() },
                                     ) {
                                         Text("Cari Lagi", color = com.swara.music.ui.screens.audiolab.LabColors.Primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -843,7 +843,7 @@ fun SwaraSoundSearchDialog(
                                     Spacer(Modifier.height(10.dp))
                                     Text(
                                         text = "“$spokenPartial”",
-                                        color = Color.White.copy(alpha = 0.85f),
+                                        color = com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                                         fontSize = 15.sp,
                                         textAlign = TextAlign.Center,
                                     )
@@ -902,7 +902,7 @@ private fun SoundPulseOrb(
                 listOf(ring1, ring2).forEach { p ->
                     val r = baseR + (maxR - baseR) * p
                     drawCircle(
-                        color = Color.White.copy(alpha = (1f - p) * (0.28f + amplitude * 0.25f)),
+                        color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White).copy(alpha = (1f - p) * (0.28f + amplitude * 0.25f)),
                         radius = r,
                         center = center,
                     )
@@ -916,14 +916,14 @@ private fun SoundPulseOrb(
             modifier = Modifier
                 .size((116f * orbScale).dp)
                 .clip(CircleShape)
-                .background(if (isListening) Color.White else Color(0xFF18181E))
-                .border(1.5.dp, Color.White.copy(alpha = if (isListening) 0.9f else 0.22f), CircleShape)
+                .background(if (isListening) com.swara.music.ui.theme.rememberSwaraPalette().accentBg else com.swara.music.ui.theme.rememberSwaraPalette().cardElevated)
+                .border(1.5.dp, com.swara.music.ui.theme.rememberSwaraPalette().textPrimary.copy(alpha = if (isListening) 0.9f else 0.22f), CircleShape)
                 .clickable(onClick = onClick),
         ) {
             Icon(
                 painter = painterResource(R.drawable.mic),
                 contentDescription = "Mikrofon",
-                tint = if (isListening) Color.Black else Color.White,
+                tint = if (isListening) com.swara.music.ui.theme.rememberSwaraPalette().accentText else com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                 modifier = Modifier.size(44.dp),
             )
         }
@@ -961,7 +961,7 @@ private fun SoundWaveBars(
             val barH = (size.height * wave).coerceAtLeast(6f)
             val x = i * (barW + gap)
             drawRoundRect(
-                color = Color.White.copy(alpha = if (isListening) 0.45f + wave * 0.55f else 0.22f),
+                color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White).copy(alpha = if (isListening) 0.45f + wave * 0.55f else 0.22f),
                 topLeft = Offset(x, centerY - barH / 2f),
                 size = Size(barW, barH),
                 cornerRadius = CornerRadius(barW / 2f, barW / 2f),
@@ -1016,7 +1016,7 @@ private fun SoundRecognitionHistoryView(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(com.swara.music.ui.screens.audiolab.LabColors.Card)
-                            .border(1.dp, Color(0xFF232326), RoundedCornerShape(16.dp))
+                            .border(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder, RoundedCornerShape(16.dp))
                             .clickable { onPick(item) }
                             .padding(10.dp),
                     ) {
@@ -1024,7 +1024,7 @@ private fun SoundRecognitionHistoryView(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF1E1E24)),
+                                .background(com.swara.music.ui.theme.rememberSwaraPalette().cardElevated),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (!item.coverUrl.isNullOrBlank()) {
@@ -1038,7 +1038,7 @@ private fun SoundRecognitionHistoryView(
                                 Icon(
                                     painter = painterResource(R.drawable.music_note),
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.6f),
+                                    tint = com.swara.music.ui.theme.rememberSwaraPalette().textSecondary,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }

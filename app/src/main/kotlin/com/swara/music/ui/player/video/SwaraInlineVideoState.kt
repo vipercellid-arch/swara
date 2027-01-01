@@ -117,7 +117,7 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(if (session.hasFrame) Color.Black else Color.Transparent),
         ) {
             YouTubeVideoSurface(
                 session = session,

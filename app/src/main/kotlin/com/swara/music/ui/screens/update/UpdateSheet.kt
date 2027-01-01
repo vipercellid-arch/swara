@@ -99,7 +99,7 @@ import com.swara.music.ui.component.PopupSheetState
 import com.swara.music.ui.component.pressBounce
 import com.swara.music.ui.player.menu.MenuRowSurface
 import com.swara.music.ui.player.menu.MenuSurface
-import com.swara.music.ui.screens.donate.showSupportSheet
+import com.swara.music.ui.screens.donate.showDonateSheet
 import kotlinx.coroutines.launch
 import com.swara.music.ui.component.RemoteFocus
 import com.swara.music.ui.component.sheetHandleRoom
@@ -315,7 +315,7 @@ private fun ColumnScope.UpdateSheetContent(
                 ActionRow(
                     icon = R.drawable.favorite,
                     label = stringResource(R.string.update_help_us),
-                    onClick = { popup.showSupportSheet() },
+                    onClick = { popup.showDonateSheet() },
                 )
             }
             Spacer(Modifier.height(6.dp))
@@ -521,13 +521,13 @@ private fun ActionRow(
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
-            color = Color.White.copy(alpha = contentAlpha),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (hint != null) {
-            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.4f))
+            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
         }
     }
 }

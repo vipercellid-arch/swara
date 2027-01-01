@@ -167,7 +167,7 @@ private fun ReverbPicture(settings: ReverbSettings) {
         // the wall, lit for a moment by each wave that reaches it
         val wallH = h * 0.62f
         drawRoundRect(
-            Color.White.copy(alpha = (0.18f + 0.55f * on + 0.6f * flash).coerceAtMost(1f)),
+            LabColors.Primary.copy(alpha = (0.18f + 0.55f * on + 0.6f * flash).coerceAtMost(1f)),
             Offset(wallX, cy - wallH / 2), Size(5.dp.toPx(), wallH), CornerRadius(3.dp.toPx()),
         )
         drawSpeaker(Offset(speakerX, cy), 1f + clock.level.punch * 0.12f)
@@ -183,9 +183,9 @@ private fun DrawScope.drawWave(x: Float, cy: Float, h: Float, travelled: Float, 
         quadraticTo(x + bulge, cy, x - bulge * 0.2f, cy + reach)
     }
     if (softness > 0.15f) {
-        drawPath(path, Color.White.copy(alpha = alpha * 0.25f * softness), style = Stroke(7.dp.toPx() * softness, cap = StrokeCap.Round))
+        drawPath(path, LabColors.Primary.copy(alpha = alpha * 0.25f * softness), style = Stroke(7.dp.toPx() * softness, cap = StrokeCap.Round))
     }
-    drawPath(path, Color.White.copy(alpha = alpha.coerceAtMost(1f)), style = Stroke((2.2f - softness).dp.toPx(), cap = StrokeCap.Round))
+    drawPath(path, LabColors.Primary.copy(alpha = alpha.coerceAtMost(1f)), style = Stroke((2.2f - softness).dp.toPx(), cap = StrokeCap.Round))
 }
 
 private fun DrawScope.drawSpeaker(center: Offset, scale: Float) {
@@ -199,5 +199,5 @@ private fun DrawScope.drawSpeaker(center: Offset, scale: Float) {
         lineTo(center.x - s * 1.1f, center.y + s * 0.45f)
         close()
     }
-    drawPath(body, Color.White.copy(alpha = 0.92f), style = Stroke(1.6.dp.toPx()))
+    drawPath(body, LabColors.Primary.copy(alpha = 0.92f), style = Stroke(1.6.dp.toPx()))
 }

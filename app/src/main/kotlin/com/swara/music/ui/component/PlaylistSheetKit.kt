@@ -78,7 +78,7 @@ internal fun SheetLabel(text: String, modifier: Modifier = Modifier) {
         text = text,
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = MenuOnSurface,
         modifier = modifier,
     )
 }
@@ -106,7 +106,7 @@ internal fun SheetTextField(
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         textStyle = sheetFieldTextStyle(),
-        cursorBrush = SolidColor(Color.White),
+        cursorBrush = SolidColor(MenuOnSurface),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner -> SheetFieldBox(value.isEmpty(), placeholder, leading, inner) },
     )
@@ -129,16 +129,17 @@ internal fun SheetTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         textStyle = sheetFieldTextStyle(),
-        cursorBrush = SolidColor(Color.White),
+        cursorBrush = SolidColor(MenuOnSurface),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner -> SheetFieldBox(value.text.isEmpty(), placeholder, null, inner) },
     )
 }
 
 // built each time, the app's font can change under it
+@Composable
 private fun sheetFieldTextStyle() = TextStyle(
-    color = Color.White,
-    fontFamily = InterFontFamily,
+    color = MenuOnSurface,
+    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
     fontSize = 15.sp,
     fontWeight = FontWeight.Medium,
     letterSpacing = (-0.03).em,
@@ -171,7 +172,7 @@ private fun SheetFieldBox(
                     text = placeholder,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.4f),
+                    color = MenuOnSurface.copy(alpha = 0.48f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -218,7 +219,7 @@ internal fun SheetPillButton(
             .heightIn(min = ControlMinHeight)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .clip(RoundedCornerShape(percent = 50))
-            .background(lerp(MenuRowSurface, Color.White, 0.22f))
+            .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else lerp(MenuRowSurface, Color.White, 0.22f))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -279,7 +280,7 @@ internal fun SheetOptionRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = MenuOnSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -288,7 +289,7 @@ internal fun SheetOptionRow(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = MenuOnSurface.copy(alpha = 0.62f),
                     fontSize = 12.sp,
                     maxLines = subtitleLines,
                     overflow = TextOverflow.Ellipsis,
@@ -400,7 +401,7 @@ private fun SheetHeaderRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = MenuOnSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -409,7 +410,7 @@ private fun SheetHeaderRow(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = MenuOnSurface.copy(alpha = 0.62f),
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -432,7 +433,7 @@ internal fun SheetHeaderButton(
     icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Color.White,
+    tint: Color = MenuOnSurface,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -553,7 +554,7 @@ internal fun SheetDownloadCard(
         Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> SheetActionCard(
             icon = {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = MenuOnSurface,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(24.dp),
                 )
@@ -599,7 +600,7 @@ internal fun SheetSearchLauncher(
             text = placeholder,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
-            color = Color.White.copy(alpha = 0.4f),
+            color = MenuOnSurface.copy(alpha = 0.48f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

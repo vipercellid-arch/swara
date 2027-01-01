@@ -54,6 +54,11 @@ docs/*
 !docs/assets/
 !docs/wiki/
 !docs/modules/
+!docs/previews/
+!docs/previews/**
+!docs/CNAME
+!docs/*.png
+!docs/*.ico
 
 # Logs, crash dumps & API response dumps
 *.log

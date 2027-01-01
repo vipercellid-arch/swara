@@ -108,8 +108,9 @@ private fun ClassicItems(items: List<SettingsItem>) {
                         .padding(bottom = 8.dp),
                     shape = shape,
                     colors = CardDefaults.cardColors(
-                        containerColor = com.swara.music.ui.screens.search.SearchColors.Field
+                        containerColor = com.swara.music.ui.theme.rememberSwaraPalette().card
                     ),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     SettingsItemRow(item = item, style = SettingsGroupStyle.Classic)
@@ -144,8 +145,9 @@ private fun GroupedItems(items: List<SettingsItem>) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
-            containerColor = com.swara.music.ui.screens.search.SearchColors.Field
+            containerColor = com.swara.music.ui.theme.rememberSwaraPalette().card
         ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, com.swara.music.ui.theme.rememberSwaraPalette().cardBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {

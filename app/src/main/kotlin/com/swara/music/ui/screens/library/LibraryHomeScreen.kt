@@ -207,203 +207,77 @@ fun LibraryHomeScreen(
                 LibraryTab.All -> {
                     libraryProgressCards(downloads, localImports, openTransfer)
                     
-                    item(key = "swara_library_hero") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = SearchHorizontalPadding, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            // Lagu kamu hero card with Putar / Acak pills
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
-                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.065f))
-                                    .clickable { navController.navigate("library/songs") }
-                                    .padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    androidx.compose.material3.Icon(
-                                        painter = androidx.compose.ui.res.painterResource(R.drawable.library_music),
-                                        contentDescription = null,
-                                        tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(28.dp),
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        androidx.compose.material3.Text(
-                                            text = "Lagu kamu",
-                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                            fontSize = 18.sp,
-                                            maxLines = 1,
-                                        )
-                                        androidx.compose.material3.Text(
-                                            text = "${songs.size} lagu di pustaka",
-                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                            fontSize = 12.5.sp,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    androidx.compose.material3.Icon(
-                                        painter = androidx.compose.ui.res.painterResource(R.drawable.navigate_next),
-                                        contentDescription = null,
-                                        tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                if (songs.isNotEmpty()) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Row(
-                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                                .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
-                                                .clickable {
-                                                    playerConnection?.playQueue(
-                                                        ListQueue(
-                                                            title = "Lagu kamu",
-                                                            items = songs.map { it.toMediaItem() },
-                                                            startIndex = 0,
-                                                        ),
-                                                    )
-                                                }
-                                                .padding(vertical = 10.dp),
-                                        ) {
-                                            androidx.compose.material3.Icon(
-                                                painter = androidx.compose.ui.res.painterResource(R.drawable.play),
-                                                contentDescription = null,
-                                                tint = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            androidx.compose.material3.Text(
-                                                text = "Putar",
-                                                color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                                fontSize = 13.5.sp,
-                                            )
-                                        }
-                                        Row(
-                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                                .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
-                                                .clickable {
-                                                    playerConnection?.playQueue(
-                                                        ListQueue(
-                                                            title = "Lagu kamu",
-                                                            items = songs.shuffled().map { it.toMediaItem() },
-                                                            startIndex = 0,
-                                                        ),
-                                                    )
-                                                }
-                                                .padding(vertical = 10.dp),
-                                        ) {
-                                            androidx.compose.material3.Icon(
-                                                painter = androidx.compose.ui.res.painterResource(R.drawable.shuffle),
-                                                contentDescription = null,
-                                                tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            androidx.compose.material3.Text(
-                                                text = "Acak",
-                                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                                fontSize = 13.5.sp,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Clean flat rows (no stacked duplicate boxes)
-                            val flatRows: List<Triple<String, Int, () -> Unit>> = listOf(
-                                Triple("Tanpa internet", R.drawable.download, { navController.navigate("auto_playlist/downloaded") }),
-                                Triple("Lagu di cache", R.drawable.cached, { tab = LibraryTab.Cached }),
-                                Triple("Yang kamu simpan", R.drawable.favorite, { navController.navigate("auto_playlist/liked") }),
-                                Triple("Playlist", R.drawable.queue_music, { navController.navigate("library/playlists") }),
-                                Triple("Musik lokal", R.drawable.library_music, { tab = LibraryTab.Local }),
-                                Triple(stringResource(R.string.swara_lib_import_music), R.drawable.add, { openImportSheet() }),
+                    if (importProgress.isRunning) {
+                        item(key = "swara_import_progress_banner") {
+                            LibraryImportBanner(
+                                progress = importProgress,
+                                onOpenSheet = openImportSheet,
+                                onOpenProgress = openImportProgress,
+                                onDismiss = { onHideImportBannerChange(true) },
+                                modifier = Modifier.padding(horizontal = SearchHorizontalPadding, vertical = 4.dp),
                             )
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                flatRows.forEach { (label, iconRes, action) ->
-                                    Row(
-                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                                            .clickable { action() }
-                                            .padding(horizontal = 8.dp, vertical = 13.dp),
-                                    ) {
-                                        androidx.compose.material3.Icon(
-                                            painter = androidx.compose.ui.res.painterResource(iconRes),
-                                            contentDescription = label,
-                                            tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                        androidx.compose.material3.Text(
-                                            text = label,
-                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                                            fontSize = 15.sp,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        androidx.compose.material3.Icon(
-                                            painter = androidx.compose.ui.res.painterResource(R.drawable.navigate_next),
-                                            contentDescription = null,
-                                            tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f),
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
                     }
-                    libraryAllTab(
-                        pinnedItems = pinnedItems,
+                    swaraEditorialLibraryContent(
                         songs = songs,
-                        artists = artists.size,
-                        artistCovers = artists.take(4).map { it.artist.thumbnailUrl },
-                        albums = albums.size,
-                        albumCovers = albums.take(4).map { it.album.thumbnailUrl },
-                        playlists = playlists.size,
-                        playlistCovers = playlists.take(2).flatMap { it.thumbnails },
                         likedSongs = likedSongs,
-                        importBanner = if (importProgress.isRunning) {
-                            {
-                                LibraryImportBanner(
-                                    progress = importProgress,
-                                    onOpenSheet = openImportSheet,
-                                    onOpenProgress = openImportProgress,
-                                    onDismiss = { onHideImportBannerChange(true) },
-                                    modifier = Modifier.padding(horizontal = SearchHorizontalPadding),
+                        playlistCount = playlists.size,
+                        playlistCovers = playlists.take(3).flatMap { it.thumbnails }.take(3),
+                        albumCount = albums.size,
+                        albumCovers = albums.take(3).map { it.album.thumbnailUrl },
+                        artistCount = artists.size,
+                        artistCovers = artists.take(3).map { it.artist.thumbnailUrl },
+                        nowPlayingId = nowPlaying?.value?.id,
+                        onOpenLiked = {
+                            if (likedSongs.isNotEmpty()) navController.navigate("auto_playlist/liked")
+                            else navController.navigate("library/songs")
+                        },
+                        onPlayLiked = {
+                            val queueSongs = likedSongs.ifEmpty { songs }
+                            if (queueSongs.isNotEmpty()) {
+                                playerConnection?.playQueue(
+                                    ListQueue(
+                                        title = if (likedSongs.isNotEmpty()) "Lagu Disukai" else "Lagu kamu",
+                                        items = queueSongs.map { it.toMediaItem() },
+                                        startIndex = 0,
+                                    ),
                                 )
                             }
-                        } else {
-                            null
                         },
-                        onOpen = { item -> openLibraryItem(item, navController, playerConnection, songs) },
-                        onUnpin = viewModel::unpin,
-                        navController = navController,
+                        onShuffleLiked = {
+                            val queueSongs = likedSongs.ifEmpty { songs }
+                            if (queueSongs.isNotEmpty()) {
+                                playerConnection?.playQueue(
+                                    ListQueue(
+                                        title = if (likedSongs.isNotEmpty()) "Lagu Disukai" else "Lagu kamu",
+                                        items = queueSongs.shuffled().map { it.toMediaItem() },
+                                        startIndex = 0,
+                                    ),
+                                )
+                            }
+                        },
+                        onOpenPlaylists = { navController.navigate("library/playlists") },
+                        onOpenAlbums = { navController.navigate("library/albums") },
+                        onOpenArtists = { navController.navigate("library/artists") },
+                        onOpenOffline = { navController.navigate("auto_playlist/downloaded") },
+                        onOpenCache = { tab = LibraryTab.Cached },
+                        onOpenLocal = { tab = LibraryTab.Local },
+                        onOpenImport = { openImportSheet() },
+                        onOpenAllSongs = { navController.navigate("library/songs") },
+                        onPlayRecentSong = { song, index ->
+                            playerConnection?.playQueue(
+                                ListQueue(
+                                    title = "Baru Ditambahkan",
+                                    items = songs.take(25).map { it.toMediaItem() },
+                                    startIndex = index.coerceIn(0, (songs.take(25).size - 1).coerceAtLeast(0)),
+                                ),
+                            )
+                        },
+                        onSongMenu = { song ->
+                            menuState.show {
+                                SongMenu(originalSong = song, navController = navController, onDismiss = menuState::dismiss)
+                            }
+                        },
                     )
                 }
 

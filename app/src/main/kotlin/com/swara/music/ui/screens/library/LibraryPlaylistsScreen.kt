@@ -101,21 +101,20 @@ fun LibraryPlaylistsScreen(
         },
         modifier = Modifier.fillMaxSize(),
         pureBlack = pureBlack,
+        trailing = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { showCreatePlaylistDialog = true }
+                    .padding(horizontal = 13.dp, vertical = 8.dp),
+            ) {
+                Icon(painter = painterResource(R.drawable.add), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Buat", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        },
     )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .statusBarsPadding()
-            .padding(top = 14.dp, end = 18.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable { showCreatePlaylistDialog = true }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-    ) {
-        Icon(painter = painterResource(R.drawable.add), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(5.dp))
-        Text("Buat Playlist", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-    }
     }
 }

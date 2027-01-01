@@ -582,6 +582,9 @@ class MainActivity : ComponentActivity() {
         var themeColor by rememberSaveable(stateSaver = ColorSaver) {
             mutableStateOf(selectedThemeColor)
         }
+        var ambientCoverColor by rememberSaveable(stateSaver = ColorSaver) {
+            mutableStateOf(Color(0xFF3B82F6))
+        }
 
         LaunchedEffect(selectedThemeColor) {
             if (!enableDynamicTheme) {
@@ -595,7 +598,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(playerConnection, enableDynamicTheme, selectedThemeColor) {
             val playerConnection = playerConnection
-            if (!enableDynamicTheme || playerConnection == null) {
+            if (playerConnection == null) {
                 themeColor = selectedThemeColor
                 if (!enableDynamicTheme) themeSettled = true
                 return@LaunchedEffect
@@ -615,9 +618,14 @@ class MainActivity : ComponentActivity() {
                                     .crossfade(false)
                                     .build()
                             )
-                            themeColor = result.image?.toBitmap()?.extractThemeColor() ?: selectedThemeColor
+                            val extracted = result.image?.toBitmap()?.extractThemeColor()
+                            if (extracted != null) {
+                                ambientCoverColor = extracted
+                                themeColor = if (enableDynamicTheme) extracted else selectedThemeColor
+                            } else {
+                                themeColor = selectedThemeColor
+                            }
                         } catch (e: Exception) {
-
                             themeColor = selectedThemeColor
                         }
                     }
@@ -632,6 +640,25 @@ class MainActivity : ComponentActivity() {
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
         ) {
+            val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+            val (swaraGlassClarity) = rememberPreference(com.swara.music.constants.SwaraGlassClarityKey, defaultValue = 0.55f)
+            LaunchedEffect(ambientCoverColor, swaraGlassMode, swaraGlassClarity) {
+                com.swara.music.ui.theme.SwaraThemeState.ambientGlowColor = ambientCoverColor
+                com.swara.music.ui.theme.SwaraThemeState.glassMode = swaraGlassMode
+                com.swara.music.ui.theme.SwaraThemeState.glassClarity = swaraGlassClarity
+            }
+            // Swara v2.4.0: Auto-sync Google Drive single-file backup on launch if another device uploaded a newer copy
+            LaunchedEffect(Unit) {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val mgr = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                            applicationContext,
+                            com.swara.music.di.CloudBackupEntryPoint::class.java,
+                        ).cloudBackupManager()
+                        mgr.syncIfRemoteNewer(forceIfPresent = false)
+                    }
+                }
+            }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()

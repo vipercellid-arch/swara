@@ -205,9 +205,18 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
     }
 
     fun attach(texture: SurfaceTexture) = handler.post {
-        if (released || texture in textures) return@post
-        textures.add(texture)
-        surfaces[texture] = Surface(texture)
+        if (released) return@post
+        if (texture !in textures) {
+            textures.add(texture)
+        } else {
+            textures.remove(texture)
+            textures.add(texture)
+        }
+        val existing = surfaces[texture]
+        if (existing == null || !existing.isValid) {
+            runCatching { existing?.release() }
+            surfaces[texture] = Surface(texture)
+        }
         showOn(texture)
     }
 
@@ -217,10 +226,15 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
         val surface = surfaces.remove(texture)
         if (owner === texture) {
             val next = textures.lastOrNull()
-            if (next != null) showOn(next) else {
+            if (next != null) {
+                // Rebind cleanly to the remaining inline surface so returning from fullscreen never stays black
+                surface?.let { player?.clearVideoSurface(it) }
+                showOn(next)
+            } else {
                 surface?.let { player?.clearVideoSurface(it) }
                 owner = null
                 frameSurface = null
+                main.post { hasFrame = false }
             }
         }
         surface?.release()
@@ -229,8 +243,31 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
 
     private fun showOn(texture: SurfaceTexture) {
         owner = texture
-        frameSurface = surfaces[texture]
-        surfaces[texture]?.let { player?.setVideoSurface(it) }
+        var surf = surfaces[texture]
+        if (surf == null || !surf.isValid) {
+            runCatching { surf?.release() }
+            surf = Surface(texture)
+            surfaces[texture] = surf
+        }
+        frameSurface = surf
+        player?.let { p ->
+            p.clearVideoSurface()
+            p.setVideoSurface(surf)
+            when (p.playbackState) {
+                Player.STATE_IDLE, Player.STATE_ENDED -> p.prepare()
+                Player.STATE_READY -> {
+                    val pos = p.currentPosition
+                    if (pos >= 0L) p.seekTo(pos)
+                    // Safety fallback for hardware decoders that skip onRenderedFirstFrame after surface rebind
+                    handler.postDelayed({
+                        if (!released && owner === texture && p.playbackState == Player.STATE_READY) {
+                            main.post { hasFrame = true }
+                        }
+                    }, 180L)
+                }
+                else -> Unit
+            }
+        }
     }
 
     internal fun release() = handler.post {

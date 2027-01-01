@@ -2,6 +2,8 @@
 
 package com.swara.music.ui.screens.gesture
 
+import com.swara.music.ui.component.swaraScreenBackground
+
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -167,7 +169,7 @@ fun CustomisationScreen(navController: NavController) {
     val startInset = sideInsets.calculateStartPadding(direction)
     val endInset = sideInsets.calculateEndPadding(direction)
     val titles = CustomiseSection.entries.associateWith { stringResource(it.titleRes) }
-    val shown = CustomiseSection.entries.filter { it.available && it.matches(query, titles.getValue(it)) }
+    val shown = CustomiseSection.entries.filter { it != CustomiseSection.BLUR && it.available && it.matches(query, titles.getValue(it)) }
     val scroll = rememberScrollState()
     val settingsScroll = remember(scroll, statusTop) { SettingsScroll(scroll, statusTop + 16.dp) }
 
@@ -176,7 +178,7 @@ fun CustomisationScreen(navController: NavController) {
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF1F3F7) else Color.Black)
+                .swaraScreenBackground(showGlow = true, showDots = true)
                 .verticalScroll(scroll),
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -223,12 +225,14 @@ fun CustomisationScreen(navController: NavController) {
 
                 SwaraThemeModeCard()
                 Spacer(Modifier.height(14.dp))
+                com.swara.music.ui.screens.settings.SwaraGlassAndGlowCard()
+                Spacer(Modifier.height(14.dp))
                 if (shown.isEmpty()) {
                     Text(
                         text = stringResource(R.string.customise_nothing_matches, query),
                         fontFamily = InterFontFamily,
                         fontSize = 15.sp,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF475569) else Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                     )
                 } else if (landscape && shown.size > 1) {
@@ -289,7 +293,7 @@ private fun CustomiseSectionContent(section: CustomiseSection, bleedPager: Boole
         }
         CustomiseSection.PLAYLIST -> {
             val (coverRadiusPx) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 25f)
-            val (playlistStyle, onPlaylistStyleChange) = rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
+            val (playlistStyle, onPlaylistStyleChange) = rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
             StylePagerSection(
                 category = stringResource(R.string.customise_playlist_styles),
                 styles = PlaylistStyle.entries,
@@ -302,7 +306,7 @@ private fun CustomiseSectionContent(section: CustomiseSection, bleedPager: Boole
         CustomiseSection.PLAYER -> PlayerSection()
         CustomiseSection.HOME -> {
             val (coverRadiusPx) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 25f)
-            val (homeStyle, onHomeStyleChange) = rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.LISTEN_NOW)
+            val (homeStyle, onHomeStyleChange) = rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
             StylePagerSection(
                 category = stringResource(R.string.customise_home_styles),
                 styles = HomeStyle.entries,
@@ -638,20 +642,47 @@ private fun SwaraPerformanceSection() {
                 }
             }
             Spacer(Modifier.height(4.dp))
+            val hasVibrator = remember(context) {
+                val vib = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                }
+                vib?.hasVibrator() == true
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(pillUnselectedBg)
-                    .clickable { setMusicHaptics(!musicHaptics) }
+                    .clickable {
+                        if (hasVibrator) {
+                            setMusicHaptics(!musicHaptics)
+                        } else {
+                            com.swara.music.ui.component.TopToaster.show(
+                                text = "Perangkat ini tidak memiliki motor getar",
+                                iconRes = R.drawable.ic_mochy_mark,
+                            )
+                        }
+                    }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Music Haptics", color = pillUnselectedFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Music Haptics", color = pillUnselectedFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    if (!hasVibrator) {
+                        Text(
+                            "Motor getar tidak tersedia di perangkat ini",
+                            color = LabColors.Secondary,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                }
                 Text(
-                    text = if (musicHaptics) "AKTIF" else "MATI",
-                    color = if (musicHaptics) (if (isLight) Color(0xFF16A34A) else Color(0xFF4ADE80)) else Color(0xFF6B7280),
+                    text = if (!hasVibrator) "N/A" else if (musicHaptics) "AKTIF" else "MATI",
+                    color = if (hasVibrator && musicHaptics) (if (isLight) Color(0xFF16A34A) else Color(0xFF4ADE80)) else Color(0xFF6B7280),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp,
                 )

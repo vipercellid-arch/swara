@@ -158,7 +158,9 @@ import com.swara.music.ui.component.RemoteFocus
 internal val PlaylistInset = 36.dp
 internal val PlaylistTracking = (-0.06).em
 internal val PillContent = Color(0xFF2F2F2F)
-internal val PillFill = Color.White.copy(alpha = 0.64f)
+internal val PillFill: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.64f)
+private val PlaylistInk: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White
+private val PlaylistPageBg: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black
 internal val TrackShape = RoundedCornerShape(9.dp)
 
 // a pressed track lights a pill from one side of the screen to the other, like the swipe slab
@@ -345,10 +347,10 @@ fun PlaylistDetailScaffold(
     // there from the first frame, and keeping it means the cover never swaps mid-way
     val handedCover = remember(sharedElementKey) { containerTransformCover(sharedElementKey) }
     val coverUrl = handedCover ?: coverUrl
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
-    val effectiveShowCover = showCover && (roundCapsule || playlistStyle == PlaylistStyle.FLOW)
-    val effectiveRoundCapsule = roundCapsule || (showCover && playlistStyle == PlaylistStyle.MINIMAL)
-    val classicBackdrop = showCover && !roundCapsule && playlistStyle == PlaylistStyle.CLASSIC
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
+    val effectiveShowCover = showCover && (roundCapsule || playlistStyle == PlaylistStyle.CANVAS)
+    val effectiveRoundCapsule = roundCapsule || (showCover && playlistStyle == PlaylistStyle.STUDIO)
+    val classicBackdrop = showCover && !roundCapsule && playlistStyle == PlaylistStyle.VINYL
     val framedCover: (@Composable (Modifier) -> Unit)? = remember(cover, coverUrl) {
         when {
             cover != null -> cover
@@ -391,7 +393,7 @@ fun PlaylistDetailScaffold(
     SideEffect {
         accent.value = when {
             isLightMode -> baseBg
-            effectiveRoundCapsule -> Color.Black
+            effectiveRoundCapsule -> PlaylistPageBg
             else -> themeColor
         }
     }
@@ -464,7 +466,7 @@ fun PlaylistDetailScaffold(
                     // pinned to the screen, not the list: the colour holds at the top and settles
                     // into black over the lower half, wherever the rows have scrolled to
                     Modifier.drawBehind {
-                        drawRect(Color.Black)
+                        drawRect(PlaylistPageBg)
                         drawRect(
                             Brush.verticalGradient(
                                 0f to background.value,
@@ -624,7 +626,7 @@ private fun PlaylistCoverBackdrop(
                 .drawWithCache {
                     val bg = background.value
                     val top = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.34f),
+                        0f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8).copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.34f)),
                         1f to Color.Transparent,
                         endY = size.height * 0.24f,
                     )
@@ -702,7 +704,7 @@ private fun PlaylistClassicBackdrop(
                 .drawWithCache {
                     val bg = background.value
                     val top = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.3f),
+                        0f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8).copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.3f)),
                         1f to Color.Transparent,
                         endY = size.height * 0.25f,
                     )
@@ -1006,12 +1008,15 @@ fun PlaylistHeader(
     // sits at the far end of the button row, like the library pages' grid and list switch
     actionsEnd: (@Composable () -> Unit)? = null,
 ) {
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
     val framedCover = LocalPlaylistFramedCover.current
-    // on its side the block sits on the cover at the left, so it never draws a framed cover of its own
     val side = LocalPlaylistSideHeader.current
-    val useMinimal = compact || (side == null && playlistStyle == PlaylistStyle.MINIMAL)
-    val useClassic = side == null && !compact && playlistStyle == PlaylistStyle.CLASSIC
+    val isLightBg = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val useVinyl = !compact && playlistStyle == PlaylistStyle.VINYL
+    val useStudio = compact || playlistStyle == PlaylistStyle.STUDIO
+    val titleColor = if (isLightBg) Color(0xFF101218) else Color.White
+    val subColor = if (isLightBg) Color(0xFF525866) else Color.White.copy(alpha = 0.66f)
+    val ruleColor = if (isLightBg) Color(0xFFD8DCE6) else Color.White.copy(alpha = 0.14f)
 
     val body: @Composable () -> Unit = {
         Column(
@@ -1021,78 +1026,272 @@ fun PlaylistHeader(
                 bottom = 14.dp,
             )
         ) {
-            if (useClassic && framedCover != null) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 22.dp),
-                ) {
-                    val shape = RoundedCornerShape(HomeCardCornerRadius)
-                    Box(
+            when {
+                // Opsi B: VINYL — Sculpted floating cover + matte black vinyl peeking right + unified Liquid Glass dock
+                useVinyl -> {
+                    if (framedCover != null) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 20.dp),
+                        ) {
+                            val coverSize = if (side != null) 154.dp else 188.dp
+                            val vinylSize = coverSize * 0.84f
+                            Box(
+                                modifier = Modifier.size(width = coverSize + vinylSize * 0.42f, height = coverSize),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                // Sleek matte black vinyl record peeking from the right edge
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .size(vinylSize)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.radialGradient(
+                                                0f to Color(0xFF2B2D34),
+                                                0.22f to Color(0xFF111216),
+                                                0.48f to Color(0xFF1E2027),
+                                                0.74f to Color(0xFF0E0F13),
+                                                1f to Color(0xFF25272F),
+                                            ),
+                                        )
+                                        .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(vinylSize * 0.28f)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF333640))
+                                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isLightBg) Color(0xFFF3F4F8) else Color(0xFF08080A)),
+                                        )
+                                    }
+                                }
+                                // Sculpted square cover art on top
+                                Box(
+                                    modifier = Modifier
+                                        .size(coverSize)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(BoneColor)
+                                        .border(
+                                            1.dp,
+                                            if (isLightBg) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.14f),
+                                            RoundedCornerShape(18.dp),
+                                        ),
+                                ) {
+                                    framedCover(Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = title,
+                        style = PlaylistTitleStyle,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                    if (stats.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stats,
+                            style = PlaylistStatsStyle,
+                            color = subColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    // Unified Liquid Glass Floating Action Dock
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
-                            .size(playlistClassicCoverSize())
-                            .clip(shape)
-                            .background(BoneColor),
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(if (isLightBg) Color.White.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.08f))
+                            .border(
+                                1.dp,
+                                if (isLightBg) Color(0xFFE2E5EE) else Color.White.copy(alpha = 0.15f),
+                                CircleShape,
+                            )
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
-                        framedCover(Modifier.fillMaxSize())
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
                     }
                 }
-            }
-            Text(
-                text = title,
-                style = if (useMinimal) PlaylistCompactTitleStyle else PlaylistTitleStyle,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (creators.isNotEmpty()) {
-                Spacer(Modifier.height(3.dp))
-                CreatorRow(creators, onCreatorClick)
-            }
-            if (!description.isNullOrBlank()) {
-                Spacer(Modifier.height(5.dp))
-                PlaylistDescription(description)
-            }
-            if (stats.isNotEmpty()) {
-                Spacer(Modifier.height(if (description.isNullOrBlank()) 3.dp else 6.dp))
-                Text(
-                    text = stats,
-                    style = PlaylistStatsStyle,
-                    color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
-                Spacer(Modifier.width(9.dp))
-                CircleAction(
-                    icon = R.drawable.shuffle,
-                    contentDescription = stringResource(R.string.shuffle),
-                    onClick = onShuffleClick,
-                    spinOnClick = true,
-                )
-                if (onSearchClick != null) {
-                    Spacer(Modifier.width(4.dp))
-                    CircleAction(
-                        icon = R.drawable.search_outline,
-                        contentDescription = stringResource(R.string.search_this_list),
-                        onClick = onSearchClick,
-                    )
+
+                // Opsi C: STUDIO — Swiss Audiophile Grid (mono catalog tag + bold left title + sharp right cover + hairline rule)
+                useStudio -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
+                            Text(
+                                text = if (stats.isNotEmpty()) "PLAYLIST · ${stats.uppercase()}" else "SWARA STUDIO",
+                                style = PlaylistStatsStyle.copy(
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = subColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = title,
+                                style = PlaylistCompactTitleStyle,
+                                color = titleColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (creators.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                CreatorRow(creators, onCreatorClick)
+                            }
+                        }
+                        if (framedCover != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(if (side != null) 78.dp else 94.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(BoneColor)
+                                    .border(1.dp, ruleColor, RoundedCornerShape(8.dp)),
+                            ) {
+                                framedCover(Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().height(0.75.dp).background(ruleColor))
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        Spacer(Modifier.width(9.dp))
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
+                    }
                 }
-                if (isSaved != null) {
-                    Spacer(Modifier.width(4.dp))
-                    CircleAction(
-                        icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
-                        contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
-                        onClick = onSaveClick,
+
+                // Opsi A: CANVAS — Full-Bleed Edge-to-Edge Poster dissolving into canvas
+                else -> {
+                    Text(
+                        text = title,
+                        style = PlaylistTitleStyle,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (actionsEnd != null) {
-                    Spacer(Modifier.weight(1f))
-                    actionsEnd()
+                    if (creators.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        CreatorRow(creators, onCreatorClick)
+                    }
+                    if (!description.isNullOrBlank()) {
+                        Spacer(Modifier.height(5.dp))
+                        PlaylistDescription(description)
+                    }
+                    if (stats.isNotEmpty()) {
+                        Spacer(Modifier.height(if (description.isNullOrBlank()) 3.dp else 6.dp))
+                        Text(
+                            text = stats,
+                            style = PlaylistStatsStyle,
+                            color = subColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        PlayPill(isPlaying = isPlaying, onClick = onPlayClick)
+                        Spacer(Modifier.width(9.dp))
+                        CircleAction(
+                            icon = R.drawable.shuffle,
+                            contentDescription = stringResource(R.string.shuffle),
+                            onClick = onShuffleClick,
+                            spinOnClick = true,
+                        )
+                        if (onSearchClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = R.drawable.search_outline,
+                                contentDescription = stringResource(R.string.search_this_list),
+                                onClick = onSearchClick,
+                            )
+                        }
+                        if (isSaved != null) {
+                            Spacer(Modifier.width(4.dp))
+                            CircleAction(
+                                icon = if (isSaved) R.drawable.library_add_check else R.drawable.library_add,
+                                contentDescription = stringResource(if (isSaved) R.string.pc_in_library else R.string.add_to_library),
+                                onClick = onSaveClick,
+                            )
+                        }
+                        if (actionsEnd != null) {
+                            Spacer(Modifier.weight(1f))
+                            actionsEnd()
+                        }
+                    }
                 }
             }
             if (sortControl != null) {
@@ -1109,7 +1308,7 @@ fun PlaylistHeader(
 
     if (side != null) {
         PublishSideHeader(side, body)
-    } else if (useMinimal || useClassic) {
+    } else if (useStudio || useVinyl) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -1133,7 +1332,7 @@ fun PlaylistHeader(
 /** where a compact header's title starts: under the status bar and the back button's row */
 @Composable
 fun playlistCompactHeaderTop(): Dp =
-    WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() + 78.dp
+    WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() + 56.dp
 
 /** a compact header's rough height, for [PlaylistDetailScaffold]'s headerHeight */
 @Composable
@@ -1166,7 +1365,7 @@ internal fun PlaylistDescription(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = PlaylistStatsStyle.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-        color = Color.White.copy(alpha = 0.74f),
+        color = PlaylistInk.copy(alpha = 0.74f),
         maxLines = if (expanded) Int.MAX_VALUE else 2,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
@@ -1315,7 +1514,7 @@ private fun CreatorRow(creators: List<CreatorUi>, onClick: ((CreatorUi) -> Unit)
                 else -> "${creators[0].name}, ${creators[1].name} & ${creators.size - 2} more"
             },
             style = PlaylistCreatorStyle,
-            color = Color.White.copy(alpha = 0.88f),
+            color = PlaylistInk.copy(alpha = 0.88f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1377,12 +1576,12 @@ fun <T : Enum<T>> PlaylistSortControl(
             Text(
                 text = label(current).lowercase(),
                 style = PlaylistStatsStyle.copy(fontSize = 12.sp),
-                color = Color.White.copy(alpha = 0.72f),
+                color = PlaylistInk.copy(alpha = 0.72f),
             )
             Icon(
                 painter = painterResource(R.drawable.expand_more),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.72f),
+                tint = PlaylistInk.copy(alpha = 0.72f),
                 modifier = Modifier
                     .size(16.dp)
                     .graphicsLayer { rotationZ = if (showDirection(current) && !descending) 180f else 0f }
@@ -1492,12 +1691,12 @@ fun PlaylistTrackRow(
                 text = title,
                 songId = songId,
                 style = TrackTitleStyle,
-                color = Color.White.copy(alpha = if (isActive) 1f else 0.94f),
+                color = PlaylistInk.copy(alpha = if (isActive) 1f else 0.94f),
             )
             Text(
                 text = subtitle,
                 style = TrackSubtitleStyle,
-                color = Color.White.copy(alpha = 0.55f),
+                color = PlaylistInk.copy(alpha = 0.62f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1513,7 +1712,7 @@ fun PlaylistTrackRow(
                 Icon(
                     painter = painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
                     contentDescription = stringResource(if (liked) R.string.action_remove_like else R.string.action_like),
-                    tint = if (liked) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.65f),
+                    tint = if (liked) MaterialTheme.colorScheme.error else PlaylistInk.copy(alpha = 0.65f),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -1531,7 +1730,7 @@ fun PlaylistTrackRow(
                 Icon(
                     painter = painterResource(R.drawable.more_horiz),
                     contentDescription = stringResource(R.string.more_options),
-                    tint = Color.White.copy(alpha = 0.78f),
+                    tint = PlaylistInk.copy(alpha = 0.78f),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -1583,14 +1782,14 @@ fun PlaylistEndOfLine(
             Text(
                 text = pluralStringResource(R.plurals.pc_detail_songs, songCount, songCount).uppercase(),
                 style = ReceiptSmallStyle,
-                color = Color.White.copy(alpha = 0.6f),
+                color = PlaylistInk.copy(alpha = 0.62f),
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = stringResource(R.string.pc_detail_end_of_line),
                 style = ReceiptCenterStyle,
-                color = Color.White.copy(alpha = 0.78f),
+                color = PlaylistInk.copy(alpha = 0.78f),
                 maxLines = 1,
                 textAlign = TextAlign.Center,
             )
@@ -1598,7 +1797,7 @@ fun PlaylistEndOfLine(
             Text(
                 text = pluralStringResource(R.plurals.pc_detail_minutes, minutes, minutes).uppercase(),
                 style = ReceiptSmallStyle,
-                color = Color.White.copy(alpha = 0.6f),
+                color = PlaylistInk.copy(alpha = 0.62f),
                 maxLines = 1,
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
@@ -1616,7 +1815,7 @@ private fun ReceiptRule() {
             .height(1.dp)
             .drawBehind {
                 drawLine(
-                    color = Color.White.copy(alpha = 0.24f),
+                    color = PlaylistInk.copy(alpha = 0.24f),
                     start = Offset(0f, size.height / 2f),
                     end = Offset(size.width, size.height / 2f),
                     strokeWidth = 0.75.dp.toPx(),
@@ -1641,13 +1840,13 @@ fun PlaylistSectionTitle(
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
-        Text(text = title, style = SectionTitleStyle, color = Color.White, maxLines = 1)
+        Text(text = title, style = SectionTitleStyle, color = PlaylistInk, maxLines = 1)
         if (showChevron) {
             Spacer(Modifier.width(6.dp))
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.6f),
+                tint = PlaylistInk.copy(alpha = 0.6f),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -1700,7 +1899,7 @@ fun FeaturedArtistsRow(
                             Icon(
                                 painter = painterResource(R.drawable.person),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = PlaylistInk.copy(alpha = 0.6f),
                                 modifier = Modifier.size(38.dp),
                             )
                         }
@@ -1709,7 +1908,7 @@ fun FeaturedArtistsRow(
                     Text(
                         text = artist.name,
                         style = TrackTitleStyle.copy(fontSize = 13.sp),
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = PlaylistInk.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

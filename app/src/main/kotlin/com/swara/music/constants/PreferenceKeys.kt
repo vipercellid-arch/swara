@@ -55,18 +55,18 @@ val SwipeLeftActionKey = stringPreferencesKey("swipeLeftAction")
 
 // the top layout of the home tab, picked in customisation settings
 enum class HomeStyle(val displayName: String) {
-    LISTEN_NOW("Listen now"),
-    MOCHYY("Swara"),
-    HOP_IN("Hop in"),
+    BENTO("Bento"),
+    SHOWCASE("Showcase"),
+    PULSE("Pulse"),
 }
 
 val HomeStyleKey = stringPreferencesKey("homeStyle")
 
 // how playlist and album headers are laid out at the top of the page
 enum class PlaylistStyle(val displayName: String) {
-    FLOW("Flow"),
-    CLASSIC("Classic"),
-    MINIMAL("Minimal"),
+    CANVAS("Canvas"),
+    VINYL("Vinyl"),
+    STUDIO("Studio"),
 }
 
 val PlaylistStyleKey = stringPreferencesKey("playlistStyle")
@@ -1437,3 +1437,7 @@ val SwaraUiHapticsEnabledKey = booleanPreferencesKey("swaraUiHapticsEnabled")
 val SeasonalEventEnabledKey = booleanPreferencesKey("seasonal_event_enabled")
 val AutoDeviceSyncKey = booleanPreferencesKey("auto_device_sync_wifi")
 val FavoriteArtistsSeedKey = stringPreferencesKey("favorite_artists_seed")
+
+// Swara v2.4.0 keys — Ambient Cover Glow (Top & Bottom only) & Kaca Swara (Liquid Glass)
+val SwaraGlassModeKey = stringPreferencesKey("swara_glass_mode") // "glass", "solid"
+val SwaraGlassClarityKey = floatPreferencesKey("swara_glass_clarity") // 0.0f (Bening) .. 1.0f (Buram)

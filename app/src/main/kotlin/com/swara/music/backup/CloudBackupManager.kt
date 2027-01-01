@@ -54,7 +54,41 @@ class CloudBackupManager @Inject constructor(
     private val importer: TransferImporter,
 ) {
     private val busy = Mutex()
-    private val device = BackupNames.thisDevice(Build.MODEL)
+    private val devicePrefs by lazy { context.getSharedPreferences("swara_cloud_device", Context.MODE_PRIVATE) }
+    val customDeviceLabel: String
+        get() = devicePrefs.getString("device_name", null)?.takeIf { it.isNotBlank() } ?: Build.MODEL.orEmpty().ifBlank { "Android" }
+    private val device: String
+        get() = BackupNames.thisDevice(customDeviceLabel)
+
+    fun renameDevice(newName: String) {
+        val trimmed = newName.trim().take(40)
+        if (trimmed.isNotBlank()) {
+            devicePrefs.edit().putString("device_name", trimmed).apply()
+        }
+    }
+
+    private var lastRemoteModifiedMs: Long
+        get() = devicePrefs.getLong("last_remote_modified_ms", 0L)
+        set(value) { devicePrefs.edit().putLong("last_remote_modified_ms", value).apply() }
+
+    /**
+     * Swara v2.4.0: Cek apakah ada cadangan lebih baru di Google Drive (diunggah dari HP lain
+     * pada akun Google yang sama). Jika ada, otomatis unduh & siapkan pemulihan.
+     */
+    suspend fun syncIfRemoteNewer(forceIfPresent: Boolean = false): CloudBackupFile? {
+        val account = accounts.current() ?: return null
+        if (account.kind != CloudKind.GoogleDrive) return null
+        val files = runCatching { cloudFor(account).list() }.getOrNull().orEmpty()
+        val latest = files.firstOrNull { it.name == BackupNames.CanonicalSyncFile }
+            ?: files.maxByOrNull { it.modifiedAt }
+            ?: return null
+        val known = lastRemoteModifiedMs
+        if (!forceIfPresent && known > 0L && latest.modifiedAt <= known + 10_000L) {
+            return null
+        }
+        val ok = restore(latest)
+        return if (ok) latest else null
+    }
 
     private val _step = MutableStateFlow<CloudBackupStep>(CloudBackupStep.Idle)
     val step: StateFlow<CloudBackupStep> = _step.asStateFlow()
@@ -83,6 +117,7 @@ class CloudBackupManager @Inject constructor(
             cloudFor(account).download(backup, zip) { _step.value = CloudBackupStep.Downloading(whole(it)) }
             _step.value = CloudBackupStep.Unpacking(0f)
             importer.stage(Uri.fromFile(zip)) { _step.value = CloudBackupStep.Unpacking(whole(it)) }.getOrThrow()
+            lastRemoteModifiedMs = backup.modifiedAt.coerceAtLeast(System.currentTimeMillis())
             _step.value = CloudBackupStep.Restored
             return true
         } catch (e: CancellationException) {
@@ -112,6 +147,19 @@ class CloudBackupManager @Inject constructor(
         forgetOldLogin()
         accounts.save(CloudAccount(kind = CloudKind.WebDav, name = url.host, serverUrl = url.toString(), username = username, password = password))
         return null
+    }
+
+    /** saves an authorized Google Drive account (appDataFolder) as the active backup cloud */
+    suspend fun connectGoogleDrive(email: String, accessToken: String) {
+        forgetOldLogin()
+        accounts.save(
+            CloudAccount(
+                kind = CloudKind.GoogleDrive,
+                name = email.ifBlank { "Akun Google" },
+                accessToken = accessToken,
+                expiresAt = System.currentTimeMillis() + 50L * 60L * 1000L,
+            ),
+        )
     }
 
     /** signs out of the backup cloud here; the backups already up there stay */
@@ -152,7 +200,7 @@ class CloudBackupManager @Inject constructor(
 
     private suspend fun backUp(automatic: Boolean): BackupOutcome {
         if (!busy.tryLock()) return BackupOutcome.Skipped
-        val zip = File(workDir(), BackupNames.newName(device, LocalDateTime.now().format(StampFormat)))
+        val zip = File(workDir(), BackupNames.CanonicalSyncFile)
         try {
             val account = accounts.current() ?: return BackupOutcome.Stopped
             if (automatic && withContext(Dispatchers.IO) { lastChangeAt() } < account.lastBackupAt) return BackupOutcome.Skipped
@@ -164,7 +212,10 @@ class CloudBackupManager @Inject constructor(
             _step.value = CloudBackupStep.Uploading(0f)
             cloud.upload(zip, zip.name) { _step.value = CloudBackupStep.Uploading(whole(it)) }
             accounts.update { it.copy(lastBackupAt = packedAt, lastBackupBytes = zip.length(), lastProblem = null) }
-            trimOld(cloud, keep = context.dataStore.data.first()[CloudBackupKeepKey] ?: CloudBackupSchedule.DefaultKeep)
+            val remoteList = runCatching { cloud.list() }.getOrNull().orEmpty()
+            val canonical = remoteList.firstOrNull { it.name == BackupNames.CanonicalSyncFile }
+            lastRemoteModifiedMs = (canonical?.modifiedAt ?: System.currentTimeMillis()).coerceAtLeast(packedAt)
+            trimOld(cloud, keep = 1)
             _step.value = if (automatic) CloudBackupStep.Idle else CloudBackupStep.BackedUp
             return BackupOutcome.Done
         } catch (e: CancellationException) {
@@ -188,14 +239,18 @@ class CloudBackupManager @Inject constructor(
         }
     }
 
-    // only this phone's own backups, oldest past keep go; a hiccup here never fails the backup that just worked
+    // Swara v2.4.0: Pertahankan HANYA 1 file tunggal (swara-cloud-sync.zip) di Google Drive; hapus file lama/duplikat
     private suspend fun trimOld(cloud: BackupCloud, keep: Int) {
         runCatching {
-            cloud.list()
-                .filter { BackupNames.isFrom(it.name, device) }
-                .sortedByDescending { it.name }
-                .drop(keep.coerceAtLeast(1))
-                .forEach { runCatching { cloud.delete(it) } }
+            val all = cloud.list().sortedByDescending { it.modifiedAt }
+            val canonical = all.firstOrNull { it.name == BackupNames.CanonicalSyncFile }
+            all.forEach { file ->
+                if (canonical != null) {
+                    if (file.id != canonical.id) runCatching { cloud.delete(file) }
+                } else if (file != all.firstOrNull()) {
+                    runCatching { cloud.delete(file) }
+                }
+            }
         }.onFailure { Timber.tag(Tag).w(it, "Couldn't trim old backups") }
     }
 
@@ -210,6 +265,7 @@ class CloudBackupManager @Inject constructor(
     }
 
     private fun cloudFor(account: CloudAccount): BackupCloud = when (account.kind) {
+        CloudKind.GoogleDrive -> GoogleDriveCloud(context, accounts)
         CloudKind.Dropbox -> DropboxCloud(OAuthSession(OAuthApp.Dropbox, accounts))
         CloudKind.OneDrive -> OneDriveCloud(OAuthSession(OAuthApp.OneDrive, accounts))
         CloudKind.WebDav -> WebDavCloud(account)

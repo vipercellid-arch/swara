@@ -28,8 +28,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.swara.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 634
-        versionName = "2.3.4"
+        versionCode = 670
+        versionName = "2.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -138,6 +138,9 @@ extensions.configure<ApplicationExtension> {
         val oneDriveClientId = localProperties.getProperty("ONEDRIVE_CLIENT_ID") ?: System.getenv("ONEDRIVE_CLIENT_ID") ?: ""
         buildConfigField("String", "DROPBOX_APP_KEY", "\"$dropboxAppKey\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"$oneDriveClientId\"")
+        val googleDriveClientId = localProperties.getProperty("GOOGLE_DRIVE_CLIENT_ID") ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID") ?: "710483059781-h1fbj47mcdr2v2828f4qsfhjg0jl1tp4.apps.googleusercontent.com"
+        buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", "\"$googleDriveClientId\"")
+        buildConfigField("String", "ADMIN_BETA_PIN", "\"160810\"")
 
 //add nightly build label support
         val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"
@@ -522,6 +525,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Google Play Services AuthorizationClient for Google Drive appDataFolder Backup
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     // Swara Code QR/Barcode generator & Universal CameraX Scanner
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.camera:camera-core:1.4.1")

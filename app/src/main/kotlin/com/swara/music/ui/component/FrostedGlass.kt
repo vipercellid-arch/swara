@@ -96,8 +96,14 @@ fun FrostedChromeGlass(
     }
     val context = LocalContext.current
     val isLightTheme = com.swara.music.ui.theme.SwaraThemeState.isLight
-    val (liquidGlass) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+    val liquidGlass = swaraGlassMode != "solid"
+    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
+    if (!liquidGlass) {
+        val solidColor = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF121212)
+        Box(modifier = modifier.background(solidColor))
+        return
+    }
     val blurQuality = LocalBlurQuality.current
     val isLowRamDevice = remember(context) {
         runCatching {
@@ -120,14 +126,14 @@ fun FrostedChromeGlass(
         else -> GlassChromeColor
     }
     val tintAlpha = when {
-        isLightTheme -> if (liquidGlass) 0.78f else 0.86f
-        else -> if (liquidGlass) 0.68f else FrostTintAlpha
+        isLightTheme -> if (liquidGlass) 0.46f else 0.86f
+        else -> if (liquidGlass) 0.36f else FrostTintAlpha
     }
     val grain = !useZeroBlurLiquidTier && blurQuality == com.swara.music.constants.BlurQuality.HIGH
     if (useZeroBlurLiquidTier) {
-        val meshAlpha = if (isLightTheme) 0.90f else 0.84f
-        val sheenTop = if (isLightTheme) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.14f)
-        val sheenMid = if (isLightTheme) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.02f)
+        val meshAlpha = if (isLightTheme) 0.76f else 0.66f
+        val sheenTop = if (isLightTheme) Color.White.copy(alpha = 0.74f) else Color.White.copy(alpha = 0.22f)
+        val sheenMid = if (isLightTheme) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f)
         Box(
             modifier = modifier
                 .background(color.copy(alpha = meshAlpha))
@@ -155,8 +161,8 @@ fun FrostedChromeGlass(
             if (liquidGlass) {
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = if (isLightTheme) 0.42f else 0.11f),
-                        0.32f to Color.Transparent,
+                        0f to Color.White.copy(alpha = if (isLightTheme) 0.52f else 0.14f),
+                        0.35f to Color.White.copy(alpha = if (isLightTheme) 0.08f else 0.02f),
                         1f to Color.Transparent,
                     ),
                 )
@@ -183,7 +189,7 @@ fun FrostedChromeGlass(
 internal fun rememberChromeModuleGlass(): com.swara.music.modules.skin.ActiveGlass? {
     // a look module can swap the frost for a glass shader of its own; android 13+ runs it, older phones and blur switched off keep the frost
     val (style) = rememberEnumPreference(ChromeGlassStyleKey, defaultValue = ChromeGlassStyle.FROSTED)
-    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val glass = com.swara.music.modules.skin.ActiveSkin.glass
     return glass.takeIf { style == ChromeGlassStyle.MODULE && !blurOff && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU }
 }
@@ -210,4 +216,16 @@ fun DrawScope.drawChromeOutline(
         style = ChromeOutlineStroke,
         alpha = alpha,
     )
+}
+
+/**
+ * Pure OLED monochrome dark (#000000) / crisp editorial light (#F3F4F8) screen background.
+ */
+@Composable
+fun Modifier.swaraScreenBackground(
+    showGlow: Boolean = true,
+    showDots: Boolean = true,
+): Modifier {
+    val bg = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color(0xFF000000)
+    return this.background(bg)
 }

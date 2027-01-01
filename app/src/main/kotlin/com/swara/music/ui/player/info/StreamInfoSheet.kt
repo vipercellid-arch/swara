@@ -135,7 +135,7 @@ private fun ProviderRow(service: MusicService, from: PlayingFrom?, onForce: () -
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = from.name,
-                color = Color.White,
+                color = com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                 fontSize = 18.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -172,7 +172,7 @@ private fun StatCardView(card: StatCard) {
     InfoCard(modifier = Modifier.animateContentSize(spring(stiffness = 500f))) {
         Text(
             text = card.title,
-            color = Color.White,
+            color = com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.02).em,

@@ -270,13 +270,13 @@ private val SettingsIndex = listOf(
     SettingsEntry("Force playback", "Experimental", "experimental_settings", "fallback skip error stream failed youtube"),
 )
 
-internal val BubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF1C1C1E)
-private val SelectedBubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE4ECF7) else Color(0xFF3A3A3E)
+internal val BubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF121212)
+private val SelectedBubbleColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE4ECF7) else Color(0xFF242424)
 
 // the header holds the mochy mark with the big "Settings" under it, taller than search's title-only header
 private val SettingsTitleBlockHeight = 88.dp
 private val SettingsMarkSize = 32.dp
-internal val IconBgColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFEEF2F7) else Color(0xFF333338)
+internal val IconBgColor: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFEEF2F7) else Color(0xFF1F1F1F)
 
 @Composable
 fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null) {
@@ -342,7 +342,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
     ) {
         Box(
             modifier = Modifier
@@ -435,87 +435,91 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                         .fillMaxWidth()
                         .graphicsLayer { alpha = contentAlpha }
                 ) {
-                    RecommendedCard(recommendations = recommendations, open = open)
-
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // Divider
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .height(0.8.dp)
-                            .background(Color.White.copy(alpha = 0.1f))
+                    SwaraSettingsOverviewCards(
+                        navController = navController,
+                        openRoute = open,
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Separate Bubble Pills for Categories (No outlines, individually bubble-wrapped)
+                    val (curGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+                    val customStatus = if (curGlassMode == "solid") "Mode Classic" else "Mode Glass"
+
+                    // Structured Category Groups with Live Right-Side Status Labels
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        // in the order of the design: sound first, then how the app acts and looks, then the rest
+                        SettingsGroupTitle("AUDIO & PEMUTARAN")
+
                         CategoryBubble(
                             title = stringResource(R.string.settings_audio_lab_category),
                             iconRes = R.drawable.equalizer,
+                            statusLabel = "EQ & 3D",
                             selected = selected == "audio_lab",
-                            onClick = { open("audio_lab") }
+                            onClick = { open("audio_lab") },
                         )
 
                         CategoryBubble(
                             title = stringResource(R.string.settings_playback_category),
                             iconRes = R.drawable.play,
                             selected = selected == PlaybackSettingsRoute,
-                            onClick = { open(PlaybackSettingsRoute) }
+                            onClick = { open(PlaybackSettingsRoute) },
                         )
 
                         CategoryBubble(
                             title = stringResource(R.string.settings_now_playing),
                             iconRes = R.drawable.lyrics,
                             selected = selected == NowPlayingSettingsRoute,
-                            onClick = { open(NowPlayingSettingsRoute) }
+                            onClick = { open(NowPlayingSettingsRoute) },
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        SettingsGroupTitle("TAMPILAN & APLIKASI")
+
+                        CategoryBubble(
+                            title = stringResource(R.string.settings_customisation_category),
+                            iconRes = R.drawable.palette,
+                            statusLabel = customStatus,
+                            selected = selected == "customisation_settings",
+                            onClick = { open("customisation_settings") },
                         )
 
                         CategoryBubble(
                             title = stringResource(R.string.settings_app_behaviour),
                             iconRes = R.drawable.settings,
+                            statusLabel = "v${com.swara.music.BuildConfig.VERSION_NAME}",
                             selected = selected == "general_settings",
-                            onClick = { open("general_settings") }
+                            onClick = { open("general_settings") },
                         )
 
-                        CategoryBubble(
-                            title = stringResource(R.string.settings_customisation_category),
-                            iconRes = R.drawable.palette,
-                            selected = selected == "customisation_settings",
-                            onClick = { open("customisation_settings") }
-                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        SettingsGroupTitle("DATA & PERANGKAT")
 
                         CategoryBubble(
                             title = stringResource(R.string.storage),
                             iconRes = R.drawable.storage,
                             selected = selected == "storage_settings",
-                            onClick = { open("storage_settings") }
+                            onClick = { open("storage_settings") },
                         )
 
                         CategoryBubble(
                             title = stringResource(R.string.integrations),
                             iconRes = R.drawable.integration,
+                            statusLabel = "Drive",
                             selected = selected == IntegrationsRoute,
-                            onClick = { open(IntegrationsRoute) }
+                            onClick = { open(IntegrationsRoute) },
                         )
 
                         CategoryBubble(
-                            title = stringResource(R.string.devices_title),
+                            title = "Hubungkan ke Swara TV",
                             iconRes = R.drawable.cast_connected,
+                            statusLabel = "Kode TV",
                             selected = false,
-                            onClick = { open(com.swara.music.ui.screens.devices.DeviceIntegrationRoute) }
+                            onClick = { open(com.swara.music.ui.screens.devices.DeviceIntegrationRoute) },
                         )
-
-
                     }
                 }
             }
@@ -600,12 +604,26 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
 }
 
 @Composable
+private fun SettingsGroupTitle(text: String) {
+    Text(
+        text = text,
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.5.sp,
+        letterSpacing = 0.8.sp,
+        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.52f),
+        modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
 internal fun CategoryBubble(
     title: String,
     iconRes: Int,
     onClick: () -> Unit,
     // lit while its page is open beside the list on a wide screen
     selected: Boolean = false,
+    statusLabel: String? = null,
 ) {
     Box(
         modifier = Modifier
@@ -640,8 +658,25 @@ internal fun CategoryBubble(
                 text = title,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
+                fontSize = 16.5.sp,
                 color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            if (!statusLabel.isNullOrBlank()) {
+                Text(
+                    text = statusLabel,
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(end = 6.dp),
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.navigate_next),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }

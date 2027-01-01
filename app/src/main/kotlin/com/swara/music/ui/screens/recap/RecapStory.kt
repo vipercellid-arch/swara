@@ -176,55 +176,55 @@ private data class SlidePalette(
 private fun paletteFor(slide: ReplaySlide): SlidePalette = when (slide) {
     ReplaySlide.INTRO -> SlidePalette(
         accent = Color(0xFFFF8A5B),
-        gradient = listOf(Color(0xFF1F122B), Color(0xFF0E0D17), Color(0xFF07070B)),
+        gradient = listOf(Color(0xFF5B21B6), Color(0xFF9D174D), Color(0xFF1E1B4B)),
     )
     ReplaySlide.MINUTES -> SlidePalette(
-        accent = Color(0xFF4CC9F0),
-        gradient = listOf(Color(0xFF0D2235), Color(0xFF0A131E), Color(0xFF07070B)),
+        accent = Color(0xFF38BDF8),
+        gradient = listOf(Color(0xFF0369A1), Color(0xFF1D4ED8), Color(0xFF0F172A)),
     )
     ReplaySlide.BIGGEST_DAY -> SlidePalette(
         accent = Color(0xFF34D399),
-        gradient = listOf(Color(0xFF0D2620), Color(0xFF091512), Color(0xFF07070B)),
+        gradient = listOf(Color(0xFF047857), Color(0xFF0F766E), Color(0xFF062822)),
     )
     ReplaySlide.PEAK_HOUR -> SlidePalette(
-        accent = Color(0xFFA78BFA),
-        gradient = listOf(Color(0xFF1C1433), Color(0xFF0F0C1D), Color(0xFF07070B)),
+        accent = Color(0xFFC084FC),
+        gradient = listOf(Color(0xFF4C1D95), Color(0xFF701A75), Color(0xFF170D2E)),
     )
     ReplaySlide.TOP_GENRES -> SlidePalette(
         accent = Color(0xFF2DD4BF),
-        gradient = listOf(Color(0xFF0B2729), Color(0xFF08161A), Color(0xFF07070B)),
+        gradient = listOf(Color(0xFF0F766E), Color(0xFF1E3A8A), Color(0xFF0B192C)),
     )
     ReplaySlide.TOP_ARTIST -> SlidePalette(
         accent = Color(0xFFFB7185),
-        gradient = listOf(Color(0xFF2D121B), Color(0xFF150B10), Color(0xFF08080C)),
+        gradient = listOf(Color(0xFFBE123C), Color(0xFF7E22CE), Color(0xFF1F0D1B)),
     )
     ReplaySlide.TOP_SONG -> SlidePalette(
         accent = Color(0xFFFBBF24),
-        gradient = listOf(Color(0xFF291D0D), Color(0xFF141009), Color(0xFF08080C)),
+        gradient = listOf(Color(0xFFB45309), Color(0xFF9A3412), Color(0xFF231308)),
     )
     ReplaySlide.TOP5_ARTISTS -> SlidePalette(
         accent = Color(0xFF818CF8),
-        gradient = listOf(Color(0xFF181734), Color(0xFF0E0E1D), Color(0xFF08080C)),
+        gradient = listOf(Color(0xFF3730A3), Color(0xFF5B21B6), Color(0xFF13112B)),
     )
     ReplaySlide.TOP5_SONGS -> SlidePalette(
         accent = Color(0xFFF472B6),
-        gradient = listOf(Color(0xFF291326), Color(0xFF140C14), Color(0xFF08080C)),
+        gradient = listOf(Color(0xFF9D174D), Color(0xFF6D28D9), Color(0xFF1E0D24)),
     )
     ReplaySlide.TOP5_ALBUMS -> SlidePalette(
         accent = Color(0xFFFB923C),
-        gradient = listOf(Color(0xFF2B190C), Color(0xFF160E09), Color(0xFF08080C)),
+        gradient = listOf(Color(0xFFC2410C), Color(0xFF9F1239), Color(0xFF24100B)),
     )
     ReplaySlide.EXPLORED -> SlidePalette(
         accent = Color(0xFF38BDF8),
-        gradient = listOf(Color(0xFF0F1F36), Color(0xFF0A111E), Color(0xFF07070B)),
+        gradient = listOf(Color(0xFF0284C7), Color(0xFF4338CA), Color(0xFF0D1830)),
     )
     ReplaySlide.OUTRO -> SlidePalette(
         accent = Color(0xFFFDA4AF),
-        gradient = listOf(Color(0xFF280C1D), Color(0xFF140710), Color(0xFF08060A)),
+        gradient = listOf(Color(0xFF7E22CE), Color(0xFFBE185D), Color(0xFF18102B)),
     )
     ReplaySlide.SUMMARY -> SlidePalette(
-        accent = Color(0xFFE5A96D),
-        gradient = listOf(Color(0xFF1C1814), Color(0xFF110F0D), Color(0xFF08080A)),
+        accent = Color(0xFFFDE68A),
+        gradient = listOf(Color(0xFF312E81), Color(0xFF6D28D9), Color(0xFF0F172A)),
     )
 }
 
@@ -328,31 +328,33 @@ private fun personaForHour(hour: Int, isId: Boolean): HourPersona {
 }
 
 private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
-    // Swara v2.3.0: Deduplicated varied soundtrack pool so consecutive Wrap slides never repeat the same track
+    // Swara v2.6.1: Reserve Top Song #1 strictly for TOP_SONG slide; all other slides use distinct non-#1 tracks
+    val heroSongId = data.heroSong?.id?.takeIf { it.isNotBlank() }
     val pool = buildList {
         data.songs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
         data.artists.forEach { a -> a.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) } }
         data.stats.newSongs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
         data.stats.repeat?.song?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
-        data.heroSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
         data.heroArtist?.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
+        heroSongId?.let { if (it !in this) add(it) }
     }
     if (pool.isEmpty()) return null
-    fun rotated(offset: Int): String = pool[offset.mod(pool.size)]
+    val otherPool = pool.filter { it != heroSongId }.ifEmpty { pool }
+    fun other(offset: Int): String = otherPool[offset.mod(otherPool.size)]
     return when (slide) {
-        ReplaySlide.INTRO -> rotated(0)
-        ReplaySlide.MINUTES -> rotated(1)
-        ReplaySlide.BIGGEST_DAY -> data.stats.repeat?.song?.id?.takeIf { it != rotated(1) } ?: rotated(2)
-        ReplaySlide.PEAK_HOUR -> rotated(3)
-        ReplaySlide.TOP_GENRES -> rotated(4)
-        ReplaySlide.TOP_ARTIST -> data.heroArtist?.topSong?.id?.takeIf { it != rotated(4) } ?: rotated(5)
-        ReplaySlide.TOP5_ARTISTS -> data.artists.getOrNull(1)?.topSong?.id?.takeIf { it != data.heroArtist?.topSong?.id } ?: rotated(6)
-        ReplaySlide.TOP_SONG -> data.heroSong?.id?.takeIf { it != rotated(6) } ?: rotated(7)
-        ReplaySlide.TOP5_SONGS -> rotated(8)
-        ReplaySlide.TOP5_ALBUMS -> rotated(9)
-        ReplaySlide.EXPLORED -> data.stats.newSongs.firstOrNull()?.id?.takeIf { it != rotated(9) } ?: rotated(10)
-        ReplaySlide.SUMMARY -> rotated(11)
-    ReplaySlide.OUTRO -> rotated(0)
+        ReplaySlide.TOP_SONG -> heroSongId ?: other(0)
+        ReplaySlide.INTRO -> other(0)
+        ReplaySlide.MINUTES -> other(1)
+        ReplaySlide.BIGGEST_DAY -> data.stats.repeat?.song?.id?.takeIf { it != heroSongId && it != other(1) } ?: other(2)
+        ReplaySlide.PEAK_HOUR -> other(3)
+        ReplaySlide.TOP_GENRES -> other(4)
+        ReplaySlide.TOP_ARTIST -> data.heroArtist?.topSong?.id?.takeIf { it != heroSongId && it != other(4) } ?: other(5)
+        ReplaySlide.TOP5_ARTISTS -> data.artists.getOrNull(1)?.topSong?.id?.takeIf { it != heroSongId } ?: other(6)
+        ReplaySlide.TOP5_SONGS -> data.songs.getOrNull(1)?.id?.takeIf { it != heroSongId } ?: other(7)
+        ReplaySlide.TOP5_ALBUMS -> other(8)
+        ReplaySlide.EXPLORED -> data.stats.newSongs.firstOrNull { it.id != heroSongId }?.id ?: other(9)
+        ReplaySlide.SUMMARY -> other(10)
+        ReplaySlide.OUTRO -> other(11)
     }
 }
 
@@ -1706,35 +1708,12 @@ private fun PeakHourSlide(
 
         Spacer(Modifier.height(22.dp))
 
-        Box(
+        val cosmic = remember(peakHour) { resolveCosmicCharacter(peakHour) }
+        SwaraCosmicCharacterCard(
+            character = cosmic,
             modifier = Modifier
-                .replayEnter(delayMs = 900, durationMs = 460)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.20f))
-                .border(1.dp, accent.copy(alpha = 0.45f), CircleShape)
-                .padding(horizontal = 16.dp, vertical = 7.dp),
-        ) {
-            Text(
-                text = persona.badge,
-                color = Color.White,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-            )
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        Text(
-            text = persona.description,
-            color = Color.White.copy(alpha = 0.72f),
-            fontFamily = InterFontFamily,
-            fontSize = 13.5.sp,
-            lineHeight = 19.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .replayEnter(delayMs = 1_040, durationMs = 440),
+                .replayEnter(delayMs = 880, durationMs = 480)
+                .padding(horizontal = 4.dp),
         )
     }
 }
@@ -2990,14 +2969,8 @@ private fun OutroSlide(
             modifier = Modifier.size(64.dp),
         )
         Spacer(Modifier.height(26.dp))
-        Text(
+        FlyingLettersClosingHeadline(
             text = if (isId) "Sampai jumpa di periode berikutnya!" else "See you next period!",
-            fontFamily = InterFontFamily,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 30.sp,
-            lineHeight = 36.sp,
-            color = Color.White,
-            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
         Text(
@@ -3020,5 +2993,70 @@ private fun OutroSlide(
             fontSize = 13.sp,
             color = accent,
         )
+    }
+}
+
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun FlyingLettersClosingHeadline(text: String) {
+    val isStill = LocalReplayClock.current === ReplayStillClock
+    val progress = remember(text) { androidx.compose.animation.core.Animatable(if (isStill) 1f else 0f) }
+    LaunchedEffect(text, isStill) {
+        if (!isStill) {
+            progress.snapTo(0f)
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.tween(
+                    durationMillis = 1250,
+                    easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f),
+                ),
+            )
+        }
+    }
+    val words = remember(text) { text.split(" ") }
+    var globalCharIndex = 0
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        words.forEach { word ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                word.forEach { ch ->
+                    val idx = globalCharIndex++
+                    val dir = idx % 4
+                    val stagger = (idx * 0.016f).coerceAtMost(0.42f)
+                    val p = ((progress.value - stagger) / (1f - stagger)).coerceIn(0f, 1f)
+                    val inv = 1f - p
+                    val startX = when (dir) {
+                        0 -> -95f
+                        1 -> 95f
+                        else -> 0f
+                    }
+                    val startY = when (dir) {
+                        2 -> -85f
+                        3 -> 85f
+                        else -> 0f
+                    }
+                    Text(
+                        text = ch.toString(),
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp,
+                        color = Color.White,
+                        modifier = Modifier.graphicsLayer {
+                            translationX = startX * inv * density
+                            translationY = startY * inv * density
+                            alpha = p
+                            val s = 0.72f + 0.28f * p
+                            scaleX = s
+                            scaleY = s
+                        },
+                    )
+                }
+            }
+        }
     }
 }

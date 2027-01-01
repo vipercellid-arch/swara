@@ -78,19 +78,19 @@ fun MochyTheme(
                 onSecondary = Color.White,
                 secondaryContainer = Color(0xFFE3E9F0),
                 onSecondaryContainer = Color(0xFF0F172A),
-                background = Color(0xFFEEF2F6),
-                onBackground = Color(0xFF0F172A),
-                surface = Color(0xFFEEF2F6),
-                onSurface = Color(0xFF0F172A),
-                surfaceVariant = Color(0xFFE3E9F0),
-                onSurfaceVariant = Color(0xFF475569),
+                background = Color(0xFFF3F4F8),
+                onBackground = Color(0xFF101218),
+                surface = Color(0xFFF3F4F8),
+                onSurface = Color(0xFF101218),
+                surfaceVariant = Color(0xFFE9ECF3),
+                onSurfaceVariant = Color(0xFF525866),
                 surfaceContainerLowest = Color(0xFFFFFFFF),
-                surfaceContainerLow = Color(0xFFE3E9F0),
+                surfaceContainerLow = Color(0xFFECEEF4),
                 surfaceContainer = Color(0xFFFFFFFF),
-                surfaceContainerHigh = Color(0xFFDCE4EE),
-                surfaceContainerHighest = Color(0xFFD1DCE8),
-                outline = Color(0xFFB8C5D6),
-                outlineVariant = Color(0xFFCFD8E3),
+                surfaceContainerHigh = Color(0xFFE5E8F0),
+                surfaceContainerHighest = Color(0xFFDCDFE9),
+                outline = Color(0xFFC5CAD6),
+                outlineVariant = Color(0xFFE2E5EE),
                 surfaceTint = Color(0xFF0F766E),
             )
         }
@@ -105,10 +105,25 @@ fun MochyTheme(
     }
 
     val fontConfig = rememberSwaraFontConfig()
-    androidx.compose.runtime.LaunchedEffect(fontConfig.global.fontId, fontConfig.importedPath) {
-        val globalFam = resolveFontFamily(fontConfig.global.fontId, fontConfig.importedPath)
-        LookFont.family = if (fontConfig.global.fontId == FONT_INTER) null else globalFam
+    val resolvedGlobalFam = remember(fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val fam = resolveFontFamily(fontConfig.global.fontId, fontConfig.importedPath)
+        if (fontConfig.global.fontId == FONT_INTER) null else fam
     }
+    val resolvedHeadingFam = remember(fontConfig.heading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val id = if (fontConfig.heading.fontId == FONT_SAME_AS_GLOBAL) fontConfig.global.fontId else fontConfig.heading.fontId
+        if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
+    }
+    val resolvedSubFam = remember(fontConfig.subHeading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val id = if (fontConfig.subHeading.fontId == FONT_SAME_AS_GLOBAL) fontConfig.global.fontId else fontConfig.subHeading.fontId
+        if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
+    }
+    // Synchronous hydration so Tablet/Phone cold-start renders custom font on frame 1
+    val targetFam = resolvedGlobalFam ?: resolvedHeadingFam ?: resolvedSubFam
+    val targetHead = resolvedHeadingFam ?: resolvedGlobalFam
+    val targetSub = resolvedSubFam ?: resolvedGlobalFam
+    if (LookFont.family != targetFam) LookFont.family = targetFam
+    if (LookFont.headingFamily != targetHead) LookFont.headingFamily = targetHead
+    if (LookFont.subheadingFamily != targetSub) LookFont.subheadingFamily = targetSub
     val typography = remember(fontConfig) { buildSwaraTypography(fontConfig) }
     MaterialTheme(
         colorScheme = colorScheme,
@@ -180,10 +195,10 @@ fun rememberSwaraPalette(): SwaraPalette {
         if (isLight) {
             SwaraPalette(
                 isLight = true,
-                bg = Color(0xFFF2F4F8),
+                bg = Color(0xFFF5F7FA),
                 card = Color(0xFFFFFFFF),
-                cardElevated = Color(0xFFE3E9F0),
-                cardBorder = Color(0xFFCFD8E3),
+                cardElevated = Color(0xFFEAF0F7),
+                cardBorder = Color(0xFFDCE4EE),
                 textPrimary = Color(0xFF0F172A),
                 textSecondary = Color(0xFF475569),
                 textMuted = Color(0xFF64748B),
@@ -196,16 +211,16 @@ fun rememberSwaraPalette(): SwaraPalette {
             SwaraPalette(
                 isLight = false,
                 bg = Color.Black,
-                card = Color(0xFF1C1C1E),
-                cardElevated = Color(0xFF242426),
-                cardBorder = Color(0xFF2C2C2E),
+                card = Color(0xFF121212),
+                cardElevated = Color(0xFF1A1A1A),
+                cardBorder = Color(0xFF222222),
                 textPrimary = Color.White,
-                textSecondary = Color(0xFF9CA3AF),
-                textMuted = Color(0xFF6B7280),
-                pillBg = Color(0xFF262629),
+                textSecondary = Color(0xFFA1A1A6),
+                textMuted = Color(0xFF717176),
+                pillBg = Color(0xFF1C1C1C),
                 accentBg = Color.White,
                 accentText = Color.Black,
-                divider = Color(0xFF2A2A2D),
+                divider = Color(0xFF222222),
             )
         }
     }
@@ -213,4 +228,8 @@ fun rememberSwaraPalette(): SwaraPalette {
 
 object SwaraThemeState {
     var isLight by androidx.compose.runtime.mutableStateOf(false)
+    var ambientGlowColor by androidx.compose.runtime.mutableStateOf(Color(0xFF6366F1))
+    var ambientGlowMode by androidx.compose.runtime.mutableStateOf("subtle")
+    var glassMode by androidx.compose.runtime.mutableStateOf("glass")
+    var glassClarity by androidx.compose.runtime.mutableStateOf(0.55f)
 }

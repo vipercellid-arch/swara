@@ -83,6 +83,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.zip.ZipInputStream
 
 const val FONT_SAME_AS_GLOBAL = "SAME_AS_GLOBAL"
 const val FONT_INTER = "INTER"
@@ -290,7 +291,7 @@ fun SwaraFontCustomizerCard() {
                 text = "$activeGlobalLabel · $roleSuffix",
                 fontFamily = previewFamily,
                 fontSize = 12.5.sp,
-                color = Color(0xFF9CA3AF),
+                color = rememberSwaraPalette().textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -836,7 +837,7 @@ private fun SwaraFontPickerDialog(
                 Text(text = title, color = rememberSwaraPalette().textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = stringResource(R.string.swara_font_import_desc),
-                    color = Color(0xFF9CA3AF),
+                    color = rememberSwaraPalette().textSecondary,
                     fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(4.dp))
@@ -849,7 +850,7 @@ private fun SwaraFontPickerDialog(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(rememberSwaraPalette().cardElevated)
-                        .border(1.dp, Color(0xFF333340), RoundedCornerShape(14.dp))
+                        .border(1.dp, rememberSwaraPalette().cardBorder, RoundedCornerShape(14.dp))
                         .clickable(onClick = onImportClick)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
@@ -868,7 +869,7 @@ private fun SwaraFontPickerDialog(
                         )
                         Text(
                             text = stringResource(R.string.swara_font_import_desc),
-                            color = Color(0xFF9CA3AF),
+                            color = rememberSwaraPalette().textSecondary,
                             fontSize = 11.5.sp,
                         )
                     }
@@ -911,6 +912,50 @@ private fun SwaraFontPickerDialog(
                         onClick = { onSelect(opt.id) },
                     )
                 }
+
+                // Swara v2.3.6: Tombol Download Font (.ttf / .otf)
+                val dlContext = LocalContext.current
+                val dlPal = rememberSwaraPalette()
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(dlPal.cardElevated)
+                        .border(1.dp, dlPal.cardBorder, RoundedCornerShape(14.dp))
+                        .clickable {
+                            runCatching {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://fonts.google.com"),
+                                )
+                                dlContext.startActivity(intent)
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.download),
+                        contentDescription = null,
+                        tint = dlPal.textPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Download Font",
+                            color = dlPal.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Cari & unduh font .ttf / .otf / .zip gratis dari Google Fonts lalu impor di atas",
+                            color = dlPal.textSecondary,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                }
             }
         }
     }
@@ -930,8 +975,8 @@ private fun FontPickerOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0xFF252531) else Color(0xFF1A1A22))
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(14.dp))
+            .background(if (selected) rememberSwaraPalette().cardElevated else rememberSwaraPalette().card)
+            .border(1.dp, if (selected) rememberSwaraPalette().textPrimary.copy(alpha = 0.45f) else rememberSwaraPalette().cardBorder, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
     ) {
@@ -955,7 +1000,7 @@ private fun FontPickerOptionRow(
             )
             Text(
                 text = subtitle,
-                color = Color(0xFF9CA3AF),
+                color = rememberSwaraPalette().textSecondary,
                 fontSize = 11.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -991,42 +1036,83 @@ private suspend fun importCustomFont(context: Context, uri: Uri): ImportFontResu
                 if (sizeIdx >= 0) fileSize = c.getLong(sizeIdx)
             }
         }
-        val maxBytes = 12L * 1024L * 1024L
+        val maxBytes = 25L * 1024L * 1024L
         if (fileSize > maxBytes) return@withContext ImportFontResult.TooLarge
         val lower = fileName.lowercase()
-        if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
+        val isZip = lower.endsWith(".zip") || resolver.getType(uri)?.contains("zip", ignoreCase = true) == true
+        if (!isZip && !lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
             return@withContext ImportFontResult.Invalid
         }
         val outDir = File(context.filesDir, "swara_fonts").apply { mkdirs() }
-        val ext = if (lower.endsWith(".otf")) ".otf" else ".ttf"
-        val outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
         var total = 0L
-        resolver.openInputStream(uri)?.use { input ->
-            outFile.outputStream().use { output ->
-                val buf = ByteArray(16384)
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) break
-                    total += read
-                    if (total > maxBytes) {
-                        outFile.delete()
-                        return@withContext ImportFontResult.TooLarge
+        var resolvedName = fileName
+        val outFile: File
+
+        if (isZip) {
+            // Swara v2.5.0: Auto-extract best .ttf/.otf from Google Fonts / DaFont .zip archives
+            val candidates = mutableListOf<Pair<String, ByteArray>>()
+            resolver.openInputStream(uri)?.use { input ->
+                ZipInputStream(input).use { zis ->
+                    var entry = zis.nextEntry
+                    while (entry != null) {
+                        val name = entry.name
+                        val base = name.substringAfterLast('/')
+                        val lowBase = base.lowercase()
+                        if (!entry.isDirectory &&
+                            !name.contains("__MACOSX", ignoreCase = true) &&
+                            !base.startsWith("._") &&
+                            (lowBase.endsWith(".ttf") || lowBase.endsWith(".otf"))
+                        ) {
+                            val bytes = zis.readBytes()
+                            if (bytes.size in 100..(12 * 1024 * 1024)) {
+                                candidates += base to bytes
+                            }
+                        }
+                        zis.closeEntry()
+                        entry = zis.nextEntry
                     }
-                    output.write(buf, 0, read)
                 }
-            }
-        } ?: return@withContext ImportFontResult.Invalid
+            } ?: return@withContext ImportFontResult.Invalid
+
+            val best = candidates.firstOrNull { it.first.contains("regular", ignoreCase = true) }
+                ?: candidates.firstOrNull { !it.first.contains("italic", ignoreCase = true) }
+                ?: candidates.firstOrNull()
+                ?: return@withContext ImportFontResult.Invalid
+
+            resolvedName = best.first
+            val ext = if (best.first.lowercase().endsWith(".otf")) ".otf" else ".ttf"
+            outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
+            outFile.writeBytes(best.second)
+            total = best.second.size.toLong()
+        } else {
+            val ext = if (lower.endsWith(".otf")) ".otf" else ".ttf"
+            outFile = File(outDir, "imported_${System.currentTimeMillis()}$ext")
+            resolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { output ->
+                    val buf = ByteArray(16384)
+                    while (true) {
+                        val read = input.read(buf)
+                        if (read <= 0) break
+                        total += read
+                        if (total > maxBytes) {
+                            outFile.delete()
+                            return@withContext ImportFontResult.TooLarge
+                        }
+                        output.write(buf, 0, read)
+                    }
+                }
+            } ?: return@withContext ImportFontResult.Invalid
+        }
 
         // Verify Android can parse this font file before saving
         val tf = runCatching { Typeface.createFromFile(outFile) }.getOrNull()
         if (tf == null || tf == Typeface.DEFAULT) {
-            // Still allow if valid ttf/otf non-empty, otherwise reject empty
             if (total < 100L) {
                 outFile.delete()
                 return@withContext ImportFontResult.Invalid
             }
         }
-        val cleanName = fileName.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().ifBlank { "Custom Font" }
+        val cleanName = resolvedName.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().ifBlank { "Custom Font" }
         ImportFontResult.Success(cleanName, outFile.absolutePath)
     }.getOrElse { ImportFontResult.Invalid }
 }

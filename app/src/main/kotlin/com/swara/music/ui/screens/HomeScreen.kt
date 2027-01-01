@@ -110,7 +110,6 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import androidx.compose.animation.core.tween
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
@@ -147,7 +146,6 @@ import com.swara.music.ui.component.HomeCardHighlight
 import com.swara.music.ui.component.HomeCompactTopBones
 import com.swara.music.ui.component.HomeCoverCard
 import com.swara.music.ui.component.HomeHopInCard
-import com.swara.music.ui.component.HomeTopGlow
 import com.swara.music.ui.component.homeRowHeight
 import com.swara.music.ui.component.HomeSectionBones
 import com.swara.music.ui.component.HeroCarouselBones
@@ -308,29 +306,6 @@ private fun <T> HomeTrackGrid(
     }
 }
 
-/** the listen now and hop in tops: room for the top bar, then the section over a glow of its own covers' colours */
-@Composable
-private fun HomeCompactTop(
-    glowCoverUrls: List<String>,
-    glowVisibility: () -> Float,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val topInset = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
-    Box {
-        // outside the launch rise, so the glow never slides down off the top edge while the intro plays
-        HomeTopGlow(
-            coverUrls = glowCoverUrls,
-            depth = topInset + 150.dp,
-            visibility = glowVisibility,
-            modifier = Modifier.matchParentSize(),
-        )
-        Column(modifier = Modifier.launchRise(order = 1)) {
-            Spacer(Modifier.height(topInset + 78.dp))
-            content()
-            Spacer(Modifier.height(34.dp))
-        }
-    }
-}
 
 private val HomeCardShape = RoundedCornerShape(HomeCardCornerRadius)
 private val CommunityThumbShape = RoundedCornerShape(12.dp)
@@ -507,7 +482,17 @@ private val HomeTopBarRise = 16.dp
  */
 @Composable
 private fun HomeShell() {
-    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.LISTEN_NOW)
+    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
+    var showPetAdoptionDialog by remember { mutableStateOf(false) }
+    var showPetCareDialog by remember { mutableStateOf(false) }
+    var selectedShowcaseMood by remember { mutableStateOf<String?>(null) }
+    val swaraPetProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
+    LaunchedEffect(swaraPetProfile.adopted) {
+        if (!swaraPetProfile.adopted) {
+            kotlinx.coroutines.delay(950)
+            showPetAdoptionDialog = true
+        }
+    }
     val profilePicUri by rememberPreference(ProfilePicUriKey, "")
     val profileImageUrl = profilePicUri
         .takeIf { it.isNotBlank() }
@@ -515,12 +500,12 @@ private fun HomeShell() {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (homeStyle == HomeStyle.MOCHYY) {
+            if (homeStyle == HomeStyle.SHOWCASE) {
                 HeroCarouselBones(modifier = Modifier.launchRise(order = 1))
             } else {
                 Spacer(Modifier.height(WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding() + 82.dp))
                 BonesHost(modifier = Modifier.launchRise(order = 1)) {
-                    HomeCompactTopBones(isHopIn = homeStyle == HomeStyle.HOP_IN)
+                    HomeCompactTopBones(isHopIn = homeStyle == HomeStyle.PULSE)
                 }
                 Spacer(Modifier.height(34.dp))
             }
@@ -726,7 +711,7 @@ fun HomeScreen(
     val startListeningGridState = rememberTrackGridState()
     val quickPicksLazyGridState = rememberTrackGridState()
     val forgottenFavoritesLazyGridState = rememberTrackGridState()
-    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.LISTEN_NOW)
+    val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.BENTO)
 
     val startListeningSongs = remember(keepListening, recentHistorySongs, mostPlayedSongsForHome, forgottenFavorites) {
         buildList<Song> {
@@ -776,7 +761,7 @@ fun HomeScreen(
 
     val carouselHeightDp = com.swara.music.ui.component.heroHeight()
     val collapseDistancePx = with(LocalDensity.current) {
-        if (homeStyle == HomeStyle.MOCHYY) carouselHeightDp.toPx() else 140.dp.toPx()
+        if (homeStyle == HomeStyle.SHOWCASE) carouselHeightDp.toPx() else 140.dp.toPx()
     }
 
     val firstItemScrollOffset by remember(collapseDistancePx) {
@@ -1177,6 +1162,7 @@ fun HomeScreen(
             // the recommendation rows are dealt out between Home's own rows, the way Apple Music
             // and Spotify mix "because you like" shelves in with your history
             val categories = homeCategories.orEmpty()
+                .filter { it.kind != com.swara.music.viewmodels.HomeCategory.Kind.NewGenre }
             var nextCategory = 0
             fun addCategories(count: Int = 1) = repeat(count) {
                 categories.getOrNull(nextCategory)?.let {
@@ -1185,14 +1171,25 @@ fun HomeScreen(
                 }
             }
 
-            if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
-            if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
+            val allHomePageSections = homePage?.sections.orEmpty()
+                .mapIndexed { index, section -> index to section }
+                .filter { (index, section) ->
+                    feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
+                        true
+                }
+            val (personalizedTopSections, regularHomePageSections) = allHomePageSections.partition { (_, sec) ->
+                sec.label == "Dari artis pilihanmu" || sec.label == "Album & rilisan" || sec.label == "Rekomendasi Swara"
+            }
+
             if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+            if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
+            // Swara v2.7.0: Album & Rekomendasi di atas, Baru Saja Diputar dipindah ke bawah
+            personalizedTopSections.forEach { (index, section) ->
+                list.add(HomeSection.HomePageSection(index, section.title))
+            }
             addCategories()
             if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
-            if (recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
             addCategories()
-            // the two video banners sit apart, so the big frames break the feed up instead of piling up
             if (liveRow?.isNotEmpty() == true) list.add(HomeSection.LiveShows)
             addCategories()
             if (artistListItems?.isNotEmpty() == true) list.add(HomeSection.ArtistList)
@@ -1204,16 +1201,11 @@ fun HomeScreen(
             if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
             addCategories(categories.size)
 
-            // youtube's live and video shelves sit in the rows above, and its speed dial behind the hero when there is one
-            val homePageSections = homePage?.sections.orEmpty()
-                .mapIndexed { index, section -> index to section }
-                .filter { (index, section) ->
-                    feedVideoKinds[index] != FeedVideoKind.Live && feedVideoKinds[index] != FeedVideoKind.MusicVideos &&
-                        !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
-                }
-            homePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+            regularHomePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+            if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
+            if (recentlyPlayed.isNullOrEmpty() && recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
             if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
-            homePageSections.drop(1).forEach { (index, section) ->
+            regularHomePageSections.drop(1).forEach { (index, section) ->
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
 
@@ -1359,92 +1351,193 @@ fun HomeScreen(
                         )
                     ) {
                 when (homeStyle) {
-                    HomeStyle.MOCHYY -> {
-                        item(key = "hero", contentType = "hero") {
-                            HeroCarousel(
-                                keepListening = keepListening,
-                                lastPlayedSong = mediaMetadataState.value ?: lastPlayedSong,
-                                dailyDiscover = dailyDiscover,
-                                playerConnection = playerConnection,
-                                navController = navController,
-                                heroScrollProgressProvider = heroScrollProgressProvider,
-                                isLoading = isFirstLoad || starterSongs == null,
-                                hold = launchHold,
-                                gachaPool = gachaPool,
-                                starterItems = starterItems,
-                                playlistPicks = playlistPicks,
-                                similarRecommendations = similarRecommendations,
-                                onRepeat = mostPlayedSongsForHome,
-                                forgottenFavorites = forgottenFavorites,
-                                speedDialCovers = speedDialCovers,
-                                onSummonSpeedDial = openSpeedDial,
+                    HomeStyle.BENTO -> {
+                        item(key = "hero_bento", contentType = "hero_bento") {
+                            val featured = remember(startListeningSongs, mostPlayedSongsForHome, lastPlayedSong) {
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome?.firstOrNull()
+                            }
+                            com.swara.music.ui.component.SwaraBentoHomeTop(
+                                featuredSong = featured,
+                                recentSongs = startListeningSongs,
+                                likedCount = (mostPlayedSongsForHome?.size ?: 0).coerceAtLeast(startListeningSongs.size),
+                                onPlaySong = { song ->
+                                    playerConnection.playQueue(
+                                        YouTubeQueue.radio(song.toMediaMetadata())
+                                    )
+                                },
+                                onOpenLiked = { navController.navigate("auto_playlist/liked") },
+                                onShuffleMix = {
+                                    val localPool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
+                                    if (localPool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Mix Harian",
+                                                items = localPool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    } else {
+                                        val feedSongs = homePage?.sections.orEmpty()
+                                            .flatMap { it.items.filterIsInstance<SongItem>() }
+                                            .distinctBy { it.id }
+                                            .shuffled()
+                                        if (feedSongs.isNotEmpty()) {
+                                            playerConnection.playQueue(
+                                                YouTubeQueue.radio(feedSongs.first().toMediaMetadata())
+                                            )
+                                        }
+                                    }
+                                },
+                                currentMedia = mediaMetadataState.value,
+                                isPlaying = isPlayingState.value,
+                                onTogglePlayPause = { playerConnection.togglePlayPause() },
+                                onOpenPetCare = { showPetCareDialog = true },
+                                onOpenPetAdopt = { showPetAdoptionDialog = true },
                                 modifier = Modifier.launchRise(order = 1),
                             )
                         }
                     }
-                    HomeStyle.LISTEN_NOW -> {
-                        item(key = "hero_listen_now", contentType = "hero_compact") {
-                            // no glow under the launch bones; it fades in with the songs
-                            val glowCoverUrls = remember(startListeningSongs, launchHold) {
-                                if (launchHold) emptyList() else startListeningSongs.mapNotNull { it.thumbnailUrl }.take(2)
+                    HomeStyle.SHOWCASE -> {
+                        item(key = "hero_showcase", contentType = "hero_showcase") {
+                            val featured = remember(startListeningSongs, mostPlayedSongsForHome) {
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome?.firstOrNull()
                             }
-                            HomeCompactTop(glowCoverUrls, topGlowVisibility) {
-                                if (launchHold || (isFirstLoad && startListeningSongs.isEmpty())) {
-                                    BonesHost {
-                                        HomeCompactTopBones(isHopIn = false)
-                                    }
-                                } else if (startListeningSongs.isNotEmpty()) {
-                                    HomeSectionTitle(title = stringResource(R.string.home_start_listening))
-                                    HomeTrackGrid(
-                                        items = startListeningSongs,
-                                        state = startListeningGridState,
-                                        rowSpacing = 6.dp,
-                                        columnWidth = trackColumnWidth,
-                                        key = { _, song -> "listen_now_${song.id}" },
-                                        content = trackRow,
+                            com.swara.music.ui.component.SwaraShowcaseHomeTop(
+                                featuredSong = featured,
+                                onPlayFeatured = { song ->
+                                    playerConnection.playQueue(
+                                        YouTubeQueue.radio(song.toMediaMetadata())
                                     )
-                                }
-                            }
+                                },
+                                onShuffleAll = {
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
+                                    if (pool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Swara Showcase",
+                                                items = pool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    }
+                                },
+                                onMoodChipClick = { mood ->
+                                    selectedShowcaseMood = mood
+                                },
+                                selectedMood = selectedShowcaseMood,
+                                isPlaying = isPlayingState.value,
+                                onOpenPetCare = { showPetCareDialog = true },
+                                onOpenPetAdopt = { showPetAdoptionDialog = true },
+                                modifier = Modifier.launchRise(order = 1),
+                            )
                         }
                     }
-                    HomeStyle.HOP_IN -> {
-                        item(key = "hero_hop_in", contentType = "hero_compact") {
-                            // a library playlist's own thumbnailUrl is always null; its covers live in thumbnails
-                            val glowCoverUrls = remember(hopInLocalItems, launchHold) {
-                                if (launchHold) emptyList()
-                                else hopInLocalItems.mapNotNull { (it as? Playlist)?.thumbnails?.firstOrNull() ?: it.thumbnailUrl }.take(2)
-                            }
-                            HomeCompactTop(glowCoverUrls, topGlowVisibility) {
-                                if (launchHold || (isFirstLoad && hopInLocalItems.isEmpty())) {
-                                    BonesHost {
-                                        HomeCompactTopBones(isHopIn = true)
+                    HomeStyle.PULSE -> {
+                        item(key = "hero_pulse", contentType = "hero_pulse") {
+                            com.swara.music.ui.component.SwaraPulseHomeTop(
+                                quickItems = hopInLocalItems,
+                                startSongs = startListeningSongs,
+                                onQuickItemClick = { item ->
+                                    when (item) {
+                                        is Song -> playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                                        is Album -> navController.navigate("album/${item.id}")
+                                        is Playlist -> navController.navigate("local_playlist/${item.id}")
+                                        else -> navController.navigate("artist/${item.id}")
                                     }
-                                } else if (hopInLocalItems.isNotEmpty()) {
-                                    HomeSectionTitle(title = stringResource(R.string.home_hop_in))
-                                    val visibleItems = hopInLocalItems.take(hopInColumns * 2)
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = HomeContentInset),
-                                    ) {
-                                        visibleItems.chunked(hopInColumns).forEach { rowItems ->
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                modifier = Modifier.fillMaxWidth(),
-                                            ) {
-                                                rowItems.forEach { item ->
-                                                    hopInCard(item, Modifier.weight(1f))
-                                                }
-                                                repeat(hopInColumns - rowItems.size) {
-                                                    Spacer(Modifier.weight(1f))
-                                                }
-                                            }
+                                },
+                                onSongClick = { song ->
+                                    playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                                },
+                                onSongMenu = { song ->
+                                    menuState.show {
+                                        SongMenu(
+                                            originalSong = song,
+                                            navController = navController,
+                                            onDismiss = menuState::dismiss,
+                                        )
+                                    }
+                                },
+                                onOpenDownloads = { navController.navigate("auto_playlist/downloaded") },
+                                onOpenLiked = { navController.navigate("auto_playlist/liked") },
+                                onShuffleMix = {
+                                    val localPool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
+                                    if (localPool.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = "Mix Harian",
+                                                items = localPool.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    } else {
+                                        val feedSongs = homePage?.sections.orEmpty()
+                                            .flatMap { it.items.filterIsInstance<SongItem>() }
+                                            .distinctBy { it.id }
+                                            .shuffled()
+                                        if (feedSongs.isNotEmpty()) {
+                                            playerConnection.playQueue(
+                                                YouTubeQueue.radio(feedSongs.first().toMediaMetadata())
+                                            )
                                         }
                                     }
-                                }
-                                Spacer(Modifier.height(34.dp))
+                                },
+                                isPlaying = isPlayingState.value,
+                                onOpenPetCare = { showPetCareDialog = true },
+                                onOpenPetAdopt = { showPetAdoptionDialog = true },
+                                modifier = Modifier.launchRise(order = 1),
+                            )
+                        }
+                    }
+                }
+
+                // Swara v2.7.0: Pilihan Cepat (Play For You) di paling atas Beranda + filter mood inline
+                if (!launchHold) {
+                    val variedQuickPicks = remember(dailyDiscover, forgottenFavorites, startListeningSongs, mostPlayedSongsForHome, selectedShowcaseMood) {
+                        val base = buildList {
+                            dailyDiscover?.forEach { add(it) }
+                            forgottenFavorites?.forEach { add(it) }
+                            startListeningSongs.forEach { add(it) }
+                            mostPlayedSongsForHome?.forEach { add(it) }
+                        }.distinctBy { it.id }
+                        val mood = selectedShowcaseMood
+                        if (mood.isNullOrBlank()) {
+                            base.take(12)
+                        } else {
+                            val seed = mood.hashCode()
+                            val keywords = when (mood) {
+                                "Santai" -> listOf("chill", "acoustic", "lofi", "santai", "soft", "breeze")
+                                "Fokus" -> listOf("piano", "instrumental", "study", "focus", "ambient")
+                                "Energi" -> listOf("remix", "dance", "pop", "upbeat", "rock", "party")
+                                "Romantis" -> listOf("love", "cinta", "hati", "romance", "forever", "sayang")
+                                "Galau" -> listOf("sad", "rindu", "luka", "patah", "hilang", "tangis", "alone")
+                                "Lokal" -> listOf("tulus", "hindia", "tiara", "yura", "mahalini", "sheila", "noah", "pamungkas", "nadin", "bernadya", "sal priadi")
+                                "Tidur" -> listOf("sleep", "night", "malam", "lullaby", "rain", "calm")
+                                else -> emptyList()
                             }
+                            val matched = base.filter { song ->
+                                val hay = (song.title + " " + song.artists.joinToString(" ") { it.name }).lowercase()
+                                keywords.any { hay.contains(it) }
+                            }
+                            (matched + base.shuffled(kotlin.random.Random(seed))).distinctBy { it.id }.take(12)
+                        }
+                    }
+                    if (variedQuickPicks.isNotEmpty()) {
+                        homeItem("pilihan_cepat_title", revealSeen, "title") {
+                            HomeSectionTitle(
+                                title = if (selectedShowcaseMood != null) "Pilihan Cepat · $selectedShowcaseMood" else "Pilihan Cepat",
+                                onClick = if (selectedShowcaseMood != null) ({ selectedShowcaseMood = null }) else null,
+                            )
+                        }
+                        homeItem("pilihan_cepat_grid", revealSeen, "trackGrid") {
+                            val quickForYouState = rememberTrackGridState()
+                            HomeTrackGrid(
+                                items = variedQuickPicks,
+                                state = quickForYouState,
+                                rowSpacing = 6.dp,
+                                columnWidth = trackColumnWidth,
+                                key = { _, song -> "qp_${song.id}_${selectedShowcaseMood ?: "all"}" },
+                                content = rankedTrackRow,
+                            )
+                        }
+                        item(key = "pilihan_cepat_spacer", contentType = "spacer") {
+                            Spacer(modifier = Modifier.height(18.dp))
                         }
                     }
                 }
@@ -1792,7 +1885,7 @@ fun HomeScreen(
                             state = homeGlassState,
                             maxBlurRadius = {
                                 val sheetProgress = playerBottomSheetState?.progress ?: 0f
-                                50f * heroScrollProgressProvider().coerceIn(0f, 1f) * (1f - sheetProgress.coerceIn(0f, 1f))
+                                26f * heroScrollProgressProvider().coerceIn(0f, 1f) * (1f - sheetProgress.coerceIn(0f, 1f))
                             },
                             foundationColor = backgroundColor,
                             direction = BlurDirection.BottomToTop,
@@ -1846,10 +1939,10 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            top = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding() + 14.dp,
-                            bottom = 16.dp,
+                            top = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                            bottom = 10.dp,
                             start = HomeContentInset,
-                            end = 30.dp
+                            end = 24.dp
                         ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -1959,7 +2052,7 @@ fun HomeScreen(
                                 Text(
                                     text = "WRAP '26",
                                     color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White,
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.6.sp,
@@ -1973,20 +2066,30 @@ fun HomeScreen(
                             }
                         }
 
-                        Text(
-                            text = stringResource(R.string.home),
-                            style = TextStyle(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp,
-                                letterSpacing = (-0.06).em,
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.graphicsLayer {
                                 alpha = topBarProgress
-                            }
-                        )
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home),
+                                style = TextStyle(
+                                    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp,
+                                    letterSpacing = (-0.06).em,
+                                ),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                            )
+                            com.swara.music.ui.component.SwaraMiniPetBadge(
+                                visible = isScrolled,
+                                isPlaying = isPlayingState.value,
+                                onClick = { showPetCareDialog = true },
+                            )
+                        }
                     }
 
                     Box(
@@ -2043,6 +2146,18 @@ fun HomeScreen(
 
 
         }
+    }
+    if (showPetAdoptionDialog) {
+        com.swara.music.ui.component.SwaraPetAdoptionDialog(
+            onDismiss = { showPetAdoptionDialog = false },
+            onAdopted = { showPetAdoptionDialog = false },
+        )
+    }
+    if (showPetCareDialog) {
+        com.swara.music.ui.component.SwaraPetCareDialog(
+            isPlaying = isPlayingState.value,
+            onDismiss = { showPetCareDialog = false },
+        )
     }
     }
 }

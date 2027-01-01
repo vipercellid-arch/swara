@@ -443,8 +443,8 @@ fun LibraryIndexRail(
                 .background(
                     Brush.horizontalGradient(
                         0f to Color.Transparent,
-                        0.55f to Color.Black.copy(alpha = 0.55f),
-                        1f to Color.Black.copy(alpha = 0.88f),
+                        0.55f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black).copy(alpha = 0.65f),
+                        1f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black).copy(alpha = 0.92f),
                     )
                 ),
         )
@@ -488,7 +488,7 @@ fun LibraryIndexRail(
                         Text(
                             text = label,
                             style = if (isTag) RailTagStyle else RailLabelStyle,
-                            color = Color.White,
+                            color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.graphicsLayer {

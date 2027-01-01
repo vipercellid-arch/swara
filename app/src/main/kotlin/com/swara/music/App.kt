@@ -177,6 +177,9 @@ class App : Application(), SingletonImageLoader.Factory {
             // once: the cover every song of an album saved for itself becomes one shared file, and huge ones shrink
             runCatching { com.swara.music.importer.LocalArtwork.compact(this@App) }
                 .onFailure { Timber.w(it, "Sharing out local covers failed") }
+            // v2.6.1: auto-delete installed update APKs and keep image/temp cache lean
+            runCatching { com.swara.music.core.updater.autoClearOldApks(this@App) }
+            runCatching { com.swara.music.core.updater.autoTrimAppCache(this@App) }
         }
 
         applicationScope.launch(Dispatchers.Default) {

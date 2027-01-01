@@ -68,6 +68,46 @@ internal fun LazyListScope.libraryLocalTab(
 
     // Nothing downloaded and nothing imported: every card below would be an empty shell linking to
     // an empty page, and the import card above already says what to do.
+    item(key = "local_quick_tabs") {
+        Spacer(modifier = Modifier.height(14.dp))
+        val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
+        val pillBg = if (isLight) androidx.compose.ui.graphics.Color(0xFFFFFFFF) else androidx.compose.ui.graphics.Color(0xFF121212)
+        val pillText = if (isLight) androidx.compose.ui.graphics.Color(0xFF101218) else androidx.compose.ui.graphics.Color.White
+        val tabs = listOf(
+            "Lagu" to "auto_playlist/downloaded",
+            "Artis" to "library_artists",
+            "Album" to "library_albums",
+            "Playlist" to "library_playlists",
+            "Folder" to "local_media",
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = SearchHorizontalPadding),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            items(tabs.size) { idx ->
+                val (label, route) = tabs[idx]
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(pillBg)
+                        .clickable {
+                            if (route == "local_media") onImport() else navController.navigate(route)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                ) {
+                    Text(
+                        text = label,
+                        color = pillText,
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+    }
+
     if (data.songs.isNotEmpty()) {
         libraryShelfCards(data, navController, spaceAbove = 16.dp)
     }

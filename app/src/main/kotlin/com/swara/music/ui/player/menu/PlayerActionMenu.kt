@@ -8,6 +8,10 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -160,19 +164,73 @@ fun PlayerActionMenu(
     val sheetStack = rememberMenuSheetStack()
 
     CompositionLocalProvider(LocalMenuSheetStack provides sheetStack) {
-    MenuSheetSurface(
-        onDismiss = onDismiss,
-        modifier = modifier,
-        revealProvider = onReveal,
-    ) { _ ->
+    val (glassModePref) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+    val isGlassMode = glassModePref != "solid"
+    val isLightMode = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val revealAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        revealAnim.animateTo(1f, tween(210, easing = CubicBezierEasing(0.18f, 0.9f, 0.25f, 1f)))
+    }
+    LaunchedEffect(revealAnim.value) {
+        onReveal?.invoke(revealAnim.value)
+    }
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.22f * revealAnim.value))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+    ) {
+        val panelBg = when {
+            isGlassMode && isLightMode -> Color(0xFFF6F7FA).copy(alpha = 0.88f)
+            isGlassMode -> Color(0xFF141416).copy(alpha = 0.84f)
+            isLightMode -> Color(0xFFFFFFFF)
+            else -> Color(0xFF121212)
+        }
+        val panelBorder = when {
+            isGlassMode && isLightMode -> Color.White.copy(alpha = 0.72f)
+            isGlassMode -> Color.White.copy(alpha = 0.16f)
+            isLightMode -> Color(0xFFE2E6EE)
+            else -> Color(0xFF222222)
+        }
+        CompositionLocalProvider(
+            LocalMenuGlassActive provides isGlassMode,
+            LocalMenuSheetClose provides onDismiss,
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(top = 56.dp, end = 14.dp, bottom = 20.dp)
+                    .widthIn(min = 264.dp, max = 312.dp)
+                    .fillMaxHeight(0.76f)
+                    .graphicsLayer {
+                        val p = revealAnim.value
+                        alpha = p
+                        val s = 0.90f + 0.10f * p
+                        scaleX = s
+                        scaleY = s
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
+                    }
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(panelBg)
+                    .border(1.dp, panelBorder, RoundedCornerShape(24.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = sheetHandleRoom())
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 16.dp, bottom = 24.dp)
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
             ) {
 
                 Row(
@@ -398,23 +456,9 @@ fun PlayerActionMenu(
                 }
 
                 if (onFullVideo != null) {
-                    val inlineVideoOn by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
                     val isId = java.util.Locale.getDefault().language.equals("in", ignoreCase = true) ||
                         java.util.Locale.getDefault().language.equals("id", ignoreCase = true)
                     Spacer(modifier = Modifier.height(SectionGap))
-                    MenuRow(
-                        icon = if (inlineVideoOn) R.drawable.music_note else R.drawable.slow_motion_video,
-                        title = if (inlineVideoOn) {
-                            if (isId) "Kembali ke sampul" else "Switch to artwork"
-                        } else {
-                            if (isId) "Lihat video" else "Watch video"
-                        },
-                        onClick = {
-                            onDismiss()
-                            com.swara.music.ui.player.video.SwaraInlineVideoState.toggle()
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                     MenuRow(
                         icon = R.drawable.fullscreen,
                         title = if (isId) "Video penuh" else "Full video",
@@ -440,25 +484,16 @@ fun PlayerActionMenu(
                 }
 
                 // how sharp the cover plays, only while it really plays something: the youtube video over it, or else its animated cover
-                val coverVideo = YouTubeVideoSessions.showing?.takeIf { it.hasFrame }
                 val canvasSide = PlayerCanvasPlayback.playingSide
-                if (coverVideo != null) {
-                    val (videoQuality) = rememberEnumPreference(VideoQualityKey, VideoQuality.AUTO)
-                    Spacer(modifier = Modifier.height(if (videoRowsShown) 8.dp else SectionGap))
-                    MenuRow(
-                        icon = R.drawable.tune,
-                        title = stringResource(R.string.video_quality),
-                        onClick = { showVideoQuality = true },
-                        trailing = { TrailingValue(qualityLabel(videoQuality, coverVideo)) },
-                    )
-                } else if (canvasSide > 0) {
+                val (canvasEnabled) = rememberPreference(com.swara.music.constants.CanvasThumbnailAnimationKey, defaultValue = true)
+                if (canvasSide > 0 || !canvasEnabled) {
                     val (canvasBest) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
                     Spacer(modifier = Modifier.height(if (videoRowsShown) 8.dp else SectionGap))
                     MenuRow(
                         icon = R.drawable.tune,
                         title = stringResource(R.string.canvas_quality),
                         onClick = { showCanvasQuality = true },
-                        trailing = { TrailingValue(canvasQualityLabel(canvasBest, canvasSide)) },
+                        trailing = { TrailingValue(canvasQualityLabel(canvasBest, canvasSide, enabled = canvasEnabled)) },
                     )
                 }
 
@@ -544,6 +579,8 @@ fun PlayerActionMenu(
 
                 ModuleMenuRows(currentMetadata, onDismiss, onOpenRoute, onCustomise = { showSkinCustomise = true })
             }
+            }
+        }
     }
 
     // Outside the menu surface, like the sheets below: the picker is a sheet of its own.

@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -305,13 +306,13 @@ fun SetupWizardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                 .background(Onb.Page),
         ) {
             // the page, receding like a covered sheet while the browser is open over it
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
                     .graphicsLayer {
                         val p = browserPresence.value
                         val s = 1f - (1f - BehindScale) * p
@@ -577,33 +578,13 @@ fun SetupWizardScreen(
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.65f)),
                 ) {
-                    com.swara.music.ui.screens.devices.HubungkanPerangkatSheet(
+                    com.swara.music.ui.screens.setup.onboarding.OnboardingCloudRestoreSheet(
                         onDismiss = { showDeviceTransfer = false },
-                        onTransferComplete = {
-                            showDeviceTransfer = false
-                            finishOnboarding()
-                        },
                     )
                 }
             }
 
-            // the onboarding sheet's own handle; dragging it only rubber-bands the sheet, so its bar never turns into an arrow
-            SheetHandleRow(
-                bend = { 0f },
-                fade = { Onb.Page },
-                modifier = Modifier
-                    .height(40.dp)
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onVerticalDrag = { change, amount ->
-                                change.consume()
-                                onDrag(amount)
-                            },
-                            onDragEnd = onDragRelease,
-                            onDragCancel = onDragRelease,
-                        )
-                    },
-            )
+            // Full-screen onboarding: no sheet handle bar needed
         }
     }
 }

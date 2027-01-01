@@ -447,15 +447,19 @@ fun GlassPillBackground(
 ) {
     var position by remember { mutableStateOf(Offset.Zero) }
 
-    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = true)
+    val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
     val (blurStrengthPx) = rememberPreference(com.swara.music.constants.BlurStrengthPxKey, defaultValue = 25f)
+    val (glassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+    val (glassClarity) = rememberPreference(com.swara.music.constants.SwaraGlassClarityKey, defaultValue = 0.55f)
 
+    val effectiveBlurDisabled = disableBlur || glassMode == "solid"
+    val clarityScale = (0.35f + glassClarity.coerceIn(0f, 1f) * 1.15f)
     val currentBlurRadius by rememberUpdatedState(blurRadius)
 
     // The blur actually applied, clamped the way BlurEffectCache clamps it.
     val radius = {
-        if (disableBlur) 0f
-        else BlurEffectCache.effectiveRadius(currentBlurRadius() * (blurStrengthPx / 25f))
+        if (effectiveBlurDisabled) 0f
+        else BlurEffectCache.effectiveRadius(currentBlurRadius() * (blurStrengthPx / 25f) * clarityScale)
     }
 
     DownscaledBlur(
@@ -480,7 +484,7 @@ fun GlassPillBackground(
         if (foundationColor != null) {
             drawRect(color = foundationColor, size = fullSize)
         }
-        if (!disableBlur) {
+        if (!effectiveBlurDisabled) {
             val node = state.renderNode
             if (node != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && glassNodeHasContent(node)) {
                 val relX = position.x - state.rootPosition.x

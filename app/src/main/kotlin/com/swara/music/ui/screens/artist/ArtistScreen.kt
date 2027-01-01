@@ -212,8 +212,14 @@ fun ArtistScreen(
 
     // the colour comes off the banner: Apple's frame once it's there, the photo until then
     val themeColor by rememberCoverThemeColor(appleStill ?: photo?.resize(544, 544))
+    val isLightArtist = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val resolvedArtistBg = if (isLightArtist) {
+        themeColor?.let { androidx.compose.ui.graphics.lerp(Color(0xFFF3F4F8), it, 0.08f) } ?: Color(0xFFF3F4F8)
+    } else {
+        themeColor ?: MaterialTheme.colorScheme.background
+    }
     val background = animateColorAsState(
-        targetValue = themeColor ?: MaterialTheme.colorScheme.background,
+        targetValue = resolvedArtistBg,
         animationSpec = tween(600),
         label = "artistTheme",
     )
@@ -397,7 +403,7 @@ fun ArtistScreen(
                                 Text(
                                     text = stats,
                                     style = PlaylistStatsStyle,
-                                    color = Color.White.copy(alpha = 0.7f),
+                                    color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White).copy(alpha = 0.72f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -407,11 +413,14 @@ fun ArtistScreen(
                             ArtistActions(
                                 isPlaying = isThisQueue && isPlayingState.value,
                                 liked = liked,
-                                subscribed = subscribed,
-                                showSubscribe = signedIn && page?.artist?.channelId != null,
+                                subscribed = liked || (subscribed == true),
+                                showSubscribe = true,
                                 onPlay = { if (isThisQueue) playerConnection.togglePlayPause() else playTopSongs() },
                                 onLike = viewModel::toggleLike,
-                                onSubscribe = viewModel::toggleSubscribe,
+                                onSubscribe = {
+                                    viewModel.toggleLike()
+                                    if (signedIn && page?.artist?.channelId != null) viewModel.toggleSubscribe()
+                                },
                             )
                         }
                         }
@@ -948,7 +957,7 @@ private fun ArtistAbout(name: String, bio: String, modifier: Modifier = Modifier
         Text(
             text = bio,
             style = AboutBodyStyle,
-            color = Color.White.copy(alpha = 0.82f),
+            color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White).copy(alpha = 0.86f),
             maxLines = if (expanded) Int.MAX_VALUE else 6,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -970,7 +979,7 @@ private fun ArtistRetry(onRetry: () -> Unit) {
         Text(
             text = stringResource(R.string.artist_load_failed),
             style = PlaylistStatsStyle,
-            color = Color.White.copy(alpha = 0.7f),
+            color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White).copy(alpha = 0.72f),
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .clickable(onClick = onRetry)

@@ -2,6 +2,18 @@
 
 package com.swara.music.ui.screens.settings.integrations.backup
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.swara.music.backup.GoogleDriveAuth
+import com.swara.music.backup.GoogleDriveAuthResult
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.text.format.DateUtils
@@ -50,7 +62,7 @@ import kotlinx.coroutines.launch
 const val BackupRoute = "integrations_settings/backup"
 
 // onedrive stays off the page until its microsoft app is registered, the code behind it is ready
-private val ShownClouds = listOf(CloudKind.Dropbox, CloudKind.WebDav)
+private val ShownClouds = listOf(CloudKind.GoogleDrive)
 
 @Composable
 fun BackupScreen(
@@ -63,6 +75,33 @@ fun BackupScreen(
     val account by viewModel.account.collectAsState()
     val login by viewModel.login.collectAsState()
     val step by viewModel.step.collectAsState()
+    val deviceName by viewModel.deviceName.collectAsState()
+    var googleBusy by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var renameInput by remember(deviceName) { mutableStateOf(deviceName) }
+
+    val googleConsentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        scope.launch {
+            googleBusy = true
+            when (val res = if (result.resultCode == Activity.RESULT_OK) {
+                GoogleDriveAuth.handleConsentResult(context, result.data)
+            } else {
+                GoogleDriveAuthResult.Failed("Login Google Drive dibatalkan.")
+            }) {
+                is GoogleDriveAuthResult.Authorized -> {
+                    viewModel.connectGoogleDrive(res.email, res.accessToken)
+                    Toast.makeText(context, "Terhubung ke Google Drive (${res.email})", Toast.LENGTH_LONG).show()
+                }
+                is GoogleDriveAuthResult.Failed -> {
+                    Toast.makeText(context, res.message, Toast.LENGTH_LONG).show()
+                }
+                is GoogleDriveAuthResult.NeedsConsent -> Unit
+            }
+            googleBusy = false
+        }
+    }
 
     LaunchedEffect(login) {
         (login as? CloudLogin.Failed)?.let {
@@ -106,6 +145,30 @@ fun BackupScreen(
     }
 
     fun signIn(kind: CloudKind) {
+        if (kind == CloudKind.GoogleDrive) {
+            if (googleBusy) return
+            scope.launch {
+                googleBusy = true
+                when (val res = GoogleDriveAuth.authorize(context)) {
+                    is GoogleDriveAuthResult.Authorized -> {
+                        viewModel.connectGoogleDrive(res.email, res.accessToken)
+                        Toast.makeText(context, "Terhubung ke Google Drive (${res.email})", Toast.LENGTH_LONG).show()
+                    }
+                    is GoogleDriveAuthResult.NeedsConsent -> {
+                        runCatching {
+                            googleConsentLauncher.launch(IntentSenderRequest.Builder(res.pendingIntent).build())
+                        }.onFailure {
+                            Toast.makeText(context, "Gagal membuka persetujuan Google Drive.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    is GoogleDriveAuthResult.Failed -> {
+                        Toast.makeText(context, res.message, Toast.LENGTH_LONG).show()
+                    }
+                }
+                googleBusy = false
+            }
+            return
+        }
         if (kind == CloudKind.WebDav) {
             openWebDav()
             return
@@ -149,8 +212,51 @@ fun BackupScreen(
             )
         }
         Spacer(Modifier.height(16.dp))
+        SettingsGroup(
+            title = "Perangkat Ini",
+            style = SettingsGroupStyle.Grouped,
+            items = listOf(
+                SettingsItem(
+                    title = { Text(deviceName) },
+                    descriptionText = "Ketuk untuk mengubah nama perangkat ini di daftar cadangan Google Drive",
+                    icon = painterResource(R.drawable.smartphone),
+                    iconShape = CircleShape,
+                    onClick = {
+                        renameInput = deviceName
+                        showRenameDialog = true
+                    },
+                ),
+            ),
+        )
+        Spacer(Modifier.height(16.dp))
         BackupScheduleCards(connected = account != null)
         Spacer(Modifier.height(140.dp))
+    }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            title = { Text("Ubah Nama Perangkat") },
+            text = {
+                OutlinedTextField(
+                    value = renameInput,
+                    onValueChange = { renameInput = it.take(40) },
+                    singleLine = true,
+                    label = { Text("Nama perangkat") },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.renameDevice(renameInput)
+                        showRenameDialog = false
+                    },
+                ) { Text("Simpan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameDialog = false }) { Text("Batal") }
+            },
+        )
     }
 }
 
@@ -178,6 +284,7 @@ private fun CloudGroup(
                 !configured -> stringResource(R.string.backup_not_set_up)
                 else -> stringResource(
                     when (kind) {
+                        CloudKind.GoogleDrive -> R.string.backup_page_subtitle
                         CloudKind.Dropbox -> R.string.backup_dropbox_desc
                         CloudKind.OneDrive -> R.string.backup_onedrive_desc
                         CloudKind.WebDav -> R.string.backup_webdav_desc

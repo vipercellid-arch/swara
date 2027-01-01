@@ -10,7 +10,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,14 +140,70 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
         onDispose { cast?.stopDiscovery() }
     }
 
-    MenuSheetSurface(onDismiss = onDismiss, halfDetent = 0.66f, fullDetent = 0.92f) { _ ->
+    BackHandler(onBack = onDismiss)
+    val popProgress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        popProgress.animateTo(1f, spring(dampingRatio = 0.80f, stiffness = 420f))
+    }
+    val isLightPopover = com.swara.music.ui.theme.SwaraThemeState.isLight
+    val (swaraGlassMode) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+    val isGlassPopover = swaraGlassMode != "solid"
+    val popoverShape = RoundedCornerShape(24.dp)
+    val popoverBg = when {
+        isLightPopover && isGlassPopover -> Color(0xFFF6F7FB).copy(alpha = 0.88f)
+        isLightPopover -> Color(0xFFFFFFFF)
+        isGlassPopover -> Color(0xFF14151A).copy(alpha = 0.84f)
+        else -> Color(0xFF121214)
+    }
+    val popoverBorder = if (isLightPopover) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(90f)
+            .background(Color.Black.copy(alpha = 0.28f * popProgress.value))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 14.dp, end = 14.dp, bottom = 74.dp)
+                .widthIn(min = 280.dp, max = 336.dp)
+                .heightIn(max = 460.dp)
+                .graphicsLayer {
+                    val p = popProgress.value
+                    alpha = p.coerceIn(0f, 1f)
+                    val s = 0.86f + 0.14f * p
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(0.14f, 1f)
+                }
+                .shadow(22.dp, popoverShape, ambientColor = Color.Black.copy(alpha = 0.36f), spotColor = Color.Black.copy(alpha = 0.42f))
+                .clip(popoverShape)
+                .background(popoverBg)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = if (isLightPopover) 0.48f else 0.11f),
+                        0.28f to Color.Transparent,
+                        1f to Color.Transparent,
+                    ),
+                )
+                .border(1.dp, popoverBorder, popoverShape)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
         Column(
             modifier =
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(top = sheetHandleRoom())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 10.dp, bottom = 28.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             SectionLabel(stringResource(R.string.ps_device_change_playback))
 
@@ -199,6 +268,49 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                 }
             }
 
+            val pairedTvs = remember(context) {
+                runCatching {
+                    val prefs = context.getSharedPreferences("mochy_link_tvs", android.content.Context.MODE_PRIVATE)
+                    com.swara.music.link.phone.PairedDeviceStore.read(prefs).filter { it.kind.isTv }
+                }.getOrDefault(emptyList())
+            }
+            if (pairedTvs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(20.dp))
+                SectionLabel("Swara TV")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pairedTvs.forEach { tv ->
+                        val matchingCast = castTargets.firstOrNull {
+                            it.name.equals(tv.name, ignoreCase = true) || it.id == tv.id
+                        }
+                        val tvSelected = isCasting && castingTo.equals(tv.name, ignoreCase = true)
+                        DeviceRow(
+                            label = tv.name.ifBlank { "Swara TV" },
+                            detail = if (tvSelected) {
+                                stringResource(R.string.swara_tv_output_active)
+                            } else {
+                                stringResource(R.string.swara_tv_output_ready)
+                            },
+                            icon = Icons.Rounded.Tv,
+                            selected = tvSelected,
+                            playing = tvSelected,
+                            onClick = {
+                                if (tvSelected) {
+                                    cast?.disconnect()
+                                } else if (matchingCast != null) {
+                                    tappedTarget = matchingCast.id
+                                    cast?.connectTo(matchingCast.id)
+                                } else {
+                                    castTargets.firstOrNull()?.let { firstTarget ->
+                                        tappedTarget = firstTarget.id
+                                        cast?.connectTo(firstTarget.id)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
             if (castTargets.isNotEmpty() || isCasting) {
                 Spacer(modifier = Modifier.height(22.dp))
                 SectionLabel(stringResource(R.string.ps_device_other_devices))
@@ -248,6 +360,7 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                     }
                 },
             )
+        }
         }
     }
 }
@@ -383,7 +496,7 @@ private fun DeviceRow(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (selected || playing) Color.White.copy(alpha = 0.10f) else MenuRowSurface)
+                .background(if (selected || playing) MenuOnSurface.copy(alpha = 0.12f) else MenuRowSurface)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = RemoteFocus,
@@ -419,9 +532,9 @@ private fun DeviceRow(
                     .size(22.dp)
                     .graphicsLayer { alpha = checkAlpha }
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(MenuOnSurface),
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color.White else Color.Black, modifier = Modifier.size(15.dp))
         }
     }
 }

@@ -441,7 +441,7 @@
     <string name="swara_about_creator_role">@xelvny · Pembuat Swara</string>
     <string name="swara_about_title">Tentang Swara</string>
     <string name="swara_about_version_by">Swara v%1$s · Oleh Xelvyn</string>
-    <string name="swara_about_description">Swara adalah pemutar musik modern buatan Teves dengan Lab Audio lengkap (Stage 3D, 8D Audio, Dolby Atmos, Equalizer), Hubungkan Perangkat (CRDT LAN lokal), dukungan penuh Tablet &amp; TV, serta bebas iklan.</string>
+    <string name="swara_about_description">Swara adalah pemutar musik modern buatan Xelvyn dengan Lab Audio lengkap (Stage 3D, 8D Audio, Dolby Atmos, Equalizer), Hubungkan ke Swara TV, Sinkronisasi Google Drive 1 File, serta bebas iklan.</string>
     <string name="swara_about_creator_section">Pembuat &amp; Pengembang</string>
     <string name="swara_about_creator_ig_hint">Pembuat Swara · Ketuk untuk buka Instagram</string>
     <string name="swara_about_quick_actions">Aksi Cepat</string>
@@ -543,4 +543,20 @@
     <string name="swara_unofficial_title">Aplikasi Tidak Resmi</string>
     <string name="swara_unofficial_desc">APK ini tidak berasal dari rilis resmi Swara. Unduh versi resmi dari GitHub Swara demi keamanan akun dan perangkatmu.</string>
     <string name="swara_unofficial_btn">Unduh Swara Resmi</string>
+    <!-- Swara v2.6.0 -->
+    <string name="swara_home_continue">Lanjutkan</string>
+    <string name="swara_home_ready_play">Siap diputar</string>
+    <string name="swara_song_count_short">%1$d lagu</string>
+    <string name="swara_home_daily_mix">Mix Harian</string>
+    <string name="swara_home_spotlight">Rekomendasi Utama</string>
+    <string name="swara_mood_chill">Santai</string>
+    <string name="swara_mood_focus">Fokus</string>
+    <string name="swara_mood_energy">Energi</string>
+    <string name="swara_mood_local">Lokal</string>
+    <string name="swara_quick_downloaded">Diunduh</string>
+    <string name="swara_quick_favorites">Favorit</string>
+    <string name="swara_profile_edit">Edit profil</string>
+    <string name="swara_nav_profile">Profil</string>
+    <string name="swara_tv_output_active">Memutar di Swara TV · Lirik sinkron real-time</string>
+    <string name="swara_tv_output_ready">Ketuk untuk putar di Swara TV + remote &amp; lirik</string>
 </resources>

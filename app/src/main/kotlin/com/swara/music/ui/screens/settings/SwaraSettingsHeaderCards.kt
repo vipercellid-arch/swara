@@ -1,0 +1,306 @@
+// SwaraSettingsHeaderCards.kt — Swara v2.5.0 Top Google Drive Card & Reusable Kaca Swara / Cahaya Sampul Card
+package com.swara.music.ui.screens.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.swara.music.backup.CloudBackupStep
+import com.swara.music.backup.CloudKind
+import com.swara.music.constants.SwaraGlassClarityKey
+import com.swara.music.constants.SwaraGlassModeKey
+import com.swara.music.ui.screens.settings.integrations.backup.BackupRoute
+import com.swara.music.ui.theme.activeSwaraFontFamily
+import com.swara.music.ui.theme.rememberSwaraPalette
+import com.swara.music.utils.rememberPreference
+import com.swara.music.viewmodels.CloudBackupViewModel
+
+@Composable
+internal fun SwaraSettingsOverviewCards(
+    navController: NavController,
+    openRoute: (String) -> Unit,
+) {
+    val pal = rememberSwaraPalette()
+    val font = activeSwaraFontFamily()
+    val backupVm: CloudBackupViewModel = hiltViewModel()
+    val account by backupVm.account.collectAsState()
+    val step by backupVm.step.collectAsState()
+    val busy = step != CloudBackupStep.Idle
+    val driveConnected = account?.kind == CloudKind.GoogleDrive
+
+    val cardBg = if (pal.isLight) Color.White.copy(alpha = 0.94f) else pal.card.copy(alpha = 0.90f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Top Google Drive 1-File Cloud Sync Card (clean & focused — asisten lama removed, Kaca Swara moved to Kustomisasi)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(cardBg)
+                .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+                .clickable { openRoute(BackupRoute) }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (driveConnected) Color(0xFF10B981).copy(alpha = 0.16f)
+                            else pal.cardElevated,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = if (driveConnected) Icons.Rounded.CloudDone else Icons.Rounded.CloudSync,
+                        contentDescription = null,
+                        tint = if (driveConnected) Color(0xFF10B981) else pal.textPrimary,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Cadangan Google Drive",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.5.sp,
+                        color = pal.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (driveConnected) {
+                            account?.name?.takeIf { it.isNotBlank() }?.let { "$it · 1 File Sinkronisasi Otomatis" }
+                                ?: "Terhubung · 1 File Sinkronisasi Otomatis"
+                        } else {
+                            "Belum terhubung · Ketuk untuk masuk Google Drive"
+                        },
+                        fontFamily = font,
+                        fontSize = 12.sp,
+                        color = pal.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(pal.accentBg)
+                        .clickable(enabled = !busy) {
+                            if (driveConnected) backupVm.backUpNow()
+                            else openRoute(BackupRoute)
+                        }
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text(
+                        text = if (busy) "Memproses..." else if (driveConnected) "Cadangkan" else "Hubungkan",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = pal.accentText,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(pal.cardElevated)
+                        .border(1.dp, pal.cardBorder, RoundedCornerShape(999.dp))
+                        .clickable(enabled = !busy) { openRoute(BackupRoute) }
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text(
+                        text = "Pulihkan",
+                        fontFamily = font,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = pal.textPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Kaca Swara (Liquid Glass) & Cahaya Sampul (Top & Bottom Only) Control Card.
+ * Placed inside Kustomisasi (CustomisationScreen) in Swara v2.5.0.
+ */
+@Composable
+fun SwaraGlassAndGlowCard(modifier: Modifier = Modifier) {
+    val pal = rememberSwaraPalette()
+    val font = activeSwaraFontFamily()
+    val (glassMode, setGlassMode) = rememberPreference(SwaraGlassModeKey, defaultValue = "glass")
+    val (glassClarity, setGlassClarity) = rememberPreference(SwaraGlassClarityKey, defaultValue = 0.55f)
+    val (_, setLiquidGlassPref) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = true)
+    val (_, setDisableBlurPref) = rememberPreference(com.swara.music.constants.DisableBlurKey, defaultValue = false)
+    val cardBg = if (pal.isLight) Color.White.copy(alpha = 0.94f) else pal.card.copy(alpha = 0.90f)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(cardBg)
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Layers,
+                contentDescription = null,
+                tint = pal.textPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = "Mode Permukaan",
+                fontFamily = font,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = pal.textPrimary,
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SwaraSegmentChip(
+                label = "Mode Glass",
+                selected = glassMode != "solid",
+                onClick = {
+                    setGlassMode("glass")
+                    setLiquidGlassPref(true)
+                    setDisableBlurPref(false)
+                    com.swara.music.ui.theme.SwaraThemeState.glassMode = "glass"
+                },
+                modifier = Modifier.weight(1f),
+            )
+            SwaraSegmentChip(
+                label = "Mode Classic",
+                selected = glassMode == "solid",
+                onClick = {
+                    setGlassMode("solid")
+                    setLiquidGlassPref(false)
+                    com.swara.music.ui.theme.SwaraThemeState.glassMode = "solid"
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        if (glassMode != "solid") {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Bening", fontFamily = font, fontSize = 11.5.sp, color = pal.textSecondary)
+                    Text(
+                        text = "Kejernihan Kaca · ${(glassClarity * 100).toInt()}%",
+                        fontFamily = font,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.5.sp,
+                        color = pal.textPrimary,
+                    )
+                    Text("Buram", fontFamily = font, fontSize = 11.5.sp, color = pal.textSecondary)
+                }
+                Slider(
+                    value = glassClarity,
+                    onValueChange = { setGlassClarity(it) },
+                    valueRange = 0f..1f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = pal.textPrimary,
+                        activeTrackColor = pal.textPrimary,
+                        inactiveTrackColor = pal.cardBorder,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwaraSegmentChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pal = rememberSwaraPalette()
+    val font = activeSwaraFontFamily()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) pal.accentBg else pal.cardElevated)
+            .border(
+                width = 1.dp,
+                color = if (selected) Color.Transparent else pal.cardBorder,
+                shape = RoundedCornerShape(999.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = font,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 12.sp,
+            color = if (selected) pal.accentText else pal.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

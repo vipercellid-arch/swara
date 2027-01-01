@@ -1403,22 +1403,22 @@ class MusicService :
             getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
 
+        var lastFallbackKickMs = 0L
         hapticAudioProcessor = HapticAudioProcessor { amplitude, isBassKick ->
             scope.launch(Dispatchers.Default) {
-                delay(150)
+                delay(120)
                 try {
                     if (hapticVibrator.hasVibrator()) {
-                        val scale = (amplitude / 255f).coerceIn(0.01f, 1f)
+                        val safeAmp = amplitude.coerceIn(45, 255)
+                        val scale = (safeAmp / 255f).coerceIn(0.15f, 1f)
 
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             if (isBassKick && hapticVibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)) {
-
                                 val effect = VibrationEffect.startComposition()
                                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale)
                                     .compose()
                                 hapticVibrator.vibrate(effect)
                             } else if (hapticVibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK)) {
-
                                 val effect = VibrationEffect.startComposition()
                                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, scale)
                                     .compose()
@@ -1429,15 +1429,31 @@ class MusicService :
                                     .compose()
                                 hapticVibrator.vibrate(effect)
                             } else if (hapticVibrator.hasAmplitudeControl()) {
-                                hapticVibrator.vibrate(VibrationEffect.createOneShot(20, amplitude))
+                                hapticVibrator.vibrate(VibrationEffect.createOneShot(if (isBassKick) 24L else 14L, safeAmp))
+                            } else if (isBassKick) {
+                                val now = System.currentTimeMillis()
+                                if (now - lastFallbackKickMs >= 140L) {
+                                    lastFallbackKickMs = now
+                                    hapticVibrator.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
+                                }
                             }
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hapticVibrator.hasAmplitudeControl()) {
-                            hapticVibrator.vibrate(VibrationEffect.createOneShot(20, amplitude))
-                        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && isBassKick) {
-                            // Android 7 has no VibrationEffect, so it gets a plain buzz on the kick only.
-                            // Newer phones without amplitude control stay silent, as they always have.
-                            @Suppress("DEPRECATION")
-                            hapticVibrator.vibrate(20)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            if (hapticVibrator.hasAmplitudeControl()) {
+                                hapticVibrator.vibrate(VibrationEffect.createOneShot(if (isBassKick) 24L else 14L, safeAmp))
+                            } else if (isBassKick) {
+                                val now = System.currentTimeMillis()
+                                if (now - lastFallbackKickMs >= 140L) {
+                                    lastFallbackKickMs = now
+                                    hapticVibrator.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
+                                }
+                            }
+                        } else if (isBassKick) {
+                            val now = System.currentTimeMillis()
+                            if (now - lastFallbackKickMs >= 140L) {
+                                lastFallbackKickMs = now
+                                @Suppress("DEPRECATION")
+                                hapticVibrator.vibrate(20)
+                            }
                         }
                     }
                 } catch (e: Exception) {

@@ -72,7 +72,7 @@ fun AboutPreviewCard(about: SongAbout, onOpen: () -> Unit) {
                     }
                     shownText != null -> Text(
                         text = shownText,
-                        color = Color.White,
+                        color = com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                         fontSize = 14.sp,
                         lineHeight = PreviewLineHeight,
                         fontWeight = FontWeight.SemiBold,

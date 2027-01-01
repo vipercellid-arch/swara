@@ -271,7 +271,7 @@ private fun BoxScope.BannerBlurBand(
         if (atTop) {
             Brush.verticalGradient(0f to Color.Black, 0.35f to Color.Black.copy(alpha = 0.85f), 1f to Color.Transparent)
         } else {
-            Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.85f), 1f to Color.Black)
+            Brush.verticalGradient(0f to Color.Transparent, 0.55f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black).copy(alpha = 0.88f), 1f to (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF3F4F8) else Color.Black))
         }
     }
     // high quality on android 13+ grows the blur toward the edge in one pass; a faded fixed blur bloomed around bright parts
@@ -379,7 +379,7 @@ internal fun ArtistName(
             Text(
                 text = name,
                 style = ArtistNameStyle,
-                color = Color.White,
+                color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

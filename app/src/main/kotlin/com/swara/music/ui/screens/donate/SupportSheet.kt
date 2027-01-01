@@ -85,7 +85,7 @@ private fun SupportSheetContent() {
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-1).sp,
                 textAlign = TextAlign.Center,
-                color = Color.White,
+                color = com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
             )
             Spacer(Modifier.height(14.dp))
             Text(

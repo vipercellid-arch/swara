@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swara.music.ui.player.menu.MenuOnSurface
 import com.swara.music.ui.player.menu.MenuRowSurface
 
 @Composable
@@ -108,7 +109,7 @@ internal fun MenuItemRow(
                 modifier = Modifier.size(SheetIconSize),
             ) {
                 CompositionLocalProvider(
-                    LocalContentColor provides Color.White.copy(alpha = contentAlpha),
+                    LocalContentColor provides MenuOnSurface.copy(alpha = contentAlpha),
                 ) {
                     icon()
                 }
@@ -121,7 +122,7 @@ internal fun MenuItemRow(
                 MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White.copy(alpha = contentAlpha),
+                    color = MenuOnSurface.copy(alpha = contentAlpha),
                 )
             ) {
                 title()

@@ -71,16 +71,13 @@ internal fun BackupScheduleCards(connected: Boolean) {
     }
     Spacer(Modifier.height(12.dp))
     StorageCardColumn {
-        CardHeader(icon = R.drawable.history, title = stringResource(R.string.backup_keep)) {
-            Text(pluralStringResource(R.plurals.backup_keep_count, keep, keep), style = storageText(15f, FontWeight.Bold))
+        CardHeader(icon = R.drawable.cloud, title = "Sinkronisasi 1 File Tunggal") {
+            Text("Aktif", style = storageText(14f, FontWeight.Bold))
         }
-        Spacer(Modifier.height(12.dp))
-        StepSlider(steps = CloudBackupSchedule.KeepSteps, value = keep, onValueChange = onKeepChange)
-        EndLabels(CloudBackupSchedule.KeepSteps.first().toString(), CloudBackupSchedule.KeepSteps.last().toString())
         Text(
-            stringResource(R.string.backup_keep_note),
+            "Swara menyimpan 1 file cadangan terbaru (swara-cloud-sync.zip) yang terus diperbarui di tempat. Perangkat lain pada akun Google yang sama otomatis tersinkronisasi saat cadangan baru tersedia.",
             style = storageText(13f, FontWeight.Medium, StorageMuted, -0.2f),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

@@ -70,7 +70,28 @@ class CloudBackupViewModel @Inject constructor(
         }
     }
 
-    fun isConfigured(kind: CloudKind): Boolean = kind == CloudKind.WebDav || signIn.isConfigured(kind)
+    fun isConfigured(kind: CloudKind): Boolean = kind == CloudKind.GoogleDrive || kind == CloudKind.WebDav || signIn.isConfigured(kind)
+
+    private val _deviceName = MutableStateFlow(manager.customDeviceLabel)
+    val deviceName: StateFlow<String> = _deviceName.asStateFlow()
+
+    fun renameDevice(newName: String) {
+        manager.renameDevice(newName)
+        _deviceName.value = manager.customDeviceLabel
+    }
+
+    fun connectGoogleDrive(email: String, accessToken: String, autoRestoreIfFound: Boolean = true) {
+        viewModelScope.launch {
+            manager.connectGoogleDrive(email, accessToken)
+            if (autoRestoreIfFound) {
+                val restored = manager.syncIfRemoteNewer(forceIfPresent = true)
+                if (restored != null) {
+                    delay(1_100)
+                    TransferRestore.restartToFinish(context)
+                }
+            }
+        }
+    }
 
     suspend fun loginUri(kind: CloudKind): Uri = signIn.loginUri(kind)
 

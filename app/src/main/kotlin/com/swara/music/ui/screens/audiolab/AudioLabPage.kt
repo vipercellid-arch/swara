@@ -362,7 +362,7 @@ internal fun LabBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             painter = painterResource(R.drawable.arrow_back_ios),
             contentDescription = stringResource(R.string.lab_back),
-            tint = Color.White,
+            tint = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White,
             modifier = Modifier.size(15.dp),
         )
     }
@@ -373,7 +373,7 @@ private fun Modifier.dotGrid(): Modifier = drawWithCache {
     val step = 12.dp.toPx().roundToInt().coerceAtLeast(2)
     val tile = ImageBitmap(step, step)
     val paint = Paint().apply {
-        color = Color.White.copy(alpha = 0.06f)
+        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A).copy(alpha = 0.085f) else Color.White.copy(alpha = 0.075f)
         isAntiAlias = true
     }
     androidx.compose.ui.graphics.Canvas(tile).drawCircle(Offset(step / 2f, step / 2f), 0.9.dp.toPx(), paint)

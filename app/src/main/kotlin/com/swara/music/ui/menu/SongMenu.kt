@@ -270,7 +270,7 @@ fun SongMenu(
         trailing = {
             SheetHeaderButton(
                 icon = if (song.song.liked) R.drawable.favorite else R.drawable.favorite_border,
-                tint = if (song.song.liked) MaterialTheme.colorScheme.error else Color.White,
+                tint = if (song.song.liked) MaterialTheme.colorScheme.error else com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                 onClick = {
                     val s = song.song.toggleLike()
                     database.query {

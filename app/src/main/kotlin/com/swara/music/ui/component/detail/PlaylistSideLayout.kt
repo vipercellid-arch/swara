@@ -143,8 +143,14 @@ internal fun PlaylistSideBySide(
                     .fillMaxSize()
                     .glassRoot(glassState, isActive = { modeBar != null }),
             ) {
+                val playlistStyleSide by com.swara.music.utils.rememberEnumPreference(
+                    com.swara.music.constants.PlaylistStyleKey,
+                    defaultValue = com.swara.music.constants.PlaylistStyle.CANVAS,
+                )
                 Box(modifier = Modifier.width(coverWidth).fillMaxHeight()) {
-                    SideCover(coverUrl = coverUrl, cover = cover, background = background)
+                    if (playlistStyleSide != com.swara.music.constants.PlaylistStyle.STUDIO) {
+                        SideCover(coverUrl = coverUrl, cover = cover, background = background)
+                    }
                 }
                 LazyColumn(
                     state = lazyListState,

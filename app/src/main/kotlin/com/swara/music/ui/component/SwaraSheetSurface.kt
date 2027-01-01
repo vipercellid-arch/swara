@@ -78,16 +78,15 @@ fun SwaraSheetSurface(
             frostedBlur = frostedBlur,
             onClosed = { currentOnDismiss() },
         ) {
-            val (disableBlurNow) = rememberPreference(DisableBlurKey, defaultValue = true)
-            val (liquidGlassNow) = rememberPreference(com.swara.music.constants.LiquidGlassKey, defaultValue = false)
-            val glassNow = frostedBlur && !disableBlurNow && liquidGlassNow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val (swaraGlassModeNow) = rememberPreference(com.swara.music.constants.SwaraGlassModeKey, defaultValue = "glass")
+            val glassNow = frostedBlur && swaraGlassModeNow != "solid" 
             val lightNow = MaterialTheme.colorScheme.background.luminance() > 0.5f
             val primaryText = if (lightNow) Color(0xFF111114) else Color.White
             val secondaryText = if (lightNow) Color(0xFF52525B) else Color(0xFF9CA3AF)
             val pillBg = if (glassNow) {
                 if (lightNow) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.11f)
             } else {
-                if (lightNow) Color(0xFFECEEF2) else Color(0xFF1D1D26)
+                if (lightNow) Color(0xFFECEEF2) else Color(0xFF1C1C1C)
             }
             val pillBorder = if (glassNow) {
                 if (lightNow) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.14f)

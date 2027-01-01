@@ -88,6 +88,12 @@ import com.swara.music.ui.screens.setup.onboarding.idCardName
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.ui.utils.stableSystemBars
 import com.swara.music.viewmodels.ListenTotal
+import android.text.format.DateUtils
+import androidx.compose.foundation.border
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.swara.music.ui.screens.settings.integrations.backup.BackupRoute
+import com.swara.music.ui.theme.SwaraThemeState
+import com.swara.music.viewmodels.CloudBackupViewModel
 import com.swara.music.viewmodels.UserProfileViewModel
 
 internal val ProfilePhotoSize = 98.dp
@@ -213,7 +219,12 @@ internal fun UserProfilePage(
         )
         Spacer(Modifier.height(24.dp))
         ListensRow(state, viewModel, onOpenStats = { navController.navigate("stats") })
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(18.dp))
+        ProfileCloudSyncCard(
+            state = state,
+            onOpenBackup = { navController.navigate(BackupRoute) },
+        )
+        Spacer(Modifier.height(26.dp))
         RecentSection(state, viewModel, navController)
         Spacer(Modifier.height(24.dp))
         PlaylistsSection(state, viewModel, navController)
@@ -550,5 +561,95 @@ private fun ArtistsSection(state: ProfileMorphState, viewModel: UserProfileViewM
                     },
                 ),
         )
+    }
+}
+
+
+/** Swara v2.3.5: Compact Google Drive Cloud Sync card in Profil tab (connected & signed-out states). */
+@Composable
+private fun ProfileCloudSyncCard(
+    state: ProfileMorphState,
+    onOpenBackup: () -> Unit,
+    cloudViewModel: CloudBackupViewModel = hiltViewModel(),
+) {
+    val account by cloudViewModel.account.collectAsState()
+    val isLight = SwaraThemeState.isLight
+    val cardBg = if (isLight) Color.White else ListensCardGrey
+    val borderCol = Color.Transparent
+    val titleCol = com.swara.music.ui.screens.audiolab.LabColors.Primary
+    val subCol = if (isLight) Color(0xFF52525B) else Color(0xFF9CA3AF)
+    val badgeBg = if (account != null) Color(0xFF0F766E).copy(alpha = if (isLight) 0.14f else 0.24f) else Color(0xFF2563EB).copy(alpha = if (isLight) 0.12f else 0.22f)
+    val badgeFg = if (account != null) (if (isLight) Color(0xFF0F766E) else Color(0xFF5EEAD4)) else (if (isLight) Color(0xFF1D4ED8) else Color(0xFF93C5FD))
+
+    val subtitle = account?.let { acc ->
+        val synced = if (acc.lastBackupAt > 0L) {
+            "Disinkronkan " + DateUtils.getRelativeTimeSpanString(acc.lastBackupAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        } else {
+            "Siap mencadangkan"
+        }
+        "${acc.kind.label} · ${acc.name} · $synced"
+    } ?: "Belum terhubung · Ketuk untuk hubungkan Google Drive"
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .reveal(state, row = 2)
+            .padding(horizontal = HomeContentInset)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(cardBg)
+            .border(0.dp, borderCol, RoundedCornerShape(18.dp))
+            .clickable(onClick = onOpenBackup)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(badgeBg),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.cloud),
+                contentDescription = null,
+                tint = badgeFg,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (account != null) "Cadangan Cloud Aktif" else "Cadangan Cloud",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.5.sp,
+                color = titleCol,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                color = subCol,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(badgeBg)
+                .padding(horizontal = 11.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = if (account != null) "Kelola" else "Hubungkan",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = badgeFg,
+            )
+        }
     }
 }

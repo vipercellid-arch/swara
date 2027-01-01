@@ -250,7 +250,7 @@ fun YouTubeAlbumMenu(
         trailing = {
             SheetHeaderButton(
                 icon = if (album?.album?.bookmarkedAt != null) R.drawable.favorite else R.drawable.favorite_border,
-                tint = if (album?.album?.bookmarkedAt != null) MaterialTheme.colorScheme.error else Color.White,
+                tint = if (album?.album?.bookmarkedAt != null) MaterialTheme.colorScheme.error else com.swara.music.ui.theme.rememberSwaraPalette().textPrimary,
                 onClick = {
                     database.query {
                         album?.album?.toggleLike()?.let(::update)

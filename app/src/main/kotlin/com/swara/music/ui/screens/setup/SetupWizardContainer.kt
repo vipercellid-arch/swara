@@ -74,27 +74,8 @@ fun SetupWizardContainer(
     val effectiveProgress = overlayProgress.value * dragProgress
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val screenHeight = maxHeight
-        val backgroundTopEdge = topInset + 8.dp
-
-        val foregroundTopEdge = if (isStacked) 0.dp else backgroundTopEdge + 12.dp
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val scale = 1f - 0.08f * effectiveProgress
-                    scaleX = scale
-                    scaleY = scale
-
-                    val targetTranslationY = topInset.toPx() + 8.dp.toPx() - (size.height * 0.04f)
-                    translationY = targetTranslationY * effectiveProgress
-
-                    clip = true
-                    val radius = (32f * effectiveProgress).coerceAtLeast(0f)
-                    shape = RoundedCornerShape(radius.dp.toPx())
-                }
-        ) {
+        val pal = com.swara.music.ui.theme.rememberSwaraPalette()
+        Box(modifier = Modifier.fillMaxSize()) {
             content()
         }
 
@@ -103,18 +84,17 @@ fun SetupWizardContainer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = effectiveProgress.coerceIn(0f, 1f) }
-                    .background(Color.Black.copy(alpha = 0.7f * effectiveProgress))
+                    .background(pal.bg)
                     .backdropClick()
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = foregroundTopEdge * effectiveProgress)
                     .graphicsLayer {
+                        alpha = overlayProgress.value.coerceIn(0f, 1f)
                         val inverseProgress = 1f - overlayProgress.value
-
-                        translationY = inverseProgress * (size.height * 1.15f) + dragOffsetY
+                        translationY = inverseProgress * (size.height * 0.12f)
                     }
             ) {
                 SetupWizardScreen(
