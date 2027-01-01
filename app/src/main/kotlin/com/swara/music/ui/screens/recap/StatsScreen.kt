@@ -808,12 +808,13 @@ fun StatsScreen(navController: NavController) {
 
                 // 7b. Swara v2.6.0: Kartu Karakter Musikmu (tepat di bawah Album Teratas)
                 item(key = "cosmicCharacterCard") {
-                    val peakHour = s.peakHour
+                    val peakHour = remember(s.hourMs) {
+                        s.hourMs.indices.maxByOrNull { s.hourMs[it] } ?: 20
+                    }
                     val cosmicChar = remember(peakHour) { resolveCosmicCharacter(peakHour) }
                     SwaraCosmicCharacterCard(
                         character = cosmicChar,
-                        isLight = pal.isLight,
-                        onOpenWrap = { showWrapStory = true },
+                        forceDark = !pal.isLight,
                     )
                 }
 

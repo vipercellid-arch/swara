@@ -110,11 +110,11 @@ fun MochyTheme(
         if (fontConfig.global.fontId == FONT_INTER) null else fam
     }
     val resolvedHeadingFam = remember(fontConfig.heading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
-        val id = if (fontConfig.heading.fontId == FONT_INHERIT) fontConfig.global.fontId else fontConfig.heading.fontId
+        val id = if (fontConfig.heading.fontId == FONT_SAME_AS_GLOBAL) fontConfig.global.fontId else fontConfig.heading.fontId
         if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
     }
-    val resolvedSubFam = remember(fontConfig.subheading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
-        val id = if (fontConfig.subheading.fontId == FONT_INHERIT) fontConfig.global.fontId else fontConfig.subheading.fontId
+    val resolvedSubFam = remember(fontConfig.subHeading.fontId, fontConfig.global.fontId, fontConfig.importedPath, fontConfig.importedName) {
+        val id = if (fontConfig.subHeading.fontId == FONT_SAME_AS_GLOBAL) fontConfig.global.fontId else fontConfig.subHeading.fontId
         if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
     }
     androidx.compose.runtime.SideEffect {

@@ -1346,12 +1346,12 @@ fun HomeScreen(
                     HomeStyle.BENTO -> {
                         item(key = "hero_bento", contentType = "hero_bento") {
                             val featured = remember(startListeningSongs, mostPlayedSongsForHome, lastPlayedSong) {
-                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome.firstOrNull()
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome?.firstOrNull()
                             }
                             com.swara.music.ui.component.SwaraBentoHomeTop(
                                 featuredSong = featured,
                                 recentSongs = startListeningSongs,
-                                likedCount = mostPlayedSongsForHome.size.coerceAtLeast(startListeningSongs.size),
+                                likedCount = (mostPlayedSongsForHome?.size ?: 0).coerceAtLeast(startListeningSongs.size),
                                 onPlaySong = { song ->
                                     playerConnection.playQueue(
                                         YouTubeQueue.radio(song.toMediaMetadata())
@@ -1359,7 +1359,7 @@ fun HomeScreen(
                                 },
                                 onOpenLiked = { navController.navigate("auto_playlist/liked") },
                                 onShuffleMix = {
-                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
                                     if (pool.isNotEmpty()) {
                                         playerConnection.playQueue(
                                             ListQueue(
@@ -1376,7 +1376,7 @@ fun HomeScreen(
                     HomeStyle.SHOWCASE -> {
                         item(key = "hero_showcase", contentType = "hero_showcase") {
                             val featured = remember(startListeningSongs, mostPlayedSongsForHome) {
-                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome.firstOrNull()
+                                startListeningSongs.firstOrNull() ?: mostPlayedSongsForHome?.firstOrNull()
                             }
                             com.swara.music.ui.component.SwaraShowcaseHomeTop(
                                 featuredSong = featured,
@@ -1386,7 +1386,7 @@ fun HomeScreen(
                                     )
                                 },
                                 onShuffleAll = {
-                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
                                     if (pool.isNotEmpty()) {
                                         playerConnection.playQueue(
                                             ListQueue(
@@ -1431,7 +1431,7 @@ fun HomeScreen(
                                 onOpenDownloads = { navController.navigate("auto_playlist/downloaded") },
                                 onOpenLiked = { navController.navigate("auto_playlist/liked") },
                                 onShuffleMix = {
-                                    val pool = (startListeningSongs + mostPlayedSongsForHome).distinctBy { it.id }.shuffled()
+                                    val pool = (startListeningSongs + mostPlayedSongsForHome.orEmpty()).distinctBy { it.id }.shuffled()
                                     if (pool.isNotEmpty()) {
                                         playerConnection.playQueue(
                                             ListQueue(
