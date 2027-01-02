@@ -101,7 +101,7 @@ internal fun ImportModePage(
             OnbChoiceCard(
                 icon = painterResource(R.drawable.cloud),
                 title = "Login dengan Akun Google",
-                description = "Masuk ke akun Google Drive untuk langsung memulihkan pustaka, playlist, statistik, & font Swara milikmu.",
+                description = "Otomatis memulihkan pustaka lagu, playlist, statistik, & Swara Pet tanpa menimpa pengaturan UI.",
                 onClick = onDeviceTransfer,
             )
             OnbChoiceCard(

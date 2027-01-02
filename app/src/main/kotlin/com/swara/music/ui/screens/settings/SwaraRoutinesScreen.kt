@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.navigation.NavController
 import com.swara.music.LocalDatabase
 import com.swara.music.R
@@ -450,6 +451,10 @@ private fun RoutineEditorGlassSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+    val dialogView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        (dialogView.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+    }
     MenuSheetSurface(onDismiss = onDismiss, halfDetent = 0.86f, fullDetent = 0.94f) { _ ->
         val close = LocalMenuSheetClose.current
         Column(

@@ -64,7 +64,7 @@ import com.swara.music.ui.theme.InterFontFamily
 import kotlin.math.roundToInt
 import com.swara.music.ui.component.RemoteFocus
 
-internal val StorageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xECFFFFFF) else Color(0xE0181A22)
+internal val StorageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xCCFFFFFF) else Color(0xB8181B24)
 internal val StorageTrack: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE2E5EE) else Color(0xFF2E3038)
 internal val StorageMuted = Color(0xFF8E8E93)
 internal val StorageDanger = Color(0xFFF07A70)

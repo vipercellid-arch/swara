@@ -32,6 +32,7 @@ import com.swara.music.constants.LyricsMotionStyle
 import com.swara.music.constants.LyricsMotionStyleKey
 import com.swara.music.constants.LyricsRomanizeAsMainKey
 import com.swara.music.constants.NotificationLyricsKey
+import com.swara.music.constants.AutoPlayInlineVideo16x9Key
 import com.swara.music.constants.PlayVideoBackgroundKey
 import com.swara.music.constants.ShowFormatBadgeKey
 import com.swara.music.constants.ShowFormatSampleRateKey
@@ -185,42 +186,31 @@ private fun lyricsItems(): List<SettingsItem> {
 
 @Composable
 private fun videoItems(): List<SettingsItem> {
-    val (playVideoBackground, onPlayVideoBackgroundChange) = rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
+    val (autoPlay16x9, onAutoPlay16x9Change) = rememberPreference(AutoPlayInlineVideo16x9Key, defaultValue = false)
     val (lyricsSync, onLyricsSyncChange) = rememberPreference(YtVideoBackgroundLyricsSyncKey, defaultValue = true)
-    val (disableVideoAutoplay, onDisableVideoAutoplayChange) = rememberPreference(DisableVideoAutoplayKey, defaultValue = false)
     val (studioForVideos, onStudioForVideosChange) = rememberPreference(StudioForVideosKey, defaultValue = false)
     return listOf(
         switchItem(
-            key = "Always enable Youtube background",
-            title = stringResource(R.string.appearance_youtube_background),
-            description = stringResource(R.string.appearance_youtube_background_desc),
+            key = "Auto-play 16:9 inline video",
+            title = "Otomatis putar Video 16:9 saat tersedia",
+            description = "Langsung beralih ke bingkai video 16:9 tanpa memotong cover 1:1",
             icon = painterResource(R.drawable.slow_motion_video),
-            checked = playVideoBackground,
-            onCheckedChange = onPlayVideoBackgroundChange,
+            checked = autoPlay16x9,
+            onCheckedChange = onAutoPlay16x9Change,
         ),
-        // right under the background switch it belongs to, a sub row only joins the row just above it
         switchItem(
             key = "Timestamp matching",
             title = stringResource(R.string.appearance_timestamp_matching),
-            description = stringResource(R.string.appearance_timestamp_matching_desc),
+            description = "Selaraskan waktu video musik 16:9 dengan audio lagu secara akurat",
             icon = painterResource(R.drawable.lyrics),
             checked = lyricsSync,
             onCheckedChange = onLyricsSyncChange,
-            subOptionOf = playVideoBackground,
         ),
         videoQualityItem(),
         switchItem(
-            key = "Disable auto-playing YouTube video",
-            title = stringResource(R.string.settings_disable_video_autoplay),
-            description = stringResource(R.string.settings_disable_video_autoplay_desc),
-            icon = painterResource(R.drawable.slow_motion_video),
-            checked = disableVideoAutoplay,
-            onCheckedChange = onDisableVideoAutoplayChange,
-        ),
-        switchItem(
             key = "Studio version for music videos",
-            title = stringResource(R.string.settings_studio_for_videos),
-            description = stringResource(R.string.settings_studio_for_videos_desc),
+            title = "Versi studio untuk video musik",
+            description = "Gunakan audio versi studio resmi yang bersih tanpa intro atau efek suara MV",
             icon = painterResource(R.drawable.music_note),
             checked = studioForVideos,
             onCheckedChange = onStudioForVideosChange,

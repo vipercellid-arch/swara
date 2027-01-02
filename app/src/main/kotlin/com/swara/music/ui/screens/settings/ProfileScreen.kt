@@ -492,22 +492,10 @@ fun ProfileScreen(navController: NavController) {
                                 style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.Normal, color = secondaryText),
                             )
                         }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color(0xFFF97316).copy(alpha = if (isLight) 0.15f else 0.22f))
-                                .border(1.dp, Color(0xFFF97316).copy(alpha = if (isLight) 0.42f else 0.55f), CircleShape)
-                                .padding(horizontal = 13.dp, vertical = 7.dp),
-                        ) {
-                            Text(
-                                text = "🔥 ${petProfile.streakDays.coerceAtLeast(1)} Hari",
-                                fontFamily = activeFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.5.sp,
-                                color = if (isLight) Color(0xFFC2410C) else Color(0xFFFDBA74),
-                            )
-                        }
+                        com.swara.music.ui.component.SwaraPetLivingFlameStreakBadge(
+                            profile = petProfile,
+                            onClick = { showPetDialog = true },
+                        )
                     }
 
                     // Kartu Pola Dengar & Total Waktu Mendengarkan

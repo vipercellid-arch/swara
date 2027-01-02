@@ -23,6 +23,8 @@ import androidx.media3.common.VideoSize
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.source.MediaSource
@@ -284,6 +286,7 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
 
     private fun buildPlayer(): ExoPlayer =
         ExoPlayer.Builder(appContext)
+            .setTrackSelector(DefaultTrackSelector(appContext, AdaptiveTrackSelection.Factory()))
             .setLooper(handler.looper)
             .setLoadControl(
                 DefaultLoadControl.Builder()
@@ -294,13 +297,13 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
             .apply {
                 volume = 0f
                 // a video shorter than the song starts over rather than freezing on its last frame
-                repeatMode = Player.REPEAT_MODE_ONE
-                videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+                repeatMode = Player.REPEAT_MODE_OFF
+                videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
                 owner?.let { surfaces[it] }?.let(::setVideoSurface)
                 addListener(listener)
             }
 
-    private fun capLines() = if (quality == VideoQuality.AUTO) autoCap else quality.shortSide
+    private fun capLines() = if (quality == VideoQuality.AUTO) maxOf(autoCap, 1080) else quality.shortSide
 
     private fun applyQuality(p: ExoPlayer) {
         val s = streams ?: return
@@ -310,7 +313,7 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
             .setMaxVideoSize(top?.width ?: Int.MAX_VALUE, top?.height ?: Int.MAX_VALUE)
             // exoplayer drops every size bigger than the screen by itself, so a 1080p phone never played 1440p or 4k
             .clearViewportSizeConstraints()
-            // a picked size stays put; auto is free to drop when the connection slows and climb back after
+            .apply { if (quality == VideoQuality.AUTO) clearOverridesOfType(C.TRACK_TYPE_VIDEO) }
             .setForceHighestSupportedBitrate(quality != VideoQuality.AUTO)
             .build()
     }
@@ -354,7 +357,7 @@ class YouTubeVideoSession internal constructor(context: Context, val videoId: St
             return
         }
         val drift = p.currentPosition - expected
-        if (abs(drift) > HardSyncMs) {
+        if (abs(drift) > maxOf(HardSyncMs, 2600L)) {
             // aimed ahead by however long the last seeks took to load, so it lands in step instead of behind
             val lead = if (playing) (seekLatencyMs * songSpeed).toLong().coerceIn(0L, MaxLeadMs) else 0L
             seekStartedAt = now

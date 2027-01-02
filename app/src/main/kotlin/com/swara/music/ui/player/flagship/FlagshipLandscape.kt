@@ -1189,7 +1189,9 @@ private fun BoxScope.PhoneSquareCover(
         val isPlayingNow by connection?.isPlaying?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(false) }
         val globalCanvasEnabled by com.swara.music.utils.rememberPreference(com.swara.music.constants.CanvasThumbnailAnimationKey, defaultValue = true)
         val perSongCanvasMap by com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.overrides.collectAsState()
-        val inlineVideoActive by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+        val inlineVideoEnabled by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
+        val inlineVideoFrame by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+        val inlineVideoActive = inlineVideoEnabled || inlineVideoFrame
         val currentMediaId = trackInfo?.mediaId.orEmpty()
         val canvasEnabled = globalCanvasEnabled && !inlineVideoActive &&
             (perSongCanvasMap[currentMediaId] ?: com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.getOverride(ctx, currentMediaId)) != "off"
@@ -1573,26 +1575,7 @@ private fun CoverButtons(
         verticalArrangement = Arrangement.spacedBy(ButtonGap),
         modifier = modifier,
     ) {
-        androidx.compose.animation.AnimatedVisibility(
-            visible = pageOpen,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(180)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) + androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(140)),
-        ) {
-            PressScaleActionButton(
-                icon = if (liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-                tint = if (liked) Color(0xFFE5484D) else Color.White,
-                containerColor = if (liked) Color(0xFFE5484D).copy(alpha = 0.24f) else Color.White.copy(alpha = 0.18f),
-                size = ButtonSize,
-                onClick = {
-                    swaraHaptics.play(if (liked) com.swara.music.ui.haptics.SwaraHaptic.ToggleOff else com.swara.music.ui.haptics.SwaraHaptic.ToggleOn)
-                    likeBurst.likeFromButton(LikeSlot.LYRICS, liked, connection::toggleLike)
-                },
-                modifier = Modifier
-                    .likeButtonTarget(likeBurst, LikeSlot.LYRICS)
-                    .onGloballyPositioned { if (!editing) studioAnchors?.capture(studioAnchors.sideButton, it) }
-                    .then(if (studioPieces != null) Modifier.studioPiece(studioPieces, StudioPieces.SIDE) else Modifier),
-            )
-        }
+        // v2.7.5: Single Like button in main player controls — removed duplicate bottom-left Like button
         PressScaleActionButton(
             icon = R.drawable.expand_less,
             tint = Color.White,

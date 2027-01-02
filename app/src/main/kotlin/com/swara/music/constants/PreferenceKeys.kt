@@ -809,6 +809,19 @@ val BedsideLockScreenKey = booleanPreferencesKey("bedsideLockScreen")
 
 // "not now" on the bedside's lock screen prompt, so it asks once and then leaves it to the sheet
 val BedsideLockPromptDismissedKey = booleanPreferencesKey("bedsideLockPromptDismissed")
+// v2.7.5: Custom Lock Screen Player (Flagship with Synced Lyrics, Turntable, or Off)
+enum class LockScreenPlayerStyle(val label: String) { FLAGSHIP("Flagship"), TURNTABLE("Turntable"), OFF("Off") }
+val LockScreenPlayerStyleKey = stringPreferencesKey("lockScreenPlayerStyle")
+val LockScreenAlwaysOnKey = booleanPreferencesKey("lockScreenAlwaysOn")
+val LockScreenSyncedLyricsKey = booleanPreferencesKey("lockScreenSyncedLyrics")
+
+// v2.7.5: Editable Home section ordering and hidden sections
+val HomeSectionOrderKey = stringPreferencesKey("homeSectionOrder")
+val HomeHiddenSectionsKey = stringPreferencesKey("homeHiddenSections")
+
+// v2.7.5: Unified 16:9 Inline Video auto-play toggle
+val AutoPlayInlineVideo16x9Key = booleanPreferencesKey("autoPlayInlineVideo16x9")
+
 
 // whether a style's rotate button turned it sideways; the same key as before, so a style someone had turned comes back turned
 fun playerStyleRotatedKey(style: PlayerStyle) = booleanPreferencesKey("playerStyleRotated_${style.name}")

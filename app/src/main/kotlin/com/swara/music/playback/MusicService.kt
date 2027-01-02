@@ -88,6 +88,7 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.swara.music.MainActivity
+import com.swara.music.ui.player.lockscreen.LockScreenPlaybackBridge
 import com.swara.music.R
 import com.swara.music.car.CarLyrics
 import com.swara.music.car.CarLyricsPlayer
@@ -773,8 +774,74 @@ class MusicService :
     }
 
 
+    private val lockScreenTriggerReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            val action = intent?.action ?: return
+            if (action == android.content.Intent.ACTION_SCREEN_ON || action == android.content.Intent.ACTION_SCREEN_OFF) {
+                LockScreenPlaybackBridge.launchIfEligible(this@MusicService)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        runCatching {
+            val filter = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_SCREEN_OFF)
+                addAction(android.content.Intent.ACTION_SCREEN_ON)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(lockScreenTriggerReceiver, filter, RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(lockScreenTriggerReceiver, filter)
+            }
+        }
+        LockScreenPlaybackBridge.onTogglePlayPause = {
+            if (player.isPlaying) player.pause() else player.play()
+        }
+        LockScreenPlaybackBridge.onSkipNext = { player.seekToNext() }
+        LockScreenPlaybackBridge.onSkipPrevious = { player.seekToPrevious() }
+        LockScreenPlaybackBridge.onToggleLike = { toggleLike() }
+        scope.launch {
+            while (isRunning) {
+                kotlinx.coroutines.delay(500L)
+                val playing = runCatching { player.isPlaying }.getOrDefault(false)
+                if (!playing) continue
+                val meta = currentMediaMetadata.value
+                val pos = runCatching { player.currentPosition }.getOrDefault(0L)
+                val dur = runCatching { player.duration.coerceAtLeast(0L) }.getOrDefault(0L)
+                val rawLyrics = currentLyrics.value?.lyrics
+                var prevL = ""
+                var currL = ""
+                var nextL = ""
+                if (!rawLyrics.isNullOrBlank()) {
+                    val entries = runCatching { com.swara.music.lyrics.LyricsUtils.parseLyricsCached(rawLyrics) }.getOrNull()
+                    if (!entries.isNullOrEmpty()) {
+                        val idx = entries.indexOfLast { it.time <= pos }
+                        if (idx >= 0) {
+                            currL = entries[idx].text
+                            prevL = entries.getOrNull(idx - 1)?.text.orEmpty()
+                            nextL = entries.getOrNull(idx + 1)?.text.orEmpty()
+                        }
+                    }
+                }
+                LockScreenPlaybackBridge.update {
+                    it.copy(
+                        title = meta?.title ?: it.title,
+                        artist = meta?.artists?.joinToString(", ") { a -> a.name } ?: it.artist,
+                        thumbnailUrl = meta?.thumbnailUrl ?: it.thumbnailUrl,
+                        isPlaying = true,
+                        isLiked = currentSong.value?.song?.liked ?: it.isLiked,
+                        positionMs = pos,
+                        durationMs = dur,
+                        prevLyric = prevL,
+                        activeLyric = currL,
+                        nextLyric = nextL,
+                    )
+                }
+            }
+        }
         isRunning = true
 
 
@@ -4609,6 +4676,7 @@ class MusicService :
 
     override fun onDestroy() {
         isRunning = false
+        runCatching { unregisterReceiver(lockScreenTriggerReceiver) }
 
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         audioOutputs.release()
@@ -5589,6 +5657,16 @@ class MusicService :
             sleepTimer.player = incoming
             incoming.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
+        val meta = currentMediaMetadata.value
+        LockScreenPlaybackBridge.update {
+            it.copy(
+                title = meta?.title ?: it.title,
+                artist = meta?.artists?.joinToString(", ") { a -> a.name } ?: it.artist,
+                thumbnailUrl = meta?.thumbnailUrl ?: it.thumbnailUrl,
+                isPlaying = isPlaying,
+                isLiked = currentSong.value?.song?.liked ?: it.isLiked,
+            )
+        }
         if (::mediaSession.isInitialized) {
             runCatching { onUpdateNotification(mediaSession, isPlaying) }
         }

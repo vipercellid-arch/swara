@@ -462,21 +462,9 @@ fun PlayerActionMenu(
                     )
                 }
 
-                if (onFullVideo != null) {
-                    val isId = java.util.Locale.getDefault().language.equals("in", ignoreCase = true) ||
-                        java.util.Locale.getDefault().language.equals("id", ignoreCase = true)
-                    Spacer(modifier = Modifier.height(SectionGap))
-                    MenuRow(
-                        icon = R.drawable.fullscreen,
-                        title = if (isId) "Video penuh" else "Full video",
-                        onClick = {
-                            onDismiss()
-                            onFullVideo()
-                        },
-                    )
-                }
+                // v2.7.5: Fullscreen video is entered directly via the [ ] icon on the 16:9 inline video frame
 
-                var videoRowsShown = onFullVideo != null
+                var videoRowsShown = false
                 // with videos on, the song's video can be put right: "wrong video?" once one was found, "find video" when none was
                 val videoSong = currentMetadata
                 if (videoSong != null && (videoBackgroundOn || videoSong.isVideoSong)) {

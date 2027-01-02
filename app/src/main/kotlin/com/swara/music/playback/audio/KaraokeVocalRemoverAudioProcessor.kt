@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.nio.ByteBuffer
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -36,29 +37,38 @@ object SwaraKaraokeState {
 }
 
 /**
- * Studio-Grade Stereo-Preserving Karaoke Vocal Remover v3 for ExoPlayer (16-bit Stereo PCM).
+ * Swara v2.7.5 Studio-Grade Real-Time Vocal Remover v4 (16-bit Stereo PCM, zero-latency).
  *
- * Uses 3-band Mid-Side frequency-selective vocal attenuation:
- * - Low Mid (< 240 Hz): preserved 100% so kick & bass stay warm and centered
- * - Vocal Mid (240 Hz - 4200 Hz): smoothly attenuated on Mid channel only
- * - High Air Mid (> 4200 Hz): partially preserved so cymbals/hi-hats stay crisp
- * - Stereo Side (L - R): preserved cleanly with gentle stereo width (+18%) without 180-deg mono collapse
+ * Combines:
+ * 1. Linkwitz-Riley 4th-order cascaded Mid-Side separation (200 Hz low-bass preservation & 5400 Hz upper air)
+ * 2. Center-Dominance Adaptive Spectral Attenuation (cancels centered lead vocals + mono reverb tails)
+ * 3. Dual Vocal Formant Band-Reject Notches (1150 Hz & 2850 Hz) on residual Mid energy so vocals drop
+ *    dramatically at 0% while keeping kick, bass, and stereo instruments punchy and natural.
  */
 @UnstableApi
 class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
 
     private var sampleRate = 44100
 
-    // 2nd-order Butterworth Low-Pass at 240 Hz (separates bass from vocals)
-    private var lpLowB0 = 0f; private var lpLowB1 = 0f; private var lpLowB2 = 0f
-    private var lpLowA1 = 0f; private var lpLowA2 = 0f
-    private var lowX1 = 0f; private var lowX2 = 0f; private var lowY1 = 0f; private var lowY2 = 0f
+    // Cascaded 2x2nd-order Butterworth Low-Pass at 200 Hz (4th-order Linkwitz-Riley bass split)
+    private var lpLow = FloatArray(5)
+    private var low1X1 = 0f; private var low1X2 = 0f; private var low1Y1 = 0f; private var low1Y2 = 0f
+    private var low2X1 = 0f; private var low2X2 = 0f; private var low2Y1 = 0f; private var low2Y2 = 0f
 
-    // 2nd-order Butterworth Low-Pass at 4200 Hz (separates vocals from upper air/cymbals)
-    private var lpHighB0 = 0f; private var lpHighB1 = 0f; private var lpHighB2 = 0f
-    private var lpHighA1 = 0f; private var lpHighA2 = 0f
-    private var highX1 = 0f; private var highX2 = 0f; private var highY1 = 0f; private var highY2 = 0f
+    // Cascaded 2x2nd-order Butterworth Low-Pass at 5400 Hz (upper air split)
+    private var lpHigh = FloatArray(5)
+    private var high1X1 = 0f; private var high1X2 = 0f; private var high1Y1 = 0f; private var high1Y2 = 0f
+    private var high2X1 = 0f; private var high2X2 = 0f; private var high2Y1 = 0f; private var high2Y2 = 0f
 
+    // Dual Vocal Formant Band-Stop Notches (1150 Hz & 2850 Hz) for residual center-vocal suppression
+    private var notch1 = FloatArray(5)
+    private var n1X1 = 0f; private var n1X2 = 0f; private var n1Y1 = 0f; private var n1Y2 = 0f
+    private var notch2 = FloatArray(5)
+    private var n2X1 = 0f; private var n2X2 = 0f; private var n2Y1 = 0f; private var n2Y2 = 0f
+
+    // Fast RMS envelope trackers for adaptive center-dominance cancellation
+    private var midEnv = 1e-5f
+    private var sideEnv = 1e-5f
     private var smoothMix = 0f
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -66,10 +76,10 @@ class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
             return AudioProcessor.AudioFormat.NOT_SET
         }
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(8000)
-        val low = computeButterworthLowPass(sampleRate.toDouble(), 240.0)
-        lpLowB0 = low[0]; lpLowB1 = low[1]; lpLowB2 = low[2]; lpLowA1 = low[3]; lpLowA2 = low[4]
-        val high = computeButterworthLowPass(sampleRate.toDouble(), 4200.0)
-        lpHighB0 = high[0]; lpHighB1 = high[1]; lpHighB2 = high[2]; lpHighA1 = high[3]; lpHighA2 = high[4]
+        lpLow = computeButterworthLowPass(sampleRate.toDouble(), 200.0)
+        lpHigh = computeButterworthLowPass(sampleRate.toDouble(), 5400.0)
+        notch1 = computeNotch(sampleRate.toDouble(), 1150.0, 1.4)
+        notch2 = computeNotch(sampleRate.toDouble(), 2850.0, 1.6)
         resetFilterState()
         return inputAudioFormat
     }
@@ -80,22 +90,50 @@ class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
         val w0 = 2.0 * PI * safeCutoff / fs
         val cosW0 = cos(w0)
         val alpha = sin(w0) / (2.0 * q)
+        val b0 = (1.0 - cosW0) / 2.0
+        val b1 = 1.0 - cosW0
+        val b2 = (1.0 - cosW0) / 2.0
+        val a0 = 1.0 + alpha
+        val a1 = -2.0 * cosW0
+        val a2 = 1.0 - alpha
+        return floatArrayOf(
+            (b0 / a0).toFloat(),
+            (b1 / a0).toFloat(),
+            (b2 / a0).toFloat(),
+            (a1 / a0).toFloat(),
+            (a2 / a0).toFloat(),
+        )
+    }
+
+    private fun computeNotch(fs: Double, freqHz: Double, q: Double): FloatArray {
+        val safeFreq = freqHz.coerceAtMost(fs * 0.45)
+        val w0 = 2.0 * PI * safeFreq / fs
+        val cosW0 = cos(w0)
+        val alpha = sin(w0) / (2.0 * q)
         val a0 = 1.0 + alpha
         return floatArrayOf(
-            (((1.0 - cosW0) / 2.0) / a0).toFloat(),
-            ((1.0 - cosW0) / a0).toFloat(),
-            (((1.0 - cosW0) / 2.0) / a0).toFloat(),
+            (1.0 / a0).toFloat(),
+            ((-2.0 * cosW0) / a0).toFloat(),
+            (1.0 / a0).toFloat(),
             ((-2.0 * cosW0) / a0).toFloat(),
             ((1.0 - alpha) / a0).toFloat(),
         )
     }
 
     private fun resetFilterState() {
-        lowX1 = 0f; lowX2 = 0f; lowY1 = 0f; lowY2 = 0f
-        highX1 = 0f; highX2 = 0f; highY1 = 0f; highY2 = 0f
+        low1X1 = 0f; low1X2 = 0f; low1Y1 = 0f; low1Y2 = 0f
+        low2X1 = 0f; low2X2 = 0f; low2Y1 = 0f; low2Y2 = 0f
+        high1X1 = 0f; high1X2 = 0f; high1Y1 = 0f; high1Y2 = 0f
+        high2X1 = 0f; high2X2 = 0f; high2Y1 = 0f; high2Y2 = 0f
+        n1X1 = 0f; n1X2 = 0f; n1Y1 = 0f; n1Y2 = 0f
+        n2X1 = 0f; n2X2 = 0f; n2Y1 = 0f; n2Y2 = 0f
+        midEnv = 1e-5f
+        sideEnv = 1e-5f
     }
 
-    override fun onFlush() = resetFilterState()
+    override fun onFlush() {
+        resetFilterState()
+    }
 
     override fun onReset() {
         resetFilterState()
@@ -106,62 +144,73 @@ class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
         val remaining = inputBuffer.remaining()
         if (remaining <= 0) return
 
-        val targetMix = if (SwaraKaraokeState.enabled.value) {
-            (1f - SwaraKaraokeState.vocalLevel.value).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
+        val enabled = SwaraKaraokeState.enabled.value
+        val vocalLevel = SwaraKaraokeState.vocalLevel.value.coerceIn(0f, 1f)
+        val targetMix = if (enabled) (1f - vocalLevel) else 0f
 
-        if (targetMix <= 0.0001f && smoothMix <= 0.0001f) {
-            val out = replaceOutputBuffer(remaining)
-            out.put(inputBuffer)
-            out.flip()
+        val outputBuffer = replaceOutputBuffer(remaining)
+        if (!enabled && smoothMix < 0.0005f) {
+            outputBuffer.put(inputBuffer)
+            outputBuffer.flip()
             return
         }
 
-        val out = replaceOutputBuffer(remaining)
-        val frameCount = remaining / 4
-        val rampStep = 1f / (sampleRate * 0.03f).coerceAtLeast(64f)
+        val scale = 1f / 32768f
+        val envAlpha = 0.015f
 
-        for (i in 0 until frameCount) {
-            val l = inputBuffer.short.toFloat() / 32768f
-            val r = inputBuffer.short.toFloat() / 32768f
+        while (inputBuffer.remaining() >= 4) {
+            smoothMix += (targetMix - smoothMix) * 0.003f
 
-            if (smoothMix < targetMix) {
-                smoothMix = (smoothMix + rampStep).coerceAtMost(targetMix)
-            } else if (smoothMix > targetMix) {
-                smoothMix = (smoothMix - rampStep).coerceAtLeast(targetMix)
-            }
+            val left = inputBuffer.short.toFloat() * scale
+            val right = inputBuffer.short.toFloat() * scale
 
-            val mid = (l + r) * 0.5f
-            val side = (l - r) * 0.5f
+            val mid = (left + right) * 0.5f
+            val side = (left - right) * 0.5f
 
-            // Band 1: Sub-bass & warm low-end (< 240 Hz)
-            val lowMid = lpLowB0 * mid + lpLowB1 * lowX1 + lpLowB2 * lowX2 - lpLowA1 * lowY1 - lpLowA2 * lowY2
-            lowX2 = lowX1; lowX1 = mid
-            lowY2 = lowY1; lowY1 = lowMid
+            // 4th-order low-pass at 200 Hz -> preserves kick & sub-bass completely
+            val l1 = lpLow[0] * mid + lpLow[1] * low1X1 + lpLow[2] * low1X2 - lpLow[3] * low1Y1 - lpLow[4] * low1Y2
+            low1X2 = low1X1; low1X1 = mid; low1Y2 = low1Y1; low1Y1 = l1
+            val midLow = lpLow[0] * l1 + lpLow[1] * low2X1 + lpLow[2] * low2X2 - lpLow[3] * low2Y1 - lpLow[4] * low2Y2
+            low2X2 = low2X1; low2X1 = l1; low2Y2 = low2Y1; low2Y1 = midLow
 
-            // Band 1+2: Up to 4200 Hz
-            val below4200 = lpHighB0 * mid + lpHighB1 * highX1 + lpHighB2 * highX2 - lpHighA1 * highY1 - lpHighA2 * highY2
-            highX2 = highX1; highX1 = mid
-            highY2 = highY1; highY1 = below4200
+            // 4th-order low-pass at 5400 Hz -> isolates vocal band from upper air/cymbals
+            val h1 = lpHigh[0] * mid + lpHigh[1] * high1X1 + lpHigh[2] * high1X2 - lpHigh[3] * high1Y1 - lpHigh[4] * high1Y2
+            high1X2 = high1X1; high1X1 = mid; high1Y2 = high1Y1; high1Y1 = h1
+            val midUpToAir = lpHigh[0] * h1 + lpHigh[1] * high2X1 + lpHigh[2] * high2X2 - lpHigh[3] * high2Y1 - lpHigh[4] * high2Y2
+            high2X2 = high2X1; high2X1 = h1; high2Y2 = high2Y1; high2Y1 = midUpToAir
 
-            val vocalBand = below4200 - lowMid
-            val airBand = mid - below4200
+            val midVocalBand = midUpToAir - midLow
+            val midAirBand = mid - midUpToAir
 
-            // Attenuate center vocal band only; keep stereo bass & natural air so earphones stay rich stereo
-            val karaokeMid = lowMid + vocalBand * (1f - smoothMix * 0.90f) + airBand * (1f - smoothMix * 0.42f)
-            val karaokeSide = side * (1f + smoothMix * 0.18f)
+            // Adaptive center-dominance ratio: when centered vocal dominates over side, attenuate deeper
+            midEnv += (abs(midVocalBand) - midEnv) * envAlpha
+            sideEnv += (abs(side) - sideEnv) * envAlpha
+            val centerRatio = (midEnv / (midEnv + sideEnv + 1e-5f)).coerceIn(0f, 1f)
+            val adaptiveCancel = (smoothMix * (0.86f + 0.14f * centerRatio)).coerceIn(0f, 0.995f)
 
-            val wetL = karaokeMid + karaokeSide
-            val wetR = karaokeMid - karaokeSide
+            // Apply dual vocal formant notch filters to residual mid vocal energy
+            val nf1 = notch1[0] * midVocalBand + notch1[1] * n1X1 + notch1[2] * n1X2 - notch1[3] * n1Y1 - notch1[4] * n1Y2
+            n1X2 = n1X1; n1X1 = midVocalBand; n1Y2 = n1Y1; n1Y1 = nf1
+            val notchedVocal = notch2[0] * nf1 + notch2[1] * n2X1 + notch2[2] * n2X2 - notch2[3] * n2Y1 - notch2[4] * n2Y2
+            n2X2 = n2X1; n2X1 = nf1; n2Y2 = n2Y1; n2Y1 = notchedVocal
 
-            val finalL = tanh((l * (1f - smoothMix) + wetL * smoothMix).toDouble()).toFloat()
-            val finalR = tanh((r * (1f - smoothMix) + wetR * smoothMix).toDouble()).toFloat()
+            val vocalResidual = notchedVocal * (1f - adaptiveCancel)
+            val airGain = 1f - smoothMix * 0.58f
+            val processedMid = midLow * (1f + smoothMix * 0.10f) + vocalResidual + midAirBand * airGain
 
-            out.putShort((finalL * 32767f).toInt().coerceIn(-32768, 32767).toShort())
-            out.putShort((finalR * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            // Gently widen stereo side so instruments stay rich without vocal bleed
+            val processedSide = side * (1f + smoothMix * 0.24f)
+
+            val outL = tanh((processedMid + processedSide).toDouble()).toFloat()
+            val outR = tanh((processedMid - processedSide).toDouble()).toFloat()
+
+            outputBuffer.putShort((outL * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            outputBuffer.putShort((outR * 32767f).toInt().coerceIn(-32768, 32767).toShort())
         }
-        out.flip()
+
+        while (inputBuffer.hasRemaining()) {
+            outputBuffer.put(inputBuffer.get())
+        }
+        outputBuffer.flip()
     }
 }

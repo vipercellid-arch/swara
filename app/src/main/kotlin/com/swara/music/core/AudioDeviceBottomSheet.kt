@@ -127,6 +127,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.swara.music.R
+import com.swara.music.link.SwaraLocalDiscovery
 import com.swara.music.ui.screens.devices.showDeviceIntegration
 import com.swara.music.LocalPlayerConnection
 import com.swara.music.constants.AudioQuality
@@ -157,6 +158,11 @@ enum class AudioDeviceType {
 @Composable
 fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val localLanDevices by SwaraLocalDiscovery.devices.collectAsState()
+    androidx.compose.runtime.DisposableEffect(context) {
+        SwaraLocalDiscovery.startDiscovery(context)
+        onDispose { SwaraLocalDiscovery.stopDiscovery() }
+    }
     val bluetoothPermissionMessage = stringResource(R.string.bluetooth_permission_required)
     var audioDevices by remember { mutableStateOf<List<AudioDevice>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }

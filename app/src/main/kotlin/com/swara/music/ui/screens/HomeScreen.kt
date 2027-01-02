@@ -192,6 +192,11 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.swara.music.ui.component.navigateToTab
+import com.swara.music.ui.component.HomeProfilePopoverOverlay
+import com.swara.music.ui.component.EditHomeSectionsSheet
+import com.swara.music.ui.component.applyCustomHomeSectionOrder
+import com.swara.music.constants.HomeSectionOrderKey
+import com.swara.music.constants.HomeHiddenSectionsKey
 
 sealed class HomeSection(val id: String) {
     data object RecentlyPlayed : HomeSection("recently_played")
@@ -793,6 +798,10 @@ fun HomeScreen(
         .takeIf { it.isNotBlank() }
         ?.let { if (it.contains("://")) it else "file://$it" }
     val profileImageUrl = localProfileImageUrl ?: accountImageUrl
+    var showProfilePopover by remember { mutableStateOf(false) }
+    var showEditHomeSheet by remember { mutableStateOf(false) }
+    var homeSectionOrderCsv by rememberPreference(HomeSectionOrderKey, defaultValue = "")
+    var homeHiddenSectionsCsv by rememberPreference(HomeHiddenSectionsKey, defaultValue = "")
     val context = LocalContext.current
     val profileImageRequest = remember(context, profileImageUrl) {
         profileImageUrl?.let { imageUrl ->
@@ -1307,7 +1316,12 @@ fun HomeScreen(
                 }
             }
 
-            list
+            applyCustomHomeSectionOrder(
+                sections = list,
+                idOf = { it.id },
+                savedOrderCsv = homeSectionOrderCsv,
+                savedHiddenCsv = homeHiddenSectionsCsv,
+            )
         }
     }
 
@@ -2187,7 +2201,7 @@ fun HomeScreen(
                             }
                             .height(44.dp)
                             .clip(RoundedCornerShape(50))
-                            .clickable { navController.navigateToTab("settings") },
+                            .clickable { showProfilePopover = true },
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Row(
@@ -2243,5 +2257,25 @@ fun HomeScreen(
             onDismiss = { showPetCareDialog = false },
         )
     }
-    }
+    
+    HomeProfilePopoverOverlay(
+        visible = showProfilePopover,
+        displayName = accountName.ifBlank { "Swara" },
+        avatarModel = profileImageRequest,
+        onDismiss = { showProfilePopover = false },
+        onOpenProfile = { navController.navigateToTab("settings") },
+        onOpenEditHome = { showEditHomeSheet = true },
+        onOpenSettings = { navController.navigate("mochy_settings") },
+    )
+    EditHomeSectionsSheet(
+        visible = showEditHomeSheet,
+        savedOrderCsv = homeSectionOrderCsv,
+        savedHiddenCsv = homeHiddenSectionsCsv,
+        onSave = { orderCsv, hiddenCsv ->
+            homeSectionOrderCsv = orderCsv
+            homeHiddenSectionsCsv = hiddenCsv
+        },
+        onDismiss = { showEditHomeSheet = false },
+    )
+}
 }

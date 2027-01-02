@@ -96,6 +96,10 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
     onOpenFullscreen: () -> Unit,
     showOverlayControls: Boolean = true,
 ) {
+    val autoPlay16x9 by com.swara.music.utils.rememberPreference(com.swara.music.constants.AutoPlayInlineVideo16x9Key, defaultValue = false)
+    androidx.compose.runtime.LaunchedEffect(mediaId, autoPlay16x9) {
+        if (autoPlay16x9 && mediaId.isNotBlank()) SwaraInlineVideoState.setEnabled(true)
+    }
     val inlineOn by SwaraInlineVideoState.enabled.collectAsState()
     if (!inlineOn || mediaId.isBlank()) return
 

@@ -346,6 +346,46 @@ fun OnboardingCloudRestoreSheet(
                     }
                 }
 
+                var autoRestoreTriggered by remember { mutableStateOf(false) }
+                LaunchedEffect(backups, isRestoring) {
+                    val loaded = backups as? CloudBackupList.Found
+                    val latest = loaded?.backups?.firstOrNull()
+                    if (!autoRestoreTriggered && !isRestoring && latest != null) {
+                        autoRestoreTriggered = true
+                        viewModel.restore(latest)
+                    }
+                }
+                if (autoRestoreTriggered && !isRestoring && backups is CloudBackupList.Found) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(pal.cardElevated)
+                            .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+                            .padding(20.dp),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = Color(0xFF5BD68A), modifier = Modifier.size(34.dp))
+                            Text(
+                                text = "Selamat Datang Kembali, ${account?.name?.ifBlank { "Sobat Swara" } ?: "Sobat Swara"}!",
+                                fontFamily = font,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = pal.textPrimary,
+                            )
+                            Text(
+                                text = "Pustaka musik, playlist, statistik, & Swara Pet otomatis dipulihkan (pengaturan UI tetap aman).",
+                                fontFamily = font,
+                                fontSize = 12.5.sp,
+                                color = pal.textSecondary,
+                            )
+                        }
+                    }
+                }
                 when (val list = backups) {
                     CloudBackupList.Loading -> {
                         Box(

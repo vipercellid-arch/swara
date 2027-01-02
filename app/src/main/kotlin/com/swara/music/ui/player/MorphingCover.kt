@@ -464,7 +464,7 @@ fun MorphingCover(
 
     // data saver turns video backgrounds and auto-playing videos off; the full video mode still plays when asked for
     val dataSaving = com.swara.music.utils.rememberDataSaverActive()
-    val playVideoPref = rememberPreference(PlayVideoBackgroundKey, defaultValue = false).value && !dataSaving
+    val playVideoPref = false // v2.7.5: Legacy 1:1 cropped YouTube video removed in favor of clean 16:9 Inline Video
     // the disc styles crop the cover into the disc, so the zoom is only for the squared and edge to edge ones
     val coverZoom = rememberPreference(PlayerCoverZoomKey, defaultValue = 1f).value
         .takeIf { !coverStyle.isDisc && !alternateStyle && it < 1f }
@@ -2109,7 +2109,9 @@ private fun CoverCanvasLayer(
     var canvasArtwork by remember(trackInfo.mediaId) { mutableStateOf<CanvasArtwork?>(null) }
     val globalCanvasEnabled = rememberPreference(CanvasThumbnailAnimationKey, defaultValue = true).value && !alternateStyle
     val perSongCanvasMap by com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.overrides.collectAsState()
-    val inlineVideoActive by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+    val inlineVideoEnabled by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
+    val inlineVideoFrame by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+    val inlineVideoActive = inlineVideoEnabled || inlineVideoFrame
     val canvasEnabled = globalCanvasEnabled && !inlineVideoActive &&
         (perSongCanvasMap[trackInfo.mediaId] ?: com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.getOverride(context, trackInfo.mediaId)) != "off"
     val canvasWifiOnly by rememberPreference(CanvasWifiOnlyKey, defaultValue = true)

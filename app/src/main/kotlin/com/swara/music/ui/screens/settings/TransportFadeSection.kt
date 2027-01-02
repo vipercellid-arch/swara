@@ -224,7 +224,7 @@ private fun FadeCurvePicture(enabled: Boolean, seconds: Float, effect: Transport
             }
             drawCurve(left, right, nudge, EffectRed.copy(alpha = redOn * swap.value), stroke) { yOf(redShape(shown, u(it), white(it))) }
         }
-        drawCurve(left, right, Offset.Zero, Color.White, stroke) { yOf(white(it)) }
+        drawCurve(left, right, Offset.Zero, (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White), stroke) { yOf(white(it)) }
 
         // a playhead riding the fade, with the red layer's own dot beside it
         if (enabled) {
@@ -232,8 +232,8 @@ private fun FadeCurvePicture(enabled: Boolean, seconds: Float, effect: Transport
             val p = (time.value % loop) / loop
             val x = left + width * p
             val y = yOf(white(x))
-            drawLine(Color.White.copy(alpha = 0.14f), Offset(x, top - 14.dp.toPx()), Offset(x, bottom + 14.dp.toPx()), 1.dp.toPx())
-            drawCircle(Color.White, 3.dp.toPx(), Offset(x, y))
+            drawLine((if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White).copy(alpha = 0.14f), Offset(x, top - 14.dp.toPx()), Offset(x, bottom + 14.dp.toPx()), 1.dp.toPx())
+            drawCircle((if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF0F172A) else Color.White), 3.dp.toPx(), Offset(x, y))
             if (redOn > 0.01f) {
                 val ry = yOf(redShape(shown, u(x), white(x)))
                 drawCircle(EffectRed.copy(alpha = redOn), 2.5.dp.toPx(), Offset(x, ry) + nudge)

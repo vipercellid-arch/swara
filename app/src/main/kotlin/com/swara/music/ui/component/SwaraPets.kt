@@ -1145,6 +1145,7 @@ fun SwaraPetCareDialog(
     var editingName by remember { mutableStateOf(false) }
     var draftName by remember(profile.name) { mutableStateOf(profile.name) }
     var showMenu by remember { mutableStateOf(false) }
+    var showVisualShareDialog by remember { mutableStateOf(false) }
     val (showOnPlayer, setShowOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
     val (_, setHidePet) = rememberPreference(HideSwaraPetKey, defaultValue = false)
 
@@ -1266,12 +1267,8 @@ fun SwaraPetCareDialog(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable {
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "Swara Pet-ku ${profile.name} sudah Level ${profile.level} dengan ${profile.streakDays} hari runtunan musik di Swara! 🎵🔥 https://swaraapp.my.id")
-                                    }
-                                    runCatching { context.startActivity(Intent.createChooser(shareIntent, "Bagikan Swara Pet")) }
                                     showMenu = false
+                                    showVisualShareDialog = true
                                 }
                                 .padding(vertical = 6.dp),
                         ) {
@@ -1637,6 +1634,9 @@ fun SwaraPetCareDialog(
                                 )
                             },
                     ) {
+                        if (activeRoom == 3) {
+                            SwaraPetStageSpotlights(modifier = Modifier.matchParentSize())
+                        }
                         SwaraPetAvatar(
                             species = profile.species,
                             stage = profile.stage,
@@ -1650,12 +1650,8 @@ fun SwaraPetCareDialog(
                             size = 136.dp,
                         )
                         if (isCrying) {
-                            Text(
-                                text = "😢",
-                                fontSize = 24.sp,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 14.dp),
+                            SwaraPetAnimatedTearsOverlay(
+                                modifier = Modifier.align(Alignment.Center),
                             )
                         }
                         if (heartBurstTick > 0 && heartRise.value < 0.98f) {
@@ -1796,15 +1792,11 @@ fun SwaraPetCareDialog(
                                     .padding(vertical = 10.dp, horizontal = 6.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp)) {
-                                    SwaraPetAvatar(
-                                        species = profile.species,
-                                        stage = profile.stage,
-                                        growthScale = 0.85f,
-                                        isPlaying = false,
-                                        isChilly = false,
+                                    SwaraPetAccessoryOnlyIcon(
                                         outfit = outfit,
-                                        interactive = false,
-                                        size = 44.dp,
+                                        accent = profile.species.glowColor,
+                                        tint = textPrimary,
+                                        size = 36.dp,
                                     )
                                     if (!unlocked) {
                                         Box(

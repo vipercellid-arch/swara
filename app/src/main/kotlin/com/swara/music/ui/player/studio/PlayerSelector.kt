@@ -63,6 +63,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.swara.music.R
 import com.swara.music.constants.PlayerStyle
+import com.swara.music.ui.player.lockscreen.LockScreenStylePickerOverlay
+import com.swara.music.ui.player.lockscreen.StylesModeSegmentedPill
 import com.swara.music.ui.player.styles.AlternatePlayerStyle
 import com.swara.music.ui.player.styles.LocalModuleStyle
 import com.swara.music.ui.player.styles.StyleActions
@@ -426,6 +428,14 @@ fun PlayerSelectorOverlay(
                     },
             )
 
+            var lockScreenMode by remember { mutableStateOf(false) }
+            if (lockScreenMode) {
+                LockScreenStylePickerOverlay(
+                    onClose = { lockScreenMode = false; studio.back() },
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.94f)),
+                )
+            }
+
             // header: back, and "Styles" with the style in view under it, sliding down from above
             Box(
                 modifier = Modifier
@@ -459,7 +469,7 @@ fun PlayerSelectorOverlay(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(stringResource(R.string.ps_studio_styles), color = Color.White, style = studioText(StudioType.Title, FontWeight.Bold))
+                    Text(if (lockScreenMode) "Layar Kunci" else stringResource(R.string.ps_studio_styles), color = Color.White, style = studioText(StudioType.Title, FontWeight.Bold))
                     AnimatedContent(
                         // a module style goes by the name its look gives it, and its sub-style's
                         targetState = styles.getOrNull(focused)?.let { style ->
@@ -472,9 +482,14 @@ fun PlayerSelectorOverlay(
                         },
                         label = "selectorStyleName",
                     ) { name ->
-                        Text(name, color = Color.White.copy(alpha = 0.6f), style = studioText(StudioType.Subtitle, FontWeight.Medium))
+                        Text(if (lockScreenMode) "Gaya & Lirik" else name, color = Color.White.copy(alpha = 0.6f), style = studioText(StudioType.Subtitle, FontWeight.Medium))
                     }
                 }
+                StylesModeSegmentedPill(
+                    lockScreenMode = lockScreenMode,
+                    onSelect = { lockScreenMode = it },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
 
             // under the cards: the page dots and the buttons for the card in view
