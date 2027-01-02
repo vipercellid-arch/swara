@@ -873,7 +873,6 @@ private fun RoutineTargetRow(
         if (selected) {
             Text("✓", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MenuOnSurface)
         }
-        }
     }
 }
 
@@ -928,3 +927,4 @@ private fun RoutineNumberWheel(
             }
         }
     }
+}
