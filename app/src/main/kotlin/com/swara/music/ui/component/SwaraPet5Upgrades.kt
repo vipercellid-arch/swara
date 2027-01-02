@@ -1076,19 +1076,45 @@ private const val AGSL_FLAME_SHADER = """
 uniform float2 iResolution;
 uniform float iTime;
 uniform float iTier;
+float hash21(float2 p) {
+    p = fract(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float vnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord / max(iResolution, float2(1.0, 1.0));
-    float2 p = uv * 2.0 - 1.0;
-    p.y = -p.y;
-    float wave = sin(p.x * 5.5 + iTime * 5.2) * 0.12 + cos(p.y * 4.5 - iTime * 6.4) * 0.10;
-    float dist = length(float2(p.x * 1.25 + wave, (p.y + 0.12) * 0.92));
-    float flame = smoothstep(0.95, 0.18, dist);
-    half3 colWarm = mix(half3(1.0, 0.42, 0.14), half3(1.0, 0.86, 0.35), clamp(1.0 - dist, 0.0, 1.0));
-    half3 colHot  = mix(half3(0.92, 0.18, 0.42), half3(1.0, 0.72, 0.18), clamp(1.0 - dist, 0.0, 1.0));
-    half3 colLeg  = mix(half3(0.22, 0.74, 0.98), half3(1.0, 0.92, 0.48), clamp(1.0 - dist, 0.0, 1.0));
-    half3 col = iTier > 1.5 ? colLeg : (iTier > 0.5 ? colHot : colWarm);
-    float a = flame * 0.92;
-    return half4(col * a, a);
+    float2 p = float2((uv.x - 0.5) * 2.15, (0.86 - uv.y) * 1.45);
+    float n1 = vnoise(float2(p.x * 3.5, p.y * 3.2 - iTime * 3.8));
+    float n2 = vnoise(float2(p.x * 7.2 + 2.1, p.y * 6.4 - iTime * 6.2));
+    float turb = (n1 * 0.65 + n2 * 0.35 - 0.5) * (0.28 + max(p.y, 0.0) * 0.42);
+    float taper = mix(0.62, 0.04, clamp(p.y, 0.0, 1.0));
+    float shape = 1.0 - smoothstep(taper * 0.35, taper, abs(p.x + turb));
+    float vert = smoothstep(-0.12, 0.16, p.y) * smoothstep(1.08, 0.12, p.y);
+    float outerFlame = clamp(shape * vert, 0.0, 1.0);
+    float core = clamp((1.0 - smoothstep(taper * 0.05, taper * 0.52, abs(p.x + turb * 0.45))) * smoothstep(-0.04, 0.14, p.y) * smoothstep(0.68, 0.08, p.y), 0.0, 1.0);
+    half3 baseWarm = half3(0.95, 0.24, 0.05);
+    half3 midWarm  = half3(1.0, 0.62, 0.08);
+    half3 baseHot  = half3(0.88, 0.11, 0.34);
+    half3 midHot   = half3(1.0, 0.52, 0.06);
+    half3 baseLeg  = half3(0.18, 0.52, 1.0);
+    half3 midLeg   = half3(0.22, 0.88, 0.98);
+    half3 cBase = iTier > 1.5 ? baseLeg : (iTier > 0.5 ? baseHot : baseWarm);
+    half3 cMid  = iTier > 1.5 ? midLeg  : (iTier > 0.5 ? midHot  : midWarm);
+    half3 cCore = half3(1.0, 0.97, 0.82);
+    half3 col = mix(cBase, cMid, half(clamp(p.y * 1.15, 0.0, 1.0)));
+    col = mix(col, cCore, half(core));
+    float alpha = clamp(outerFlame * 1.15, 0.0, 1.0);
+    return half4(col * half(alpha), half(alpha));
 }
 """
 
@@ -1099,24 +1125,30 @@ fun SwaraPetLivingFlameStreakBadge(
     modifier: Modifier = Modifier,
 ) {
     val isId = isSwaraIndonesian()
+    val tokens = rememberSwaraGlassTokens()
     val days = profile.streakDays.coerceAtLeast(1)
     val tier = when {
-        days >= 30 -> 2 // Api Legendaris
+        days >= 30 -> 2 // Api Plasma / Legendaris
         days >= 7 -> 1  // Api Membara
         else -> 0       // Api Hangat
+    }
+    val tierLabel = when (tier) {
+        2 -> if (isId) "Api Plasma" else "Plasma Flame"
+        1 -> if (isId) "Api Membara" else "Blazing"
+        else -> if (isId) "Api Hangat" else "Warm Flame"
     }
     val infinite = rememberInfiniteTransition(label = "petFlameStreak")
     val flicker by infinite.animateFloat(
         initialValue = 0f,
-        targetValue = 6.28318f,
-        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
+        targetValue = 12.56636f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
         label = "flameFlicker",
     )
 
     val (gradStart, gradEnd, textTint) = when (tier) {
-        2 -> Triple(Color(0xFF0EA5E9), Color(0xFFFACC15), Color(0xFF38BDF8))
-        1 -> Triple(Color(0xFFEC4899), Color(0xFFFF8C42), Color(0xFFFF7A45))
-        else -> Triple(Color(0xFFFF6B2C), Color(0xFFFFB703), Color(0xFFFF9F1C))
+        2 -> Triple(Color(0xFF0EA5E9), Color(0xFF38BDF8), if (tokens.isLight) Color(0xFF0369A1) else Color(0xFF7DD3FC))
+        1 -> Triple(Color(0xFFE11D48), Color(0xFFFF6A00), if (tokens.isLight) Color(0xFFC2410C) else Color(0xFFFF9F43))
+        else -> Triple(Color(0xFFEA580C), Color(0xFFFBBF24), if (tokens.isLight) Color(0xFFB45309) else Color(0xFFFCD34D))
     }
 
     val agslShader = remember {
@@ -1124,58 +1156,88 @@ fun SwaraPetLivingFlameStreakBadge(
             runCatching { RuntimeShader(AGSL_FLAME_SHADER) }.getOrNull()
         } else null
     }
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(gradStart.copy(alpha = 0.24f), gradEnd.copy(alpha = 0.22f)),
-                ),
+            .swaraLiquidPress(interactionSource, pressedScale = 0.94f)
+            .swaraLiquidGlass(
+                shape = RoundedCornerShape(50),
+                elevated = true,
+                accentTint = gradStart,
             )
-            .border(1.dp, textTint.copy(alpha = 0.52f), RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp)) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShader != null && w > 0f && h > 0f) {
-                    agslShader.setFloatUniform("iResolution", w, h)
-                    agslShader.setFloatUniform("iTime", flicker)
-                    agslShader.setFloatUniform("iTier", tier.toFloat())
-                    drawRect(brush = ShaderBrush(agslShader))
+                    runCatching {
+                        agslShader.setFloatUniform("iResolution", w, h)
+                        agslShader.setFloatUniform("iTime", flicker)
+                        agslShader.setFloatUniform("iTier", tier.toFloat())
+                        drawRect(brush = ShaderBrush(agslShader))
+                    }
                 } else {
-                    val wave = sin(flicker) * 2.4f
-                    val flamePath = Path().apply {
-                        moveTo(w * 0.50f, h * 0.04f + wave * 0.5f)
-                        cubicTo(w * 0.92f, h * 0.28f, w * 0.96f, h * 0.78f, w * 0.50f, h * 0.96f)
-                        cubicTo(w * 0.04f, h * 0.78f, w * 0.08f, h * 0.28f, w * 0.50f, h * 0.04f + wave * 0.5f)
+                    val sway = sin(flicker * 2.0f) * w * 0.08f
+                    // Volumetric outer aura
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(gradEnd.copy(alpha = 0.55f), Color.Transparent),
+                            center = Offset(w * 0.5f, h * 0.62f),
+                            radius = w * 0.52f,
+                        ),
+                    )
+                    // Outer teardrop flame
+                    val outerPath = Path().apply {
+                        moveTo(w * 0.50f, h * 0.94f)
+                        cubicTo(w * 0.10f, h * 0.88f, w * 0.12f, h * 0.42f, w * 0.50f + sway, h * 0.06f)
+                        cubicTo(w * 0.88f, h * 0.42f, w * 0.90f, h * 0.88f, w * 0.50f, h * 0.94f)
                         close()
                     }
-                    drawPath(flamePath, Brush.verticalGradient(listOf(gradEnd, gradStart)))
+                    drawPath(outerPath, Brush.verticalGradient(listOf(gradEnd, gradStart)))
+                    // Inner white-gold core
+                    val corePath = Path().apply {
+                        moveTo(w * 0.50f, h * 0.90f)
+                        cubicTo(w * 0.28f, h * 0.86f, w * 0.30f, h * 0.58f, w * 0.50f + sway * 0.5f, h * 0.34f)
+                        cubicTo(w * 0.70f, h * 0.58f, w * 0.72f, h * 0.86f, w * 0.50f, h * 0.90f)
+                        close()
+                    }
+                    drawPath(corePath, Color(0xFFFFF8D6))
+                }
+                // Rising glowing ember sparks
+                for (i in 0 until 3) {
+                    val p = ((flicker * 0.25f) + i * 0.33f) % 1f
+                    val ex = w * 0.5f + sin(flicker * 1.6f + i * 2.1f) * w * 0.22f
+                    val ey = h * (0.62f - p * 0.56f)
+                    drawCircle(
+                        color = Color(0xFFFFF5B8).copy(alpha = (1f - p).coerceIn(0f, 1f)),
+                        radius = (2.6f * (1f - p * 0.45f)).coerceAtLeast(1f),
+                        center = Offset(ex, ey),
+                    )
                 }
             }
-            SwaraPetAvatar(
-                species = profile.species,
-                stage = profile.stage,
-                growthScale = 0.74f,
-                isPlaying = true,
-                isChilly = false,
-                outfit = profile.outfit,
-                interactive = false,
-                size = 25.dp,
+        }
+        Column {
+            Text(
+                text = if (isId) "$days Hari" else "$days Days",
+                color = textTint,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 15.sp,
+            )
+            Text(
+                text = tierLabel,
+                color = tokens.inkMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 12.sp,
             )
         }
-        Text(
-            text = if (isId) "$days Hari" else "$days Days",
-            color = textTint,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold,
-        )
     }
 }
 

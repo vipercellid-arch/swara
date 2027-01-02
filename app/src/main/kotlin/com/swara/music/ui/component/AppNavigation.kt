@@ -316,16 +316,7 @@ fun AppNavigationBar(
             }
         }
 
-        // Swara v2.7.6: Unclipped Mini-Pet perched gently on the 3-pill floating nav bar
-        if (!obscured()) {
-            SwaraMiniPlayerPetBadge(
-                isPlaying = true,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(end = 36.dp)
-                    .offset(y = (-12).dp),
-            )
-        }
+        // Swara v2.7.7: 3-pill nav bar kept clean (Mini-Pet lives neatly on Mini-Player cover)
     }
 }
 

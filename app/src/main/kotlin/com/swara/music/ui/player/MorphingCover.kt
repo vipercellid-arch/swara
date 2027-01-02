@@ -778,6 +778,7 @@ fun MorphingCover(
         )
 
         // kept between frames: a new shape and a new colour filter each frame cost the layer more than they should
+        val userCoverRadiusPref by com.swara.music.utils.rememberPreference(com.swara.music.constants.ThumbnailCornerRadiusKey, defaultValue = 22f)
         val artShape = remember { AnimatedCornerShape() }
         val pauseFilter = remember { SaturationFilterCache() }
         val targetPauseSaturation = if (isPlaying) 1.0f else 0.80f
@@ -889,7 +890,7 @@ fun MorphingCover(
                         clip = clipped && !cardsLeaveFrame
 
                         val expandedRadius = if (coverStyle == PlayerCoverStyle.SQUARED) {
-                            SquaredCoverCornerRadius
+                            userCoverRadiusPref.coerceIn(0f, 44f).dp
                         } else {
                             0.dp
                         }
@@ -1297,7 +1298,7 @@ fun MorphingCover(
                 onClick = { showMiniPetSanctuary = true },
                 modifier = Modifier
                     .zIndex(14f)
-                    .offset(x = endpoints.miniTextX + 2.dp, y = endpoints.miniArtY - 22.dp)
+                    .offset(x = endpoints.miniArtX + 4.dp, y = endpoints.miniArtY - 14.dp)
                     .graphicsLayer {
                         clip = false
                         val p = progressProvider().coerceIn(0f, 1f)

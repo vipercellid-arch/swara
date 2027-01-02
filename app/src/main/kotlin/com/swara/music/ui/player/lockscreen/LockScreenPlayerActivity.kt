@@ -719,15 +719,27 @@ fun LockScreenPlayerSurface(
 @Composable
 private fun LockScreenLyricsBlock(state: LockScreenPlaybackState, preview: Boolean) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.Black.copy(alpha = if (preview) 0.24f else 0.34f))
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.08f)),
+                ),
+                shape = RoundedCornerShape(22.dp),
+            )
+            .padding(horizontal = if (preview) 12.dp else 18.dp, vertical = if (preview) 10.dp else 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (state.prevLyric.isNotBlank()) {
             Text(
                 text = state.prevLyric,
-                color = Color.White.copy(alpha = 0.44f),
+                color = Color.White.copy(alpha = 0.50f),
                 fontSize = if (preview) 11.sp else 14.sp,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -735,13 +747,17 @@ private fun LockScreenLyricsBlock(state: LockScreenPlaybackState, preview: Boole
         }
         AnimatedContent(
             targetState = state.activeLyric.ifBlank { state.title.ifBlank { "Swara Synced Lyrics" } },
-            transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+            transitionSpec = {
+                (androidx.compose.animation.slideInVertically(tween(280)) { it / 3 } + fadeIn(tween(260))) togetherWith
+                    (androidx.compose.animation.slideOutVertically(tween(220)) { -it / 3 } + fadeOut(tween(180)))
+            },
             label = "lockLyricsAnim",
         ) { line ->
             Text(
                 text = line,
                 color = Color.White,
-                fontSize = if (preview) 14.sp else 20.sp,
+                fontSize = if (preview) 14.5.sp else 21.sp,
+                lineHeight = if (preview) 19.sp else 27.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -751,8 +767,9 @@ private fun LockScreenLyricsBlock(state: LockScreenPlaybackState, preview: Boole
         if (state.nextLyric.isNotBlank()) {
             Text(
                 text = state.nextLyric,
-                color = Color.White.copy(alpha = 0.48f),
+                color = Color.White.copy(alpha = 0.54f),
                 fontSize = if (preview) 11.sp else 14.sp,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

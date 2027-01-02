@@ -747,6 +747,22 @@ fun LyricsScreen(
                                     derivedStateOf { morph != null && index == cardLine }
                                 }
                                 val textStart = remember { floatArrayOf(Float.NaN) }
+                                val isLineActive = state == LyricsLineState.ACTIVE && !unsynced
+                                val nextLineTimeMs = lines.getOrNull(index + 1)?.time ?: (entry.time + 3600L)
+                                val lineSpanMs = (nextLineTimeMs - entry.time).coerceAtLeast(800L)
+                                androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth()) {
+                                    if (isLineActive) {
+                                        val petPlaying by playerConnection.isPlaying.collectAsState()
+                                        com.swara.music.ui.component.SwaraLyricsBouncingPet(
+                                            isPlaying = petPlaying,
+                                            songTitle = mediaMetadata?.title,
+                                            songArtist = mediaMetadata?.artists?.joinToString { it.name },
+                                            lineProgressProvider = {
+                                                ((positionProvider() - entry.time).toFloat() / lineSpanMs.toFloat()).coerceIn(0f, 1f)
+                                            },
+                                            modifier = Modifier.padding(horizontal = LyricsHeaderArtX),
+                                        )
+                                    }
                                 LyricsGlowLine(
                                     onTextStart = if (growsFromCard) {
                                         { x -> textStart[0] = x }
@@ -829,6 +845,7 @@ fun LyricsScreen(
                                     },
                                     onLongClick = { startShare(index, look.state, lineAlignment) },
                                 )
+                                }
                             }
                         }
                     }
@@ -860,19 +877,7 @@ fun LyricsScreen(
 
             // Swara v2.2.2: Karaoke Mic (top) & Translate 文A (bottom) anchored at BottomStart,
             // horizontally aligned ("rata") with the Heart & Chevron stack at BottomEnd on both Phone Portrait & Tablet Landscape.
-            if (lines.isNotEmpty()) {
-                val petConn = com.swara.music.LocalPlayerConnection.current
-                val petMeta = petConn?.mediaMetadata?.collectAsState()?.value
-                val petPlaying = petConn?.isPlaying?.collectAsState()?.value ?: false
-                com.swara.music.ui.component.SwaraLyricsBouncingPet(
-                    isPlaying = petPlaying,
-                    songTitle = petMeta?.title,
-                    songArtist = petMeta?.artists?.joinToString { it.name },
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .graphicsLayer { translationY = -72.dp.toPx() },
-                )
-            }
+            // Swara v2.7.7: SwaraLyricsBouncingPet now walks directly on top of the active highlighted lyric line
             if (immersion < 0.99f) {
                 SwaraLyricsActionToolbar(
                     hasLyrics = lines.isNotEmpty(),

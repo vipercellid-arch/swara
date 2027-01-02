@@ -1298,11 +1298,11 @@ fun PlaylistHeader(
                 Spacer(Modifier.height(12.dp))
                 sortControl()
             }
-        }
-        if (below != null) {
-            Spacer(Modifier.height(4.dp))
-            below()
-            Spacer(Modifier.height(10.dp))
+            if (below != null) {
+                Spacer(Modifier.height(12.dp))
+                below()
+                Spacer(Modifier.height(6.dp))
+            }
         }
     }
 

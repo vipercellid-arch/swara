@@ -1194,21 +1194,10 @@ fun SwaraPetCareDialog(
                     ) {
                         Icon(Icons.Rounded.ArrowBackIosNew, contentDescription = "Kembali", tint = textPrimary, modifier = Modifier.size(18.dp))
                     }
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color(0xFFFF6B35).copy(alpha = 0.18f))
-                            .border(1.dp, Color(0xFFFF6B35).copy(alpha = 0.45f), CircleShape)
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = "🔥 ${profile.streakDays} Hari Runtunan",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (isLight) Color(0xFFC2410C) else Color(0xFFFFB088),
-                        )
-                    }
+                    SwaraPetLivingFlameStreakBadge(
+                        profile = profile,
+                        onClick = { SwaraPetStore.grantBonusXp(context, 2) },
+                    )
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -1595,17 +1584,19 @@ fun SwaraPetCareDialog(
                     }
                     Text("Level ${profile.level} • ${profile.stage.label}", fontFamily = InterFontFamily, fontSize = 13.sp, color = textSecondary)
                     Spacer(Modifier.height(10.dp))
-                    SwaraPetSanctuary25DGame(
+                    SwaraPet3DWebViewStage(
                         profile = profile,
-                        activeRoom = activeRoom,
                         isPlaying = isPlaying,
-                        mood = if (isPlaying) SwaraPetMood.UPBEAT else SwaraPetMood.CALM,
-                        onActionPlay = { SwaraPetStore.grantBonusXp(context, 5) },
-                        onActionFeed = { SwaraPetStore.grantBonusXp(context, 5) },
-                        onOpenAccessories = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        activeRoomIdx = activeRoom,
+                        onRoomChange = { idx -> SwaraPetStore.setActiveRoom(context, idx) },
+                        onPetTapped = { SwaraPetStore.grantBonusXp(context, 5) },
+                        onFeedClick = { SwaraPetStore.grantBonusXp(context, 6) },
+                        onCycleOutfit = {
+                            val unlocked = SwaraPetOutfit.entries.filter { profile.level >= it.unlockLevel }.ifEmpty { listOf(SwaraPetOutfit.NONE) }
+                            val idx = unlocked.indexOf(profile.outfit).coerceAtLeast(0)
+                            val next = unlocked[(idx + 1) % unlocked.size]
+                            SwaraPetStore.equipOutfit(context, next)
                         },
-                        onOpenShare = { showVisualShareDialog = true },
                     )
                     Spacer(Modifier.height(6.dp))
                     if (profile.isChilly && !isPlaying) {
@@ -1930,6 +1921,7 @@ fun SwaraLyricsBouncingPet(
     songTitle: String?,
     songArtist: String?,
     modifier: Modifier = Modifier,
+    lineProgressProvider: (() -> Float)? = null,
 ) {
     val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
     val showOnLyrics = SwaraPetStore.showOnLyricsState.value
@@ -1940,42 +1932,44 @@ fun SwaraLyricsBouncingPet(
         inferSwaraPetMood(songTitle, songArtist, isPlaying)
     }
     val infinite = rememberInfiniteTransition(label = "lyricsPetHop")
-    val hopPhase by infinite.animateFloat(
+    val fallbackWalk by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isPlaying) 2800 else 5600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
+            animation = tween(durationMillis = if (isPlaying) 2600 else 5200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
         ),
-        label = "lyricsPetX",
+        label = "lyricsPetWalk",
     )
     val hopArc by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 6.28318f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isPlaying) 680 else 1600, easing = LinearEasing),
+            animation = tween(durationMillis = if (isPlaying) 540 else 1500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "lyricsPetY",
     )
-    val xShiftDp = ((hopPhase - 0.5f) * 140f).dp
-    val yHopDp = (-kotlin.math.abs(sin(hopArc)) * (if (isPlaying) 14f else 4f)).dp
+    val progress = (lineProgressProvider?.invoke() ?: fallbackWalk).coerceIn(0f, 1f)
+    val yHopDp = (-kotlin.math.abs(sin(hopArc)) * (if (isPlaying) 9f else 3f)).dp
 
-    Box(
-        contentAlignment = Alignment.Center,
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        contentAlignment = Alignment.BottomStart,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(38.dp),
     ) {
+        val travel = (maxWidth - 40.dp).coerceAtLeast(0.dp)
+        val xPos = travel * progress
         SwaraPetAvatar(
             species = profile.species,
             stage = profile.stage,
-            growthScale = 0.94f,
+            growthScale = 0.88f,
             isPlaying = isPlaying,
             outfit = profile.outfit,
             mood = mood,
-            size = 40.dp,
-            modifier = Modifier.offset(x = xShiftDp, y = yHopDp),
+            size = 34.dp,
+            modifier = Modifier.offset(x = xPos, y = yHopDp),
         )
     }
 }

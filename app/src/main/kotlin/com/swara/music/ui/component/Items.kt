@@ -116,6 +116,15 @@ const val ActiveBoxAlpha = 0.6f
 val DefaultListContentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)
 private val ListThumbnailShape = RoundedCornerShape(ThumbnailCornerRadius)
 private val GridThumbnailShape = RoundedCornerShape(com.swara.music.constants.GridThumbnailCornerRadius)
+
+@Composable
+private fun rememberSwaraDynamicCoverRadius(): androidx.compose.ui.unit.Dp {
+    val pref by com.swara.music.utils.rememberPreference(
+        com.swara.music.constants.ThumbnailCornerRadiusKey,
+        defaultValue = 16f,
+    )
+    return pref.coerceIn(4f, 36f).dp
+}
 private val PlaylistQuadAlignments = listOf(
     Alignment.TopStart,
     Alignment.TopEnd,
@@ -869,7 +878,7 @@ fun PlaylistGridItem(
                     )
                 }
             },
-            shape = RoundedCornerShape(com.swara.music.constants.GridThumbnailCornerRadius)
+            shape = RoundedCornerShape(rememberSwaraDynamicCoverRadius())
         )
         }
     },

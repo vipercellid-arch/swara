@@ -2,6 +2,9 @@
 
 package com.swara.music.ui.screens.settings
 
+import com.swara.music.ui.component.swaraLiquidGlass
+import com.swara.music.ui.component.swaraLiquidPress
+
 import androidx.compose.material3.MaterialTheme
 import com.swara.music.link.isTelevision
 
@@ -683,13 +686,19 @@ internal fun CategoryBubble(
     selected: Boolean = false,
     statusLabel: String? = null,
 ) {
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isPhotoAvatar = iconRes == R.drawable.creator_teves
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) SelectedBubbleColor else BubbleColor)
-            .clickable(onClick = onClick)
+            .swaraLiquidPress(interactionSource, pressedScale = 0.975f)
+            .swaraLiquidGlass(
+                shape = RoundedCornerShape(22.dp),
+                elevated = selected,
+                accentTint = if (selected) MaterialTheme.colorScheme.primary else null,
+            )
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -704,12 +713,21 @@ internal fun CategoryBubble(
                     .background(IconBgColor),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (isPhotoAvatar) {
+                    androidx.compose.foundation.Image(
+                        painter = painterResource(iconRes),
+                        contentDescription = title,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(

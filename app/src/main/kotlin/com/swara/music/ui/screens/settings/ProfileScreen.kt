@@ -7,6 +7,9 @@
 
 package com.swara.music.ui.screens.settings
 
+import com.swara.music.ui.component.swaraLiquidGlass
+import com.swara.music.ui.component.swaraLiquidPress
+
 import androidx.compose.material3.MaterialTheme
 import com.swara.music.ui.component.BlurEffectCache
 import com.swara.music.ui.component.rememberDeviceTilt
@@ -1086,14 +1089,14 @@ private fun SwaraProfileActionRow(
     iconKind: String = "",
     onClick: () -> Unit,
 ) {
+    val rowInter = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF121212))
-            .border(1.dp, if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE2E6EE) else Color(0xFF222222), RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .swaraLiquidPress(rowInter, pressedScale = 0.975f)
+            .swaraLiquidGlass(shape = RoundedCornerShape(22.dp), elevated = false)
+            .clickable(interactionSource = rowInter, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         if (iconRes != null) {

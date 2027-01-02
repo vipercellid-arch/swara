@@ -501,6 +501,31 @@ private fun RoutineEditorGlassSheet(
     var bluetoothDeviceName by remember(initial.id) { mutableStateOf(initial.bluetoothDeviceName) }
     var outputTarget by remember(initial.id) { mutableStateOf(initial.outputTarget) }
     var btScanTick by remember { mutableIntStateOf(0) }
+    val btPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) btScanTick++
+    }
+    val requestBtScan: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val hasPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+                ctx,
+                android.Manifest.permission.BLUETOOTH_CONNECT,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (hasPerm) {
+                btScanTick++
+            } else {
+                btPermissionLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+            }
+        } else {
+            btScanTick++
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(trigger) {
+        if (trigger == SwaraRoutineTrigger.BLUETOOTH_HEADSET) {
+            requestBtScan()
+        }
+    }
     val pairedBtDevices = remember(btScanTick) { queryPairedAndConnectedAudioDevices(ctx) }
     var showTargetPicker by remember { mutableStateOf(false) }
 
@@ -764,7 +789,7 @@ private fun RoutineEditorGlassSheet(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(MenuOnSurface.copy(alpha = 0.10f))
-                                .clickable { btScanTick++ }
+                                .clickable { requestBtScan() }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             Text(

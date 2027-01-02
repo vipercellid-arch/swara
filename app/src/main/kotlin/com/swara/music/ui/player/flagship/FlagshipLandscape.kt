@@ -1104,6 +1104,8 @@ private fun BoxScope.PhoneSquareCover(
     val connection = LocalPlayerConnection.current
     val carousel = LocalSongCarousel.current
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val userCoverRadius by com.swara.music.utils.rememberPreference(com.swara.music.constants.ThumbnailCornerRadiusKey, defaultValue = 22f)
+    val dynamicSquareShape = remember(userCoverRadius) { RoundedCornerShape(userCoverRadius.coerceIn(0f, 44f).dp) }
     val playingNow by connection?.isPlaying?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(true) }
     val pauseCoverScale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (playingNow || editMode) 1.0f else 0.92f,
@@ -1138,8 +1140,8 @@ private fun BoxScope.PhoneSquareCover(
                 scaleX = pauseCoverScale
                 scaleY = pauseCoverScale
             }
-            .shadow(22.dp, LandscapeSquareShape)
-            .clip(LandscapeSquareShape)
+            .shadow(22.dp, dynamicSquareShape)
+            .clip(dynamicSquareShape)
             .onGloballyPositioned { coords[0] = it }
             .then(
                 if (editMode) Modifier else Modifier.pointerInput(onTap, onDoubleTap) {
@@ -1155,33 +1157,40 @@ private fun BoxScope.PhoneSquareCover(
             .styleSongSwipe(interactive, carousel) { connection?.player },
     ) {
         val coverCtx = LocalContext.current
-        // Guaranteed static cover underneath so rotating to landscape on HP never renders a blank solid-colored box
-        if (!thumbnailUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = remember(coverCtx, thumbnailUrl) {
-                    ImageRequest.Builder(coverCtx)
-                        .data(thumbnailUrl.resize(900, 900))
-                        .crossfade(false)
-                        .build()
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
-            val resolvedUrl = (url ?: thumbnailUrl)?.resize(900, 900)
-            AsyncImage(
-                model = remember(coverCtx, resolvedUrl) {
-                    ImageRequest.Builder(coverCtx)
-                        .data(resolvedUrl)
-                        .crossfade(false)
-                        .build()
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = pictureModifier,
-            )
+        val inlineVideoEnabled by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
+        val inlineVideoFrame by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+        val inlineVideoActive = inlineVideoEnabled || inlineVideoFrame
+        // Swara v2.7.7: Completely hide 1:1 album cover when 16:9 inline music video is active so cover never peeks above/below
+        if (inlineVideoActive) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+        } else {
+            if (!thumbnailUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = remember(coverCtx, thumbnailUrl) {
+                        ImageRequest.Builder(coverCtx)
+                            .data(thumbnailUrl.resize(900, 900))
+                            .crossfade(false)
+                            .build()
+                    },
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            CarouselPictures(carousel = carousel, fallbackUrl = thumbnailUrl, modifier = Modifier.fillMaxSize()) { url, pictureModifier ->
+                val resolvedUrl = (url ?: thumbnailUrl)?.resize(900, 900)
+                AsyncImage(
+                    model = remember(coverCtx, resolvedUrl) {
+                        ImageRequest.Builder(coverCtx)
+                            .data(resolvedUrl)
+                            .crossfade(false)
+                            .build()
+                    },
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = pictureModifier,
+                )
+            }
         }
         // Live Canvas Animation (Apple Music / Tidal / Spotify) on Tablet, TV & Phone Landscape!
         val ctx = LocalContext.current
@@ -1189,9 +1198,6 @@ private fun BoxScope.PhoneSquareCover(
         val isPlayingNow by connection?.isPlaying?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(false) }
         val globalCanvasEnabled by com.swara.music.utils.rememberPreference(com.swara.music.constants.CanvasThumbnailAnimationKey, defaultValue = true)
         val perSongCanvasMap by com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.overrides.collectAsState()
-        val inlineVideoEnabled by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
-        val inlineVideoFrame by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
-        val inlineVideoActive = inlineVideoEnabled || inlineVideoFrame
         val currentMediaId = trackInfo?.mediaId.orEmpty()
         val canvasEnabled = globalCanvasEnabled && !inlineVideoActive &&
             (perSongCanvasMap[currentMediaId] ?: com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.getOverride(ctx, currentMediaId)) != "off"
