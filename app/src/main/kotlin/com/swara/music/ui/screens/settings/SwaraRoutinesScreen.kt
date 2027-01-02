@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import com.swara.music.LocalDatabase
 import com.swara.music.R
@@ -444,6 +446,10 @@ private fun RoutineEditorGlassSheet(
     val font = activeSwaraFontFamily()
     val isLight = SwaraThemeState.isLight
 
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
     MenuSheetSurface(onDismiss = onDismiss, halfDetent = 0.86f, fullDetent = 0.94f) { _ ->
         val close = LocalMenuSheetClose.current
         Column(
@@ -732,8 +738,13 @@ private fun RoutineEditorGlassSheet(
             }
         }
     }
+    }
 
     if (showTargetPicker) {
+        Dialog(
+            onDismissRequest = { showTargetPicker = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
         MenuSheetSurface(onDismiss = { showTargetPicker = false }, halfDetent = 0.68f, fullDetent = 0.88f) { _ ->
             val closePicker = LocalMenuSheetClose.current
             Column(
@@ -860,6 +871,7 @@ private fun RoutineTargetRow(
         }
         if (selected) {
             Text("✓", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MenuOnSurface)
+        }
         }
     }
 }

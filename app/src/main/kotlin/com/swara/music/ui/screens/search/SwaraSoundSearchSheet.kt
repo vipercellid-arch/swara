@@ -116,7 +116,7 @@ fun SwaraSoundSearchMicButton(
     ) {
         Icon(
             painter = painterResource(R.drawable.mic),
-            contentDescription = "Pencarian suara lagu",
+            contentDescription = "Pengenalan Musik lagu",
             tint = SearchColors.Primary,
             modifier = Modifier.size(21.dp),
         )
@@ -524,7 +524,7 @@ fun SwaraSoundSearchDialog(
                     }
 
                     Text(
-                        text = "Pencarian Suara",
+                        text = "Pengenalan Musik",
                         color = com.swara.music.ui.screens.audiolab.LabColors.Primary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,

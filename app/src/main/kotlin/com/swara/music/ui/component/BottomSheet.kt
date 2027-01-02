@@ -417,8 +417,14 @@ fun BottomSheet(
                             // taking it here would leave nothing for the player's background hold
                             // to tell apart from a button's.
                             awaitEachGesture {
-                                val down = awaitFirstDown()
+                                val down = awaitFirstDown(requireUnconsumed = false)
                                 if (!state.isCollapsed) return@awaitEachGesture
+                                val pillTop = 0f
+                                val pillBottom = currentPillFrame.height.toPx()
+                                val pillLeft = currentPillFrame.start.toPx()
+                                val pillRight = size.width - currentPillFrame.end.toPx()
+                                val inPill = down.position.y in pillTop..pillBottom && down.position.x in pillLeft..pillRight
+                                if (!inPill) return@awaitEachGesture
                                 down.consume()
                                 val up = waitForUpOrCancellation() ?: return@awaitEachGesture
                                 up.consume()
@@ -539,6 +545,14 @@ fun BottomSheet(
                                     // by how open it looks: a sheet showing open whose anchor says
                                     // otherwise (a cut-short animation) still swipes closed (#109)
                                     startedOpen = state.isExpanded || state.progress > 0.9f
+                                    if (!startedOpen && state.isCollapsed) {
+                                        val pillBottom = currentPillFrame.height.toPx()
+                                        val pillLeft = currentPillFrame.start.toPx()
+                                        val pillRight = size.width - currentPillFrame.end.toPx()
+                                        if (start.y < 0f || start.y > pillBottom || start.x < pillLeft || start.x > pillRight) {
+                                            acted = true
+                                        }
+                                    }
                                     val coordinates = sheetCoordinates[0]
                                     swipeStart = if (coordinates != null && coordinates.isAttached) {
                                         coordinates.localToRoot(start)
@@ -582,7 +596,7 @@ fun BottomSheet(
                                         val resistance = 1f - (kotlin.math.abs(state.horizontalOffset) / (size.width / 2f)).coerceIn(0f, 0.8f)
                                         state.horizontalOffset += dragAmount.x * resistance
                                     } else {
-                                        if ((dragAmount.y < -2f || pulledUp) && state.isCollapsed) {
+                                        if (!acted && (dragAmount.y < -2f || pulledUp) && state.isCollapsed) {
                                             if (currentSwipeUpFollows) {
                                                 // the player rides the finger up out of the mini player, as slow or as fast as it goes
                                                 acted = true

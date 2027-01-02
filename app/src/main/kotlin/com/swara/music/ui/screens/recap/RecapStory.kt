@@ -353,7 +353,7 @@ private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
         used.add(pick)
     }
     claim(ReplaySlide.TOP_SONG, heroSongId)
-    claim(ReplaySlide.TOP_ARTIST, data.heroArtist?.topSong?.id?.takeIf { it != heroSongId })
+    claim(ReplaySlide.TOP_ARTIST, data.heroArtist?.topSong?.id ?: data.songs.firstOrNull { it.artists.any { a -> a.equals(data.heroArtist?.name, ignoreCase = true) } }?.id)
     claim(ReplaySlide.BIGGEST_DAY, data.stats.repeat?.song?.id?.takeIf { it != heroSongId })
     claim(ReplaySlide.EXPLORED, data.stats.newSongs.firstOrNull { it.id != heroSongId }?.id)
     claim(ReplaySlide.TOP5_ARTISTS, data.artists.getOrNull(1)?.topSong?.id?.takeIf { it != heroSongId })
@@ -2880,7 +2880,7 @@ private fun SummarySlide(
                         )
                     }
                     Text(
-                        text = "swaraapp.my.id",
+                        text = "",
                         color = Color.White.copy(alpha = 0.65f),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,

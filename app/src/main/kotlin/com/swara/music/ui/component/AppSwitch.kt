@@ -80,7 +80,7 @@ fun AppSwitch(
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) TrackWidth - ThumbSize - ThumbInset else ThumbInset,
         animationSpec = spring(
-            dampingRatio = 0.72f,
+            dampingRatio = 0.56f,
             stiffness = Spring.StiffnessMediumLow,
         ),
         label = "glassSwitchOffset",

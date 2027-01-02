@@ -122,16 +122,26 @@ class HapticAudioProcessor(
         val totalSamples = frameCount * channelCount
         val rms = if (totalSamples > 0) sqrt(sumSquares / totalSamples) else 0.0
 
+        // Adaptive beat-onset envelope (BeatVibrator / MusicHaptics perceptual LRA curve)
+        shortTermRms = shortTermRms * 0.65 + rms * 0.35
+        longTermRms = if (longTermRms == 0.0) rms else longTermRms * 0.96 + rms * 0.04
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        val beatSpike = longTermRms > 180.0 && shortTermRms > longTermRms * 1.26 && (nowMs - lastKickTimeMs) >= 95L
+
         val maxRms = when (sensitivity) {
-            HapticSensitivity.HIGH -> 6000.0
-            HapticSensitivity.MEDIUM -> 12000.0
-            HapticSensitivity.LOW -> 22000.0
+            HapticSensitivity.HIGH -> 3400.0
+            HapticSensitivity.MEDIUM -> 6200.0
+            HapticSensitivity.LOW -> 10500.0
         }
 
         var intensity = (rms / maxRms).toFloat().coerceIn(0f, 1f)
-        intensity = Math.pow(intensity.toDouble(), 1.5).toFloat()
+        intensity = Math.pow(intensity.toDouble(), 0.65).toFloat()
+        if (beatSpike) {
+            lastKickTimeMs = nowMs
+            intensity = (intensity * 1.35f).coerceIn(0.45f, 1f)
+        }
 
-        if (intensity < 0.03f) {
+        if (intensity < 0.04f) {
             intensity = 0f
         }
 

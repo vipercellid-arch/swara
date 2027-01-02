@@ -147,7 +147,12 @@ internal fun BoxScope.VideoTopBar(
                 alpha = WatermarkAlpha + (1f - WatermarkAlpha) * c
             }
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.12f)),
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { onExitFullScreen() },
+            ),
     )
     Column(
         modifier = Modifier

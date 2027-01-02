@@ -178,7 +178,7 @@ private fun ToastPill(toast: TopToast) {
             .graphicsLayer { translationY = lift.value }
             .shadow(14.dp, RoundedCornerShape(30.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(RoundedCornerShape(30.dp))
-            .background(ToastCard)
+            .background(if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xF0FFFFFF) else Color(0xEB18181C))
             .pointerInput(toast.id) {
                 // dragging up closes it; it follows the finger only that way
                 detectVerticalDragGestures(
@@ -224,7 +224,7 @@ private fun ToastPill(toast: TopToast) {
         Spacer(Modifier.width(14.dp))
         Text(
             text = toast.text,
-            style = ToastTitle,
+            style = ToastTitle.copy(color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White),
             // three for the longest ones ("No FLAC decoder available on this phone · playing in...")
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

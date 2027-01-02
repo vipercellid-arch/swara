@@ -206,6 +206,25 @@ object SwaraPetStore {
     private const val PREF_NAME = "swara_pets_v2"
     private const val LEGACY_PREF = "swara_pets_v1"
     private val stateRef: MutableState<SwaraPetProfile?> = mutableStateOf(null)
+    val activeRoomState: MutableState<Int> = mutableIntStateOf(0)
+    val showOnLyricsState: MutableState<Boolean> = mutableStateOf(true)
+
+    fun setActiveRoom(context: Context, room: Int) {
+        val clamped = room.coerceIn(0, 3)
+        activeRoomState.value = clamped
+        prefs(context).edit().putInt("active_room", clamped).apply()
+    }
+
+    fun setShowOnLyrics(context: Context, show: Boolean) {
+        showOnLyricsState.value = show
+        prefs(context).edit().putBoolean("show_on_lyrics", show).apply()
+    }
+
+    fun syncRoomAndLyricsPrefs(context: Context) {
+        val p = prefs(context)
+        activeRoomState.value = p.getInt("active_room", 0).coerceIn(0, 3)
+        showOnLyricsState.value = p.getBoolean("show_on_lyrics", true)
+    }
     private var lastSongIdTracked: String? = null
 
     private fun prefs(context: Context) =
@@ -355,6 +374,7 @@ object SwaraPetStore {
     @Composable
     fun rememberProfile(): SwaraPetProfile {
         val context = LocalContext.current
+        LaunchedEffect(context) { syncRoomAndLyricsPrefs(context) }
         if (stateRef.value == null) load(context)
         return stateRef.value ?: load(context)
     }
@@ -1196,6 +1216,18 @@ fun SwaraPetCareDialog(
                             Text("Tampilkan Mini-Pet di Pemutar", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = textPrimary, modifier = Modifier.weight(1f))
                             AppSwitch(checked = showOnPlayer, onCheckedChange = setShowOnPlayer)
                         }
+                        val showOnLyrics = SwaraPetStore.showOnLyricsState.value
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { SwaraPetStore.setShowOnLyrics(context, !showOnLyrics) }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Text("Tampilkan di Lirik", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = textPrimary, modifier = Modifier.weight(1f))
+                            AppSwitch(checked = showOnLyrics, onCheckedChange = { SwaraPetStore.setShowOnLyrics(context, it) })
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -1231,59 +1263,27 @@ fun SwaraPetCareDialog(
                     }
                 }
 
-                // Swara Pets 4.0: Multi-Room Swipeable Sanctuary (Ruang Tamu, Kamar Tidur, Taman)
-                val sanctuaryRooms = listOf("Ruang Tamu", "Kamar Tidur", "Taman")
-                var activeRoom by remember { mutableIntStateOf(0) }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    sanctuaryRooms.forEachIndexed { idx, roomLabel ->
-                        val sel = activeRoom == idx
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (sel) profile.species.glowColor.copy(alpha = if (isLight) 0.20f else 0.28f)
-                                    else cardBg,
-                                )
-                                .border(
-                                    1.dp,
-                                    if (sel) profile.species.glowColor else cardBorder,
-                                    RoundedCornerShape(50),
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    activeRoom = idx
-                                }
-                                .padding(vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = roomLabel,
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 12.sp,
-                                color = if (sel) textPrimary else textSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
+                // Swara Pets 4.0: 4 Swipeable Rooms (Ruang Tamu, Kamar Tidur, Taman, Panggung) — NO top pills!
+                val sanctuaryRooms = listOf("Ruang Tamu", "Kamar Tidur", "Taman", "Panggung")
+                val activeRoom = SwaraPetStore.activeRoomState.value
 
-                // Pet Stage Hero with custom illustrated room backdrop & swipe gesture
+                // Pet Stage Hero with custom illustrated 4-room backdrop & horizontal swipe
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
                         .border(1.dp, cardBorder, RoundedCornerShape(28.dp))
-                        .pointerInput(Unit) {
+                        .pointerInput(activeRoom) {
                             var swipeAcc = 0f
                             detectHorizontalDragGestures(
                                 onDragEnd = {
-                                    if (swipeAcc < -60f) activeRoom = (activeRoom + 1) % sanctuaryRooms.size
-                                    else if (swipeAcc > 60f) activeRoom = (activeRoom + sanctuaryRooms.size - 1) % sanctuaryRooms.size
+                                    if (swipeAcc < -55f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        SwaraPetStore.setActiveRoom(context, (activeRoom + 1) % sanctuaryRooms.size)
+                                    } else if (swipeAcc > 55f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        SwaraPetStore.setActiveRoom(context, (activeRoom + sanctuaryRooms.size - 1) % sanctuaryRooms.size)
+                                    }
                                     swipeAcc = 0f
                                 },
                                 onHorizontalDrag = { _, dragAmount -> swipeAcc += dragAmount },
@@ -1292,75 +1292,223 @@ fun SwaraPetCareDialog(
                 ) {
                     Canvas(modifier = Modifier.matchParentSize()) {
                         when (activeRoom) {
-                            0 -> { // Ruang Tamu
+                            0 -> { // Ruang Tamu: sofa, karpet, jendela hangat & tanaman hias
                                 drawRect(
                                     Brush.verticalGradient(
-                                        0f to if (isLight) Color(0xFFFFF7ED) else Color(0xFF1B1926),
-                                        0.68f to if (isLight) Color(0xFFFEF3C7) else Color(0xFF14131E),
-                                        1f to if (isLight) Color(0xFFE7D3B8) else Color(0xFF1E1A18),
+                                        0f to if (isLight) Color(0xFFFFF7ED) else Color(0xFF1D1A28),
+                                        0.68f to if (isLight) Color(0xFFFEF3C7) else Color(0xFF151320),
+                                        1f to if (isLight) Color(0xFFE5C9A8) else Color(0xFF211B18),
                                     ),
                                 )
-                                drawOval(
-                                    color = profile.species.primaryColor.copy(alpha = 0.22f),
-                                    topLeft = Offset(size.width * 0.14f, size.height * 0.72f),
-                                    size = Size(size.width * 0.72f, size.height * 0.22f),
-                                )
+                                // Window frame
                                 drawRoundRect(
-                                    color = (if (isLight) Color.White else Color(0xFFFDE68A)).copy(alpha = 0.22f),
-                                    topLeft = Offset(size.width * 0.72f, size.height * 0.12f),
-                                    size = Size(size.width * 0.18f, size.height * 0.28f),
+                                    color = (if (isLight) Color(0xFFBAE6FD) else Color(0xFF2E3A59)).copy(alpha = 0.65f),
+                                    topLeft = Offset(size.width * 0.70f, size.height * 0.10f),
+                                    size = Size(size.width * 0.22f, size.height * 0.28f),
                                     cornerRadius = CornerRadius(14f, 14f),
                                 )
-                            }
-                            1 -> { // Kamar Tidur
-                                drawRect(
-                                    Brush.verticalGradient(
-                                        0f to if (isLight) Color(0xFFEEF2FF) else Color(0xFF0F1329),
-                                        0.70f to if (isLight) Color(0xFFE0E7FF) else Color(0xFF151936),
-                                        1f to if (isLight) Color(0xFFC7D2FE) else Color(0xFF1B2042),
-                                    ),
+                                // Sofa silhouette
+                                drawRoundRect(
+                                    color = (if (isLight) Color(0xFFD97706) else Color(0xFF4C3A6B)).copy(alpha = 0.34f),
+                                    topLeft = Offset(size.width * 0.12f, size.height * 0.56f),
+                                    size = Size(size.width * 0.76f, size.height * 0.20f),
+                                    cornerRadius = CornerRadius(24f, 24f),
+                                )
+                                // Cozy rug
+                                drawOval(
+                                    color = profile.species.primaryColor.copy(alpha = 0.26f),
+                                    topLeft = Offset(size.width * 0.14f, size.height * 0.74f),
+                                    size = Size(size.width * 0.72f, size.height * 0.20f),
+                                )
+                                // Potted plant left
+                                drawRoundRect(
+                                    color = Color(0xFFB45309).copy(alpha = 0.55f),
+                                    topLeft = Offset(size.width * 0.06f, size.height * 0.68f),
+                                    size = Size(size.width * 0.08f, size.height * 0.11f),
+                                    cornerRadius = CornerRadius(8f, 8f),
                                 )
                                 drawCircle(
-                                    color = Color(0xFFFDE68A).copy(alpha = if (isLight) 0.55f else 0.78f),
-                                    radius = size.minDimension * 0.08f,
-                                    center = Offset(size.width * 0.82f, size.height * 0.18f),
-                                )
-                                drawRoundRect(
-                                    color = profile.species.glowColor.copy(alpha = 0.24f),
-                                    topLeft = Offset(size.width * 0.16f, size.height * 0.74f),
-                                    size = Size(size.width * 0.68f, size.height * 0.18f),
-                                    cornerRadius = CornerRadius(40f, 40f),
+                                    color = Color(0xFF22C55E).copy(alpha = 0.55f),
+                                    radius = size.minDimension * 0.065f,
+                                    center = Offset(size.width * 0.10f, size.height * 0.63f),
                                 )
                             }
-                            else -> { // Taman
+                            1 -> { // Kamar Tidur: kasur nyaman, bantal, lampu tidur hangat & jendela bulan bintang
                                 drawRect(
                                     Brush.verticalGradient(
-                                        0f to if (isLight) Color(0xFFBAE6FD) else Color(0xFF0C2336),
-                                        0.62f to if (isLight) Color(0xFFE0F2FE) else Color(0xFF10314A),
+                                        0f to if (isLight) Color(0xFFEEF2FF) else Color(0xFF0E122B),
+                                        0.68f to if (isLight) Color(0xFFE0E7FF) else Color(0xFF161B3A),
+                                        1f to if (isLight) Color(0xFFC7D2FE) else Color(0xFF1D2246),
+                                    ),
+                                )
+                                // Night window + crescent moon
+                                drawRoundRect(
+                                    color = Color(0xFF1E293B).copy(alpha = if (isLight) 0.35f else 0.75f),
+                                    topLeft = Offset(size.width * 0.70f, size.height * 0.10f),
+                                    size = Size(size.width * 0.22f, size.height * 0.28f),
+                                    cornerRadius = CornerRadius(14f, 14f),
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFDE68A).copy(alpha = 0.85f),
+                                    radius = size.minDimension * 0.055f,
+                                    center = Offset(size.width * 0.82f, size.height * 0.20f),
+                                )
+                                // Bedside warm lamp glow
+                                drawCircle(
+                                    color = Color(0xFFFBBF24).copy(alpha = 0.22f),
+                                    radius = size.minDimension * 0.16f,
+                                    center = Offset(size.width * 0.18f, size.height * 0.44f),
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFFF59E0B).copy(alpha = 0.75f),
+                                    topLeft = Offset(size.width * 0.13f, size.height * 0.40f),
+                                    size = Size(size.width * 0.10f, size.height * 0.09f),
+                                    cornerRadius = CornerRadius(10f, 10f),
+                                )
+                                // Cozy Bed + Pillow + Blanket
+                                drawRoundRect(
+                                    color = Color(0xFF78350F).copy(alpha = 0.55f),
+                                    topLeft = Offset(size.width * 0.12f, size.height * 0.62f),
+                                    size = Size(size.width * 0.76f, size.height * 0.24f),
+                                    cornerRadius = CornerRadius(22f, 22f),
+                                )
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = if (isLight) 0.85f else 0.35f),
+                                    topLeft = Offset(size.width * 0.18f, size.height * 0.65f),
+                                    size = Size(size.width * 0.22f, size.height * 0.10f),
+                                    cornerRadius = CornerRadius(14f, 14f),
+                                )
+                                drawRoundRect(
+                                    color = profile.species.glowColor.copy(alpha = 0.38f),
+                                    topLeft = Offset(size.width * 0.34f, size.height * 0.66f),
+                                    size = Size(size.width * 0.50f, size.height * 0.18f),
+                                    cornerRadius = CornerRadius(18f, 18f),
+                                )
+                            }
+                            2 -> { // Taman: langit cerah, matahari, bukit rumput, pohon & bunga
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0f to if (isLight) Color(0xFF7DD3FC) else Color(0xFF0C2336),
+                                        0.58f to if (isLight) Color(0xFFE0F2FE) else Color(0xFF10314A),
                                         1f to if (isLight) Color(0xFFBBF7D0) else Color(0xFF0D2E22),
                                     ),
                                 )
                                 drawCircle(
-                                    color = Color(0xFFFDE047).copy(alpha = if (isLight) 0.75f else 0.55f),
-                                    radius = size.minDimension * 0.09f,
+                                    color = Color(0xFFFDE047).copy(alpha = if (isLight) 0.88f else 0.62f),
+                                    radius = size.minDimension * 0.085f,
                                     center = Offset(size.width * 0.18f, size.height * 0.16f),
                                 )
+                                // Tree trunk + canopy
+                                drawRoundRect(
+                                    color = Color(0xFF92400E).copy(alpha = 0.65f),
+                                    topLeft = Offset(size.width * 0.83f, size.height * 0.52f),
+                                    size = Size(size.width * 0.05f, size.height * 0.22f),
+                                    cornerRadius = CornerRadius(6f, 6f),
+                                )
+                                drawCircle(
+                                    color = (if (isLight) Color(0xFF16A34A) else Color(0xFF15803D)).copy(alpha = 0.68f),
+                                    radius = size.minDimension * 0.13f,
+                                    center = Offset(size.width * 0.86f, size.height * 0.44f),
+                                )
+                                // Rolling hills
                                 drawOval(
-                                    color = (if (isLight) Color(0xFF4ADE80) else Color(0xFF15803D)).copy(alpha = 0.45f),
+                                    color = (if (isLight) Color(0xFF4ADE80) else Color(0xFF15803D)).copy(alpha = 0.55f),
                                     topLeft = Offset(-size.width * 0.1f, size.height * 0.66f),
                                     size = Size(size.width * 0.75f, size.height * 0.45f),
                                 )
                                 drawOval(
-                                    color = (if (isLight) Color(0xFF22C55E) else Color(0xFF166534)).copy(alpha = 0.52f),
+                                    color = (if (isLight) Color(0xFF22C55E) else Color(0xFF166534)).copy(alpha = 0.62f),
                                     topLeft = Offset(size.width * 0.35f, size.height * 0.70f),
                                     size = Size(size.width * 0.80f, size.height * 0.45f),
                                 )
+                                // Small flowers
+                                listOf(0.20f to 0.82f, 0.32f to 0.86f, 0.74f to 0.83f).forEach { (fx, fy) ->
+                                    drawCircle(
+                                        color = Color(0xFFF472B6).copy(alpha = 0.85f),
+                                        radius = 5f,
+                                        center = Offset(size.width * fx, size.height * fy),
+                                    )
+                                }
+                            }
+                            else -> { // Panggung (Konser): panggung kayu, lampu sorot warna-warni & speaker!
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0f to Color(0xFF120B29),
+                                        0.62f to Color(0xFF231147),
+                                        1f to Color(0xFF3B1D38),
+                                    ),
+                                )
+                                // Concert spotlights
                                 drawCircle(
-                                    color = (if (isLight) Color(0xFF16A34A) else Color(0xFF14532D)).copy(alpha = 0.55f),
-                                    radius = size.minDimension * 0.13f,
-                                    center = Offset(size.width * 0.86f, size.height * 0.54f),
+                                    color = Color(0xFFF472B6).copy(alpha = 0.22f),
+                                    radius = size.minDimension * 0.30f,
+                                    center = Offset(size.width * 0.24f, size.height * 0.22f),
+                                )
+                                drawCircle(
+                                    color = Color(0xFF38BDF8).copy(alpha = 0.22f),
+                                    radius = size.minDimension * 0.30f,
+                                    center = Offset(size.width * 0.76f, size.height * 0.22f),
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFACC15).copy(alpha = 0.18f),
+                                    radius = size.minDimension * 0.26f,
+                                    center = Offset(size.width * 0.50f, size.height * 0.18f),
+                                )
+                                // Stage deck floor
+                                drawOval(
+                                    color = Color(0xFF92400E).copy(alpha = 0.58f),
+                                    topLeft = Offset(size.width * 0.06f, size.height * 0.70f),
+                                    size = Size(size.width * 0.88f, size.height * 0.26f),
+                                )
+                                // Left & Right Speakers
+                                drawRoundRect(
+                                    color = Color(0xFF1E293B).copy(alpha = 0.85f),
+                                    topLeft = Offset(size.width * 0.06f, size.height * 0.48f),
+                                    size = Size(size.width * 0.12f, size.height * 0.26f),
+                                    cornerRadius = CornerRadius(10f, 10f),
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFF1E293B).copy(alpha = 0.85f),
+                                    topLeft = Offset(size.width * 0.82f, size.height * 0.48f),
+                                    size = Size(size.width * 0.12f, size.height * 0.26f),
+                                    cornerRadius = CornerRadius(10f, 10f),
                                 )
                             }
+                        }
+                    }
+                    // Subtle room badge & swipe dot indicators at top-right / bottom-center
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.28f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "${sanctuaryRooms[activeRoom]} · Geser ⇄",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.5.sp,
+                            color = Color.White.copy(alpha = 0.90f),
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp),
+                    ) {
+                        sanctuaryRooms.indices.forEach { idx ->
+                            Box(
+                                modifier = Modifier
+                                    .size(if (idx == activeRoom) 8.dp else 5.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (idx == activeRoom) Color.White
+                                        else Color.White.copy(alpha = 0.35f)
+                                    ),
+                            )
                         }
                     }
                     Column(
@@ -1749,5 +1897,40 @@ fun SwaraPetAdoptionDialog(
                 Text("Adopsi ${petName.ifBlank { selected.defaultName }}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Color.White)
             }
         }
+    }
+}
+
+
+/**
+ * Swara Pets 4.0: Mini-Pet bouncing smoothly on the Lyrics screen when "Tampilkan di Lirik" is ON.
+ */
+@Composable
+fun SwaraLyricsBouncingPet(
+    isPlaying: Boolean,
+    songTitle: String?,
+    songArtist: String?,
+    modifier: Modifier = Modifier,
+) {
+    val (hidden) = rememberPreference(HideSwaraPetKey, defaultValue = false)
+    val showOnLyrics = SwaraPetStore.showOnLyricsState.value
+    val profile = SwaraPetStore.rememberProfile()
+    if (hidden || !showOnLyrics || !profile.adopted) return
+
+    val mood = remember(songTitle, songArtist, isPlaying) {
+        inferSwaraPetMood(songTitle, songArtist, isPlaying)
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier,
+    ) {
+        SwaraPetAvatar(
+            species = profile.species,
+            stage = profile.stage,
+            growthScale = 0.92f,
+            isPlaying = isPlaying,
+            outfit = profile.outfit,
+            mood = mood,
+            size = 38.dp,
+        )
     }
 }

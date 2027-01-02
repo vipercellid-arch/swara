@@ -36,29 +36,29 @@ object SwaraKaraokeState {
 }
 
 /**
- * Studio-Grade Real-Time Karaoke Vocal Remover v2 for ExoPlayer (16-bit Stereo PCM).
+ * Studio-Grade Stereo-Preserving Karaoke Vocal Remover v3 for ExoPlayer (16-bit Stereo PCM).
  *
- * Uses a Cascaded 4th-Order (24 dB/oct) Linkwitz-Riley Low-Pass filter at 135 Hz on the Mid channel:
- * - Preserves deep bass & kick drum (< 135 Hz) cleanly so the instrumental stays warm and punchy
- * - Completely cancels center-panned vocals AND sibilance (135 Hz - 20 kHz) on the Mid channel
- * - Applies adaptive Stereo Side makeup boost (+55%) with smooth tanh soft-limiting so the music
- *   remains full, wide, loud, and distortion-free.
+ * Uses 3-band Mid-Side frequency-selective vocal attenuation:
+ * - Low Mid (< 240 Hz): preserved 100% so kick & bass stay warm and centered
+ * - Vocal Mid (240 Hz - 4200 Hz): smoothly attenuated on Mid channel only
+ * - High Air Mid (> 4200 Hz): partially preserved so cymbals/hi-hats stay crisp
+ * - Stereo Side (L - R): preserved cleanly with gentle stereo width (+18%) without 180-deg mono collapse
  */
 @UnstableApi
 class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
 
     private var sampleRate = 44100
 
-    // Cascaded 4th-order Low-Pass (~135 Hz, two 2nd-order Butterworth stages = 24 dB/oct steep cut)
-    private var b0 = 0f; private var b1 = 0f; private var b2 = 0f
-    private var a1 = 0f; private var a2 = 0f
+    // 2nd-order Butterworth Low-Pass at 240 Hz (separates bass from vocals)
+    private var lpLowB0 = 0f; private var lpLowB1 = 0f; private var lpLowB2 = 0f
+    private var lpLowA1 = 0f; private var lpLowA2 = 0f
+    private var lowX1 = 0f; private var lowX2 = 0f; private var lowY1 = 0f; private var lowY2 = 0f
 
-    // Stage 1 filter state
-    private var s1x1 = 0f; private var s1x2 = 0f; private var s1y1 = 0f; private var s1y2 = 0f
-    // Stage 2 filter state
-    private var s2x1 = 0f; private var s2x2 = 0f; private var s2y1 = 0f; private var s2y2 = 0f
+    // 2nd-order Butterworth Low-Pass at 4200 Hz (separates vocals from upper air/cymbals)
+    private var lpHighB0 = 0f; private var lpHighB1 = 0f; private var lpHighB2 = 0f
+    private var lpHighA1 = 0f; private var lpHighA2 = 0f
+    private var highX1 = 0f; private var highX2 = 0f; private var highY1 = 0f; private var highY2 = 0f
 
-    // Click-free crossfade mix ramp
     private var smoothMix = 0f
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -66,27 +66,33 @@ class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
             return AudioProcessor.AudioFormat.NOT_SET
         }
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(8000)
-        computeLowPass(sampleRate.toDouble(), cutoffHz = 135.0)
+        val low = computeButterworthLowPass(sampleRate.toDouble(), 240.0)
+        lpLowB0 = low[0]; lpLowB1 = low[1]; lpLowB2 = low[2]; lpLowA1 = low[3]; lpLowA2 = low[4]
+        val high = computeButterworthLowPass(sampleRate.toDouble(), 4200.0)
+        lpHighB0 = high[0]; lpHighB1 = high[1]; lpHighB2 = high[2]; lpHighA1 = high[3]; lpHighA2 = high[4]
         resetFilterState()
         return inputAudioFormat
     }
 
-    private fun computeLowPass(fs: Double, cutoffHz: Double) {
+    private fun computeButterworthLowPass(fs: Double, cutoffHz: Double): FloatArray {
+        val safeCutoff = cutoffHz.coerceAtMost(fs * 0.45)
         val q = 1.0 / sqrt(2.0)
-        val w0 = 2.0 * PI * cutoffHz / fs
+        val w0 = 2.0 * PI * safeCutoff / fs
         val cosW0 = cos(w0)
         val alpha = sin(w0) / (2.0 * q)
         val a0 = 1.0 + alpha
-        b0 = (((1.0 - cosW0) / 2.0) / a0).toFloat()
-        b1 = ((1.0 - cosW0) / a0).toFloat()
-        b2 = (((1.0 - cosW0) / 2.0) / a0).toFloat()
-        a1 = ((-2.0 * cosW0) / a0).toFloat()
-        a2 = ((1.0 - alpha) / a0).toFloat()
+        return floatArrayOf(
+            (((1.0 - cosW0) / 2.0) / a0).toFloat(),
+            ((1.0 - cosW0) / a0).toFloat(),
+            (((1.0 - cosW0) / 2.0) / a0).toFloat(),
+            ((-2.0 * cosW0) / a0).toFloat(),
+            ((1.0 - alpha) / a0).toFloat(),
+        )
     }
 
     private fun resetFilterState() {
-        s1x1 = 0f; s1x2 = 0f; s1y1 = 0f; s1y2 = 0f
-        s2x1 = 0f; s2x2 = 0f; s2y1 = 0f; s2y2 = 0f
+        lowX1 = 0f; lowX2 = 0f; lowY1 = 0f; lowY2 = 0f
+        highX1 = 0f; highX2 = 0f; highY1 = 0f; highY2 = 0f
     }
 
     override fun onFlush() = resetFilterState()
@@ -130,26 +136,31 @@ class KaraokeVocalRemoverAudioProcessor : BaseAudioProcessor() {
             val mid = (l + r) * 0.5f
             val side = (l - r) * 0.5f
 
-            // 4th-order steep 24 dB/oct Low-Pass at 135 Hz: keeps pure sub-bass/kick, strips ALL vocals & sibilance
-            val y1 = b0 * mid + b1 * s1x1 + b2 * s1x2 - a1 * s1y1 - a2 * s1y2
-            s1x2 = s1x1; s1x1 = mid
-            s1y2 = s1y1; s1y1 = y1
+            // Band 1: Sub-bass & warm low-end (< 240 Hz)
+            val lowMid = lpLowB0 * mid + lpLowB1 * lowX1 + lpLowB2 * lowX2 - lpLowA1 * lowY1 - lpLowA2 * lowY2
+            lowX2 = lowX1; lowX1 = mid
+            lowY2 = lowY1; lowY1 = lowMid
 
-            val subBass = b0 * y1 + b1 * s2x1 + b2 * s2x2 - a1 * s2y1 - a2 * s2y2
-            s2x2 = s2x1; s2x1 = y1
-            s2y2 = s2y1; s2y1 = subBass
+            // Band 1+2: Up to 4200 Hz
+            val below4200 = lpHighB0 * mid + lpHighB1 * highX1 + lpHighB2 * highX2 - lpHighA1 * highY1 - lpHighA2 * highY2
+            highX2 = highX1; highX1 = mid
+            highY2 = highY1; highY1 = below4200
 
-            // Pure bass-only Mid + lush boosted Stereo Side instrumental
-            val karaokeMid = subBass * 0.92f
-            val karaokeSide = side * (1f + 0.58f * smoothMix)
+            val vocalBand = below4200 - lowMid
+            val airBand = mid - below4200
 
-            val newMid = mid + (karaokeMid - mid) * smoothMix
-            // Soft tanh limiter prevents clipping while keeping instrumental energetic
-            val outL = tanh(((newMid + karaokeSide) * (1f + 0.14f * smoothMix)).toDouble()).toFloat().coerceIn(-0.999f, 0.999f)
-            val outR = tanh(((newMid - karaokeSide) * (1f + 0.14f * smoothMix)).toDouble()).toFloat().coerceIn(-0.999f, 0.999f)
+            // Attenuate center vocal band only; keep stereo bass & natural air so earphones stay rich stereo
+            val karaokeMid = lowMid + vocalBand * (1f - smoothMix * 0.90f) + airBand * (1f - smoothMix * 0.42f)
+            val karaokeSide = side * (1f + smoothMix * 0.18f)
 
-            out.putShort((outL * 32767f).toInt().toShort())
-            out.putShort((outR * 32767f).toInt().toShort())
+            val wetL = karaokeMid + karaokeSide
+            val wetR = karaokeMid - karaokeSide
+
+            val finalL = tanh((l * (1f - smoothMix) + wetL * smoothMix).toDouble()).toFloat()
+            val finalR = tanh((r * (1f - smoothMix) + wetR * smoothMix).toDouble()).toFloat()
+
+            out.putShort((finalL * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            out.putShort((finalR * 32767f).toInt().coerceIn(-32768, 32767).toShort())
         }
         out.flip()
     }

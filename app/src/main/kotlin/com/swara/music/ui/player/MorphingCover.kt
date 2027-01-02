@@ -1145,7 +1145,8 @@ fun MorphingCover(
                                 feedsMenu = playing,
                             )
 
-                            if (playing && !isDiscStyle && playVideoBackground && videoInfo != null && miniVideoShown) {
+                            val inlineVideoModeOn by com.swara.music.ui.player.video.SwaraInlineVideoState.enabled.collectAsState()
+                            if (playing && !isDiscStyle && !inlineVideoModeOn && playVideoBackground && videoInfo != null && miniVideoShown) {
                                 YouTubeVideoBackground(
                                     video = videoInfo,
                                     isPlaying = isPlaying,

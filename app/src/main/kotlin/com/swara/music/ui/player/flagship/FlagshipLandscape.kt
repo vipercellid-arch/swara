@@ -414,9 +414,19 @@ internal fun FlagshipLandscape(
         if (panelInfoShown && !onTv) {
             val lyricsEntity by connection.currentLyrics.collectAsState(initial = null)
             val bestPartProgress by connection.progressState.collectAsState()
+            val bestPartAnalysis by com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.collectAsState()
             val durationMs = bestPartProgress.duration.takeIf { it > 0L }
                 ?: connection.player.duration.takeIf { it > 0L }
                 ?: 0L
+            androidx.compose.runtime.LaunchedEffect(trackInfo.mediaId, lyricsEntity?.lyrics, durationMs) {
+                if (trackInfo.mediaId.isNotBlank() && durationMs > 45_000L) {
+                    com.swara.music.ui.player.SwaraBestPartEngine.analyze(
+                        mediaId = trackInfo.mediaId,
+                        lrcRaw = lyricsEntity?.lyrics,
+                        durationMs = durationMs,
+                    )
+                }
+            }
             if (durationMs > 45_000L) {
                 val isSquareLike = look == CoverLook.SQUARE || look == CoverLook.DISC
                 val bestStart = if (isSquareLike) squareStart else startInset
@@ -445,7 +455,7 @@ internal fun FlagshipLandscape(
                             .background(Color.White.copy(alpha = 0.16f))
                             .clickable {
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                val analysis = com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
+                                val analysis = bestPartAnalysis?.takeIf { it.mediaId == trackInfo.mediaId } ?: com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
                                 val (targetMs, segLabel) = if (analysis != null && analysis.segments.isNotEmpty()) {
                                     com.swara.music.ui.player.SwaraBestPartEngine.nextJumpTarget(analysis, bestPartProgress.position, durationMs)
                                 } else {

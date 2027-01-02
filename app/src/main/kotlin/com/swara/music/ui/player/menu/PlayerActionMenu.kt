@@ -143,6 +143,7 @@ fun PlayerActionMenu(
     var showLyricsEditor by remember { mutableStateOf(false) }
     var showLyricsProvider by remember { mutableStateOf(false) }
     var showLyricsTranslation by remember { mutableStateOf(false) }
+    var showAudioFxQuick by remember { mutableStateOf(false) }
     var showLyricsOffset by remember { mutableStateOf(false) }
     var showSkinCustomise by remember { mutableStateOf(false) }
     var showVideoQuality by remember { mutableStateOf(false) }
@@ -328,6 +329,13 @@ fun PlayerActionMenu(
                     Spacer(modifier = Modifier.height(SectionGap))
                 }
 
+
+                MenuRow(
+                    icon = R.drawable.equalizer,
+                    title = "Efek Audio",
+                    onClick = { showAudioFxQuick = true },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
                 val karaokeOn by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
                 val karaokeVocal by com.swara.music.playback.audio.SwaraKaraokeState.vocalLevel.collectAsState()
@@ -643,6 +651,9 @@ fun PlayerActionMenu(
     }
     if (showLyricsOffset) {
         LyricsOffsetSheet(onDismiss = { showLyricsOffset = false })
+    }
+    if (showAudioFxQuick) {
+        SwaraAudioFxQuickSheet(onDismiss = { showAudioFxQuick = false })
     }
     if (showLyricsTranslation) {
         LyricsTranslationSheet(onDismiss = { showLyricsTranslation = false })

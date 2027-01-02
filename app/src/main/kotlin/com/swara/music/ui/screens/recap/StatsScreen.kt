@@ -624,8 +624,17 @@ fun StatsScreen(navController: NavController) {
                 // 5. Lagu Teratas (Top 10)
                 if (s.topSongs.isNotEmpty()) {
                     item(key = "topSongs") {
+                        var expandTopSongs by remember { mutableStateOf(false) }
                         StatsSectionCard(pal = pal, title = "Lagu Teratas") {
-                            s.topSongs.take(10).forEachIndexed { idx, song ->
+                            Text(
+                                text = "Tanpa kamu sadari, lagu-lagu ini yang paling sering menemanimu.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.5.sp,
+                                color = pal.textSecondary,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            val shownSongs = if (expandTopSongs) s.topSongs.take(10) else s.topSongs.take(5)
+                            shownSongs.forEachIndexed { idx, song ->
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -688,6 +697,23 @@ fun StatsScreen(navController: NavController) {
                                     )
                                 }
                             }
+                            if (s.topSongs.size > 5) {
+                                Text(
+                                    text = if (expandTopSongs) "Tampilkan lebih sedikit" else "Lihat selengkapnya",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = pal.textPrimary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pal.cardBorder.copy(alpha = 0.45f))
+                                        .clickable { expandTopSongs = !expandTopSongs }
+                                        .padding(vertical = 9.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -695,8 +721,17 @@ fun StatsScreen(navController: NavController) {
                 // 6. Artis Teratas (Top 10)
                 if (s.topArtists.isNotEmpty()) {
                     item(key = "topArtists") {
+                        var expandTopArtists by remember { mutableStateOf(false) }
                         StatsSectionCard(pal = pal, title = "Artis Teratas") {
-                            s.topArtists.take(10).forEachIndexed { idx, artist ->
+                            Text(
+                                text = "Dan ini dia artis yang paling setia menemanimu selama ini.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.5.sp,
+                                color = pal.textSecondary,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            val shownArtists = if (expandTopArtists) s.topArtists.take(10) else s.topArtists.take(5)
+                            shownArtists.forEachIndexed { idx, artist ->
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -757,6 +792,23 @@ fun StatsScreen(navController: NavController) {
                                     )
                                 }
                             }
+                            if (s.topArtists.size > 5) {
+                                Text(
+                                    text = if (expandTopArtists) "Tampilkan lebih sedikit" else "Lihat selengkapnya",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = pal.textPrimary,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pal.cardBorder.copy(alpha = 0.45f))
+                                        .clickable { expandTopArtists = !expandTopArtists }
+                                        .padding(vertical = 9.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -764,8 +816,10 @@ fun StatsScreen(navController: NavController) {
                 // 7. Album Teratas (Daftar Vertikal Ringkas 1–5 seperti BitChord)
                 if (s.topAlbums.isNotEmpty()) {
                     item(key = "topAlbums") {
+                        var expandTopAlbums by remember { mutableStateOf(false) }
                         StatsSectionCard(pal = pal, title = "Album Teratas") {
-                            s.topAlbums.take(5).forEachIndexed { idx, album ->
+                            val shownAlbums = if (expandTopAlbums) s.topAlbums.take(5) else s.topAlbums.take(3)
+                            shownAlbums.forEachIndexed { idx, album ->
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier

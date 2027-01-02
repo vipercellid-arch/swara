@@ -27,7 +27,7 @@ object MusicRecognitionService {
     private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
     private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
 
-    private const val RECORDING_DURATION_MS = 10000L
+    private const val RECORDING_DURATION_MS = 5000L
 
     private val _recognitionStatus = MutableStateFlow<RecognitionStatus>(RecognitionStatus.Ready)
     val recognitionStatus: StateFlow<RecognitionStatus> = _recognitionStatus.asStateFlow()

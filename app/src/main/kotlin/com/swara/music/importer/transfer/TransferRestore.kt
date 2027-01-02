@@ -67,7 +67,7 @@ object TransferRestore {
         return if (missing > 0) {
             "Welcome back! Your library is here, but $missing local ${if (missing == 1) "song wasn't" else "songs weren't"} found on this phone."
         } else {
-            "Welcome back! Your whole library is here."
+            "Selamat datang kembali! Seluruh pustakamu sudah siap."
         }
     }
 

@@ -51,7 +51,7 @@ internal class PillState(private val player: () -> Player?) {
     val lyricsClock = PlaybackClock(player, { offsetMs.toLong() })
 
     // where the song itself is, for the ring and the times
-    fun songPositionMs(): Long = player()?.currentPosition?.coerceAtLeast(0L) ?: 0L
+    fun songPositionMs(): Long = player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectivePositionMs(it) }?.coerceAtLeast(0L) ?: 0L
 
     fun durationMs(): Long {
         val known = player()?.duration ?: C.TIME_UNSET

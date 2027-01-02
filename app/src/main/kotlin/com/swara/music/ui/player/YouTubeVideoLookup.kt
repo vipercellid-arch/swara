@@ -91,12 +91,14 @@ private val NonMvNoiseKeywords = listOf(
 
 private fun scoreOfficialVideoCandidate(candidate: SongItem): Int {
     val lower = candidate.title.lowercase()
+    val channelLower = candidate.artists.joinToString(" ") { it.name }.lowercase()
     var score = 0
-    if (candidate.musicVideoType == MUSIC_VIDEO_TYPE_OMV) score += 12
-    if (lower.contains("official music video") || lower.contains("official m/v") || lower.contains("official mv")) score += 10
-    if (lower.contains("official video")) score += 7
-    if (lower.contains("official live") || lower.contains("live performance") || lower.contains("vevo")) score += 5
-    if (lower.contains("performance video") || lower.contains("dance")) score -= 6
+    if (candidate.musicVideoType == MUSIC_VIDEO_TYPE_OMV) score += 18
+    if (lower.contains("official music video") || lower.contains("official m/v") || lower.contains("official mv")) score += 14
+    if (lower.contains("official video") || lower.contains("music video")) score += 9
+    if (channelLower.contains("vevo") || channelLower.contains("official") || lower.contains("vevo")) score += 8
+    if (lower.contains("official live") || lower.contains("live performance")) score += 3
+    if (lower.contains("performance video") || lower.contains("dance") || lower.contains("audio") || lower.contains("visualizer")) score -= 8
     return score
 }
 

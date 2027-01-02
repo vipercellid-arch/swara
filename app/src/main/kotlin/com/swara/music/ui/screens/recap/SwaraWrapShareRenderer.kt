@@ -568,7 +568,7 @@ object SwaraWrapShareRenderer {
         canvas.drawText("Genre Teratas", rightX, statY, statLabelPaint)
         canvas.drawText(trimText(topGenre, statValPaint, colW), rightX, statY + 102f, statValPaint)
 
-        drawSwaraFooter(canvas, w, h, markWhite, "swaraapp.my.id")
+        drawSwaraFooter(canvas, w, h, markWhite, "")
     }
 
     // ============================================================================================
@@ -765,7 +765,7 @@ object SwaraWrapShareRenderer {
             }
         }
 
-        drawSwaraFooter(canvas, w, h, markWhite, "swaraapp.my.id")
+        drawSwaraFooter(canvas, w, h, markWhite, "")
     }
 
     internal fun resolveFallbackGenre(stats: ListeningStats): String {

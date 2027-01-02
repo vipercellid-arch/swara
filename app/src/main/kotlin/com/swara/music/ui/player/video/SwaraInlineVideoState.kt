@@ -1,6 +1,9 @@
 package com.swara.music.ui.player.video
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -148,11 +151,11 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
             SwaraInlineVideoState.setHasActiveFrame(session.hasFrame)
         }
 
-        // Safe fallback: if a matched video fails to render any frame within 9 seconds,
-        // revert cleanly to album artwork instead of trapping the user on a black box.
+        // Safe fallback: mount YouTubeVideoSurface unconditionally so ExoPlayer receives a Surface
+        // immediately and decodes frame 1 cleanly (fixes deadlock where AnimatedVisibility prevented surface attach).
         LaunchedEffect(activeVideo.videoId, session.hasFrame) {
             if (!session.hasFrame) {
-                delay(9_000L)
+                delay(15_000L)
                 if (!session.hasFrame) {
                     streamTimedOut = true
                     SwaraInlineVideoState.setHasActiveFrame(false)
@@ -162,22 +165,26 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
             }
         }
 
-        // Crisp 16:9 edge-to-edge rounded frame (zero black top/bottom letterbox bars!)
-        AnimatedVisibility(
-            visible = session.hasFrame,
-            enter = fadeIn(),
-            exit = fadeOut(),
+        val frameAlpha by animateFloatAsState(
+            targetValue = if (session.hasFrame) 1f else 0f,
+            animationSpec = tween(durationMillis = 280),
+            label = "inlineVideoFrameAlpha",
+        )
+
+        // Crisp 16:9 edge-to-edge rounded frame (single layer, zero top/bottom ghosting!)
+        Box(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f),
+                .aspectRatio(16f / 9f)
+                .graphicsLayer { alpha = frameAlpha },
         ) {
             val videoShape = RoundedCornerShape(18.dp)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(videoShape)
-                    .border(0.8.dp, Color.White.copy(alpha = 0.16f), videoShape),
+                    .border(0.8.dp, Color.White.copy(alpha = 0.18f), videoShape),
             ) {
                 YouTubeVideoSurface(
                     session = session,

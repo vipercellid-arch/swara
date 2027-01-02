@@ -368,7 +368,7 @@ fun ProfileScreen(navController: NavController) {
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = if (innerTubeCookie.isBlank()) "Masuk Google" else "Cadangan Cloud",
+                                text = if (innerTubeCookie.isBlank() && localUsername.isBlank()) "Masuk Google" else "Setelan Akun",
                                 style = PageTitle.copy(
                                     fontFamily = activeFont,
                                     fontSize = 12.sp,
@@ -388,7 +388,7 @@ fun ProfileScreen(navController: NavController) {
                     title = stringResource(R.string.swara_about_support_qris),
                     subtitle = stringResource(R.string.swara_profile_support_sub),
                     badgeText = "",
-                    badgeColor = Color(0xFF2A1419),
+                    badgeColor = if (isLight) Color(0xFFE5E7EB) else Color(0xFF27272A),
                     iconKind = "heart",
                     onClick = { zoomOutState.showDonateSheet() },
                 )
@@ -499,7 +499,7 @@ fun ProfileScreen(navController: NavController) {
                                 .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
                         ) {
                             Text(
-                                text = "${(petProfile.dailyProgress * 100).toInt().coerceIn(0, 100)}%",
+                                text = "🔥 ${petProfile.streakDays.coerceAtLeast(1)}h",
                                 fontFamily = activeFont,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp,
@@ -529,7 +529,7 @@ fun ProfileScreen(navController: NavController) {
                         onClick = { navController.navigate("stats") },
                     )
                     SwaraProfileActionRow(
-                        title = "Kilas Balik (Swara Wrap)",
+                        title = "Kilas Balik",
                         subtitle = "Ringkasan musik bulanan & tahunanmu",
                         badgeText = "WRAP",
                         badgeColor = Color(0xFF0EA5E9),
@@ -944,12 +944,21 @@ private fun SwaraProfileActionRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         if (iconRes != null) {
-            Image(
-                painter = painterResource(iconRes),
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(38.dp).clip(CircleShape),
-            )
+            val isLightIcon = com.swara.music.ui.theme.SwaraThemeState.isLight
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(if (isLightIcon) Color(0xFFF1F5F9) else Color(0xFF1F1F24)),
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = title,
+                    tint = if (isLightIcon) Color(0xFF141418) else Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         } else {
             Box(
                 modifier = Modifier.size(38.dp).clip(CircleShape).background(badgeColor),
