@@ -811,7 +811,9 @@ class MusicService :
                 val meta = currentMediaMetadata.value
                 val pos = runCatching { player.currentPosition }.getOrDefault(0L)
                 val dur = runCatching { player.duration.coerceAtLeast(0L) }.getOrDefault(0L)
-                val rawLyrics = currentLyrics.value?.lyrics
+                val rawLyrics: String? = meta?.id?.let { songId ->
+                    runCatching { database.lyrics(songId).first()?.lyrics }.getOrNull()
+                }
                 var prevL = ""
                 var currL = ""
                 var nextL = ""

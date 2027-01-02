@@ -463,6 +463,13 @@ fun ProfileScreen(navController: NavController) {
 
                 // Swara v2.7.3: Redesigned 1-Column Profile Dashboard (Portrait & Landscape)
                 val petProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
+                var showPetDialog by remember { mutableStateOf(false) }
+                if (showPetDialog) {
+                    com.swara.music.ui.component.SwaraPetCareDialog(
+                        isPlaying = false,
+                        onDismiss = { showPetDialog = false },
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     heroProfileCard()
 

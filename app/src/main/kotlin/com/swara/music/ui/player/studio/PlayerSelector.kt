@@ -62,6 +62,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.swara.music.R
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.swara.music.constants.PlayerStyle
 import com.swara.music.ui.player.lockscreen.LockScreenStylePickerOverlay
 import com.swara.music.ui.player.lockscreen.StylesModeSegmentedPill
