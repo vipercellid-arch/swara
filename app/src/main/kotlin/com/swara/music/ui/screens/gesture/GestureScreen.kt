@@ -298,7 +298,7 @@ private fun CustomiseSectionContent(section: CustomiseSection, bleedPager: Boole
         }
         CustomiseSection.PLAYLIST -> {
             val (coverRadiusPx) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 25f)
-            val (playlistStyle, onPlaylistStyleChange) = rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
+            val (playlistStyle, onPlaylistStyleChange) = rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.VINYL)
             StylePagerSection(
                 category = stringResource(R.string.customise_playlist_styles),
                 styles = PlaylistStyle.entries,

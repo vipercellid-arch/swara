@@ -338,22 +338,45 @@ fun ProfileScreen(navController: NavController) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(primaryText)
-                            .clickable { profile.open() }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(R.string.swara_profile_edit),
-                            style = PageTitle.copy(
-                                fontFamily = activeFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.background,
-                            ),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(primaryText)
+                                .clickable { profile.open() }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.swara_profile_edit),
+                                style = PageTitle.copy(
+                                    fontFamily = activeFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.background,
+                                ),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(primaryText.copy(alpha = 0.09f))
+                                .border(1.dp, cardBorder, CircleShape)
+                                .clickable { navController.navigate(com.swara.music.ui.screens.settings.integrations.backup.BackupRoute) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = if (innerTubeCookie.isBlank()) "Masuk Google" else "Cadangan Cloud",
+                                style = PageTitle.copy(
+                                    fontFamily = activeFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryText,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -388,11 +411,11 @@ fun ProfileScreen(navController: NavController) {
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val isTabletWide = maxWidth >= 600.dp
+            // Swara v2.7.3: Always 1-column vertical layout in both Portrait and Landscape
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = if (isTabletWide) 1040.dp else 680.dp),
+                    .widthIn(max = 680.dp),
             ) {
                 Spacer(Modifier.height(statusBarTop + 18.dp))
 
@@ -436,62 +459,96 @@ fun ProfileScreen(navController: NavController) {
 
                 Spacer(Modifier.height(22.dp))
 
-                if (isTabletWide) {
-                    // Swara v2.6.0 Tablet Landscape 2-Column Bento Dashboard
+                // Swara v2.7.3: Redesigned 1-Column Profile Dashboard (Portrait & Landscape)
+                val petProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    heroProfileCard()
+
+                    // Kartu Hari Ini (Menit hari ini + streak + target)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(surfaceCardBg)
+                            .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
+                            .clickable { navController.navigate("stats") }
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            heroProfileCard()
-                            supportAndCreatorCards()
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
-                            SwaraGoogleLoginProfileCard(
-                                onClick = { navController.navigate(com.swara.music.ui.screens.settings.integrations.backup.BackupRoute) },
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Hari Ini",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = secondaryText),
                             )
-                            VersionCard(
-                                updateHeadline = if (hasUpdate) UpdateHeadline else null,
-                                onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
-                                onPillClick = {
-                                    if (hasUpdate) {
-                                        zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
-                                    } else {
-                                        zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
-                                    }
-                                },
+                            Text(
+                                text = "${petProfile.todayMinutes} menit didengar",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                            )
+                            Text(
+                                text = "Runtunan ${petProfile.streakDays} hari · ${petProfile.todaySongsCount} lagu hari ini",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.Normal, color = secondaryText),
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        ) {
+                            Text(
+                                text = "${(petProfile.dailyProgress * 100).toInt().coerceIn(0, 100)}%",
+                                fontFamily = activeFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                color = primaryText,
                             )
                         }
                     }
-                } else {
-                    // Phone Portrait Clean Stacked Glass Cards
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        heroProfileCard()
-                        ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
-                        SwaraGoogleLoginProfileCard(
-                            onClick = { navController.navigate(com.swara.music.ui.screens.settings.integrations.backup.BackupRoute) },
-                        )
-                        VersionCard(
-                            updateHeadline = if (hasUpdate) UpdateHeadline else null,
-                            onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
-                            onPillClick = {
-                                if (hasUpdate) {
-                                    zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
-                                } else {
-                                    zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
-                                }
-                            },
-                        )
-                        supportAndCreatorCards()
-                    }
+
+                    // Kartu Pola Dengar & Total Waktu Mendengarkan
+                    ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+
+                    // Baris Navigasi Terpisah: Riwayat, Statistik, Kilas Balik (Swara Wrap)
+                    SwaraProfileActionRow(
+                        title = "Riwayat",
+                        subtitle = "Lagu yang baru saja kamu putar",
+                        badgeText = "",
+                        badgeColor = Color(0xFF1E293B),
+                        iconRes = R.drawable.history,
+                        onClick = { navController.navigate("history") },
+                    )
+                    SwaraProfileActionRow(
+                        title = "Statistik",
+                        subtitle = "Grafik dengar Hari, Pekan, Bulan & Tahun",
+                        badgeText = "",
+                        badgeColor = Color(0xFF1E293B),
+                        iconRes = R.drawable.trending_up,
+                        onClick = { navController.navigate("stats") },
+                    )
+                    SwaraProfileActionRow(
+                        title = "Kilas Balik (Swara Wrap)",
+                        subtitle = "Ringkasan musik bulanan & tahunanmu",
+                        badgeText = "WRAP",
+                        badgeColor = Color(0xFF0EA5E9),
+                        iconRes = R.drawable.ic_mochy_mark,
+                        onClick = { navController.navigate("recap") },
+                    )
+
+                    VersionCard(
+                        updateHeadline = if (hasUpdate) UpdateHeadline else null,
+                        onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
+                        onPillClick = {
+                            if (hasUpdate) {
+                                zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
+                            } else {
+                                zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
+                            }
+                        },
+                    )
+                    supportAndCreatorCards()
                 }
 
                 Spacer(Modifier.height(230.dp))
@@ -974,61 +1031,3 @@ private fun SwaraProfileActionRow(
 }
 
 
-@Composable
-private fun SwaraGoogleLoginProfileCard(onClick: () -> Unit) {
-    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
-    val cardBg = if (isLight) Color(0xFFFFFFFF).copy(alpha = 0.88f) else Color(0xFF15161B).copy(alpha = 0.86f)
-    val borderCol = if (isLight) Color(0xFF101218).copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
-    val primaryCol = if (isLight) Color(0xFF111114) else Color.White
-    val secondaryCol = if (isLight) Color(0xFF5A5D68) else Color(0xFFA1A1AA)
-    val font = com.swara.music.ui.theme.activeSwaraFontFamily()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(cardBg)
-            .border(1.dp, borderCol, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(if (isLight) Color(0xFFE8F0FE) else Color(0xFF1E293B)),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.backup),
-                contentDescription = null,
-                tint = if (isLight) Color(0xFF2563EB) else Color(0xFF60A5FA),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Login Akun Google",
-                fontFamily = font,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = primaryCol,
-            )
-            Text(
-                text = "Sinkronkan pustaka, playlist, Swara Pet & rutinitasmu",
-                fontFamily = font,
-                fontSize = 12.sp,
-                color = secondaryCol,
-            )
-        }
-        Text(
-            text = "›",
-            fontFamily = font,
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            color = secondaryCol,
-        )
-    }
-}

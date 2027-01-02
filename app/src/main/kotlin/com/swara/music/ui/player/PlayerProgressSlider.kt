@@ -123,6 +123,8 @@ fun PlayerProgressSlider(
         if (!active) return@LaunchedEffect
         progressFlow.collect { latest ->
             progress.value = latest
+            val isRemote = !playerConnection.player.isPlaying && (abs(latest.position - playerConnection.player.currentPosition) > 2_000L)
+            com.swara.music.car.SwaraLivePlaybackBridge.report(latest.position, playerConnection.uiState.transportState.value.isPlaying, isRemote)
             pendingSeek?.let { if (abs(latest.position - it) < SeekLandedMs) pendingSeek = null }
             if (sliderPosition == null) sliderState.value = (pendingSeek ?: latest.position).toFloat()
         }
@@ -207,7 +209,14 @@ fun PlayerProgressSlider(
         fill.follow(
             target = {
                 val duration = progress.value.duration
-                if (duration <= 0L) 0f else ((sliderPosition ?: pendingSeek ?: clock()).toFloat() / duration).coerceIn(0f, 1f)
+                if (duration <= 0L) 0f else {
+                    // Swara v2.7.3: Use remote progress.value.position during Cast so seek bar never snaps back
+                    val localPos = clock()
+                    val remotePos = progress.value.position
+                    val isRemoteCast = !playerConnection.player.isPlaying && (transport.value.isPlaying || abs(remotePos - localPos) > 2_500L)
+                    val pos = sliderPosition ?: pendingSeek ?: if (isRemoteCast) remotePos else localPos
+                    (pos.toFloat() / duration).coerceIn(0f, 1f)
+                }
             },
             moving = { transport.value.isPlaying || sliderPosition != null },
         )
@@ -243,17 +252,56 @@ fun PlayerProgressSlider(
             interactionSource = trackInteractionSource,
             thumb = { Spacer(modifier = Modifier.size(0.dp)) },
             track = {
-                com.swara.music.ui.component.SeekBarTrack(
-                    style = seekBarStyle,
-                    fractionProvider = { fill.fraction },
-                    activeColor = barActiveColor,
-                    inactiveColor = Color.White.copy(alpha = 0.24f),
-                    animateWave = transportState.isPlaying,
-                    active = held,
-                    loading = showBuffering,
-                    clockRunning = active,
-                    expandProvider = { expand.value },
-                )
+                val bestPartAnalysis by SwaraBestPartEngine.currentAnalysis.collectAsState()
+                val activeTrackId by playerConnection.mediaMetadata.collectAsState()
+                androidx.compose.foundation.layout.Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    com.swara.music.ui.component.SeekBarTrack(
+                        style = seekBarStyle,
+                        fractionProvider = { fill.fraction },
+                        activeColor = barActiveColor,
+                        inactiveColor = Color.White.copy(alpha = 0.24f),
+                        animateWave = transportState.isPlaying,
+                        active = held,
+                        loading = showBuffering,
+                        clockRunning = active,
+                        expandProvider = { expand.value },
+                    )
+                    val segs = bestPartAnalysis?.takeIf {
+                        it.mediaId == activeTrackId?.id && it.durationMs > 0L && it.segments.isNotEmpty()
+                    }
+                    if (segs != null) {
+                        androidx.compose.foundation.Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp),
+                        ) {
+                            val barH = (4.dp + 3.dp * expand.value).toPx()
+                            val topY = (size.height - barH) / 2f
+                            val cr = androidx.compose.ui.geometry.CornerRadius(barH / 2f, barH / 2f)
+                            segs.segments.forEach { seg ->
+                                val sFrac = (seg.startMs.toFloat() / segs.durationMs).coerceIn(0f, 1f)
+                                val eFrac = (seg.endMs.toFloat() / segs.durationMs).coerceIn(sFrac, 1f)
+                                val x0 = size.width * sFrac
+                                val w = (size.width * (eFrac - sFrac)).coerceAtLeast(6.dp.toPx())
+                                drawRoundRect(
+                                    color = Color(0xFFFDE047).copy(alpha = 0.34f),
+                                    topLeft = androidx.compose.ui.geometry.Offset(x0, topY - 1.5.dp.toPx()),
+                                    size = androidx.compose.ui.geometry.Size(w, barH + 3.dp.toPx()),
+                                    cornerRadius = cr,
+                                )
+                                drawRoundRect(
+                                    color = Color(0xFFFDE047).copy(alpha = 0.88f),
+                                    topLeft = androidx.compose.ui.geometry.Offset(x0, topY),
+                                    size = androidx.compose.ui.geometry.Size(w, barH),
+                                    cornerRadius = cr,
+                                )
+                            }
+                        }
+                    }
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()

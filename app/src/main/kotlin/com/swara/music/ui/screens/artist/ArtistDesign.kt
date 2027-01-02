@@ -526,13 +526,14 @@ internal fun ArtistReleasePager(
 
 @Composable
 private fun ArtistCard(onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(98.dp)
             .clip(ArtistCardShape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.13f), ArtistCardShape)
+            .background(if (isLight) Color.White.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.09f))
+            .border(1.dp, if (isLight) Color(0xFF141824).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.15f), ArtistCardShape)
             .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         content = content,
@@ -548,13 +549,14 @@ private fun ReleaseCard(
     onPlay: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val ink = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White
     ArtistCard(onClick = onClick) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = release.label,
                     style = CardLabelStyle,
-                    color = Color.White,
+                    color = ink,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
@@ -562,7 +564,7 @@ private fun ReleaseCard(
                     Text(
                         text = release.dateLabel,
                         style = PlaylistStatsStyle,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = ink.copy(alpha = 0.68f),
                         maxLines = 1,
                     )
                 }
@@ -596,14 +598,14 @@ private fun ReleaseCard(
                     Text(
                         text = release.title,
                         style = TrackTitleStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = release.subtitle,
                         style = TrackSubtitleStyle,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = ink.copy(alpha = 0.62f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -628,12 +630,13 @@ private fun ReleaseCard(
 
 @Composable
 private fun BioCard(name: String, bio: String, onClick: () -> Unit) {
+    val ink = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White
     ArtistCard(onClick = onClick) {
         Column(modifier = Modifier.fillMaxSize()) {
             Text(
                 text = stringResource(R.string.artist_about, name),
                 style = CardLabelStyle,
-                color = Color.White,
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -641,7 +644,7 @@ private fun BioCard(name: String, bio: String, onClick: () -> Unit) {
             Text(
                 text = bio,
                 style = AboutBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                color = Color.White.copy(alpha = 0.74f),
+                color = ink.copy(alpha = 0.76f),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )

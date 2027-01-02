@@ -1,20 +1,32 @@
 package com.swara.music.ui.player.video
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,28 +46,41 @@ import com.swara.music.constants.VideoQualityKey
 import com.swara.music.ui.haptics.SwaraHaptic
 import com.swara.music.ui.haptics.rememberSwaraHaptics
 import com.swara.music.ui.player.rememberSongVideoLookup
+import com.swara.music.ui.player.menu.LocalMenuSheetClose
+import com.swara.music.ui.player.menu.MenuOnSurface
+import com.swara.music.ui.player.menu.MenuSheetSurface
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.utils.rememberEnumPreference
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Shared inline Music Video mode state (BitChord-style):
- * plays the matched YouTube MV directly inside the rounded album cover box
- * with quality picker (Auto..144p) + Fullscreen button, falling back cleanly
- * to the album cover / animated canvas when no MV is found.
+ * Shared inline Music Video mode state (Swara v2.7.3 — BitChord 16:9 edge-to-edge):
+ * renders Official MV in a crisp 16:9 rounded frame with ZERO top/bottom black letterbox bars,
+ * Liquid Glass quality sheet (Auto..144p), and safe fallback to album cover if stream fails.
  */
 object SwaraInlineVideoState {
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
+    private val _hasActiveFrame = MutableStateFlow(false)
+    val hasActiveFrame: StateFlow<Boolean> = _hasActiveFrame.asStateFlow()
+
     fun setEnabled(on: Boolean) {
         _enabled.value = on
+        if (!on) _hasActiveFrame.value = false
+    }
+
+    fun setHasActiveFrame(active: Boolean) {
+        _hasActiveFrame.value = active
     }
 
     fun toggle() {
-        _enabled.value = !_enabled.value
+        val next = !_enabled.value
+        _enabled.value = next
+        if (!next) _hasActiveFrame.value = false
     }
 }
 
@@ -72,7 +97,8 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
     if (!inlineOn || mediaId.isBlank()) return
 
     val haptics = rememberSwaraHaptics()
-    var showQualityMenu by remember { mutableStateOf(false) }
+    var showQualitySheet by remember { mutableStateOf(false) }
+    var streamTimedOut by remember(mediaId) { mutableStateOf(false) }
     val (videoQuality, setVideoQuality) = rememberEnumPreference(
         VideoQualityKey,
         VideoQuality.AUTO,
@@ -86,16 +112,19 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
     )
     val activeVideo = lookup.video
 
-    androidx.compose.runtime.LaunchedEffect(mediaId, lookup.searching, activeVideo) {
+    DisposableEffect(mediaId) {
+        onDispose { SwaraInlineVideoState.setHasActiveFrame(false) }
+    }
+
+    LaunchedEffect(mediaId, lookup.searching, activeVideo) {
         if (!lookup.searching && activeVideo == null) {
+            SwaraInlineVideoState.setHasActiveFrame(false)
             com.swara.music.ui.component.TopToaster.show("Musik ini tidak memiliki video")
             SwaraInlineVideoState.setEnabled(false)
         }
     }
 
-    // When MV exists, render silent video synced to the audio player inside the cover frame.
-    // When MV does not exist, leave transparent so album cover (or animated canvas) shines through.
-    if (activeVideo != null) {
+    if (activeVideo != null && !streamTimedOut) {
         val autoCap = when (videoQuality) {
             VideoQuality.AUTO -> 1080
             VideoQuality.Q2160 -> 2160
@@ -114,106 +143,172 @@ internal fun BoxScope.SwaraInlineVideoOverlay(
             isPlaying = isPlaying,
             autoCap = autoCap,
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(if (session.hasFrame) Color.Black else Color.Transparent),
-        ) {
-            YouTubeVideoSurface(
-                session = session,
-                isPlaying = isPlaying,
-                fit = { 1f },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
 
-    if (showOverlayControls && activeVideo != null) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(10.dp),
-        ) {
-            val qualityBadge = when (videoQuality) {
-                VideoQuality.AUTO -> "Auto"
-                VideoQuality.Q2160 -> "4K"
-                VideoQuality.Q1440 -> "2K"
-                VideoQuality.Q1080 -> "FullHD"
-                VideoQuality.Q720 -> "HD"
-                VideoQuality.Q480 -> "480p"
-                VideoQuality.Q360 -> "360p"
-                VideoQuality.Q240 -> "240p"
-                VideoQuality.Q144 -> "144p"
-            }
-            Box {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .clickable {
-                            haptics.play(SwaraHaptic.Tap)
-                            showQualityMenu = true
-                        }
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        text = qualityBadge,
-                        color = Color.White,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                    )
+        LaunchedEffect(session.hasFrame) {
+            SwaraInlineVideoState.setHasActiveFrame(session.hasFrame)
+        }
+
+        // Safe fallback: if a matched video fails to render any frame within 9 seconds,
+        // revert cleanly to album artwork instead of trapping the user on a black box.
+        LaunchedEffect(activeVideo.videoId, session.hasFrame) {
+            if (!session.hasFrame) {
+                delay(9_000L)
+                if (!session.hasFrame) {
+                    streamTimedOut = true
+                    SwaraInlineVideoState.setHasActiveFrame(false)
+                    com.swara.music.ui.component.TopToaster.show("Video gagal dimuat, kembali ke sampul")
+                    SwaraInlineVideoState.setEnabled(false)
                 }
-                DropdownMenu(
-                    expanded = showQualityMenu,
-                    onDismissRequest = { showQualityMenu = false },
-                ) {
-                    val opts = listOf(
-                        VideoQuality.AUTO to "Auto",
-                        VideoQuality.Q1080 to "FullHD 1080p",
-                        VideoQuality.Q720 to "HD 720p",
-                        VideoQuality.Q480 to "480p",
-                        VideoQuality.Q360 to "360p",
-                        VideoQuality.Q240 to "240p",
-                        VideoQuality.Q144 to "144p",
-                    )
-                    opts.forEach { (q, label) ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (q == videoQuality) "✓ $label" else label,
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = if (q == videoQuality) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            },
-                            onClick = {
-                                haptics.play(SwaraHaptic.Select)
-                                setVideoQuality(q)
-                                showQualityMenu = false
-                            },
-                        )
+            }
+        }
+
+        // Crisp 16:9 edge-to-edge rounded frame (zero black top/bottom letterbox bars!)
+        AnimatedVisibility(
+            visible = session.hasFrame,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f),
+        ) {
+            val videoShape = RoundedCornerShape(18.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(videoShape)
+                    .border(0.8.dp, Color.White.copy(alpha = 0.16f), videoShape),
+            ) {
+                YouTubeVideoSurface(
+                    session = session,
+                    isPlaying = isPlaying,
+                    fit = { 0f },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                if (showOverlayControls) {
+                    val qualityBadge = when (videoQuality) {
+                        VideoQuality.AUTO -> "Auto"
+                        VideoQuality.Q2160 -> "4K"
+                        VideoQuality.Q1440 -> "2K"
+                        VideoQuality.Q1080 -> "FullHD"
+                        VideoQuality.Q720 -> "HD"
+                        VideoQuality.Q480 -> "480p"
+                        VideoQuality.Q360 -> "360p"
+                        VideoQuality.Q240 -> "240p"
+                        VideoQuality.Q144 -> "144p"
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = 0.56f))
+                                .border(0.7.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    haptics.play(SwaraHaptic.Tap)
+                                    showQualitySheet = true
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = qualityBadge,
+                                color = Color.White,
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = 0.56f))
+                                .border(0.7.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    haptics.play(SwaraHaptic.Select)
+                                    onOpenFullscreen()
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.fullscreen),
+                                contentDescription = "Fullscreen",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                 }
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .clickable {
-                        haptics.play(SwaraHaptic.Select)
-                        onOpenFullscreen()
+        }
+    }
+
+    if (showQualitySheet) {
+        SwaraVideoQualityGlassSheet(
+            selected = videoQuality,
+            onSelect = { q ->
+                haptics.play(SwaraHaptic.Select)
+                setVideoQuality(q)
+            },
+            onDismiss = { showQualitySheet = false },
+        )
+    }
+}
+
+@Composable
+internal fun SwaraVideoQualityGlassSheet(
+    selected: VideoQuality,
+    onSelect: (VideoQuality) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = listOf(
+        Triple(VideoQuality.AUTO, "Auto", "Menyesuaikan kecepatan internet secara otomatis"),
+        Triple(VideoQuality.Q2160, "4K 2160p", "Ultra HD tajam untuk layar beresolusi tinggi"),
+        Triple(VideoQuality.Q1440, "2K 1440p", "Quad HD jernih dan detail"),
+        Triple(VideoQuality.Q1080, "FullHD 1080p", "Tajam dan seimbang untuk penggunaan harian"),
+        Triple(VideoQuality.Q720, "HD 720p", "Lancar dan hemat kuota"),
+        Triple(VideoQuality.Q480, "480p", "Kualitas standar, sangat stabil"),
+        Triple(VideoQuality.Q360, "360p", "Hemat data untuk jaringan lambat"),
+        Triple(VideoQuality.Q240, "240p", "Sangat ringan"),
+        Triple(VideoQuality.Q144, "144p", "Ultra hemat data"),
+    )
+    MenuSheetSurface(onDismiss = onDismiss, wrapHeight = true) { _ ->
+        val close = LocalMenuSheetClose.current
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(top = 4.dp, bottom = 18.dp)
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = "Kualitas video",
+                color = MenuOnSurface,
+                fontFamily = InterFontFamily,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+            )
+            options.forEachIndexed { idx, (q, label, desc) ->
+                QualityRow(
+                    title = label,
+                    description = desc,
+                    selected = q == selected,
+                    onClick = {
+                        onSelect(q)
+                        close()
                     },
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.fullscreen),
-                    contentDescription = "Fullscreen",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
                 )
+                if (idx < options.lastIndex) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
             }
         }
     }

@@ -93,21 +93,25 @@ internal const val HoldSlowFactor = 0.5f
  * Temporary speed while a skip button is held. Relative to the speed the user set (and keeping
  * their pitch), and always put back exactly as it was on release.
  */
-internal class HoldSpeed(private val player: androidx.media3.exoplayer.ExoPlayer) {
+internal class HoldSpeed(private val playerProvider: () -> androidx.media3.exoplayer.ExoPlayer) {
+    constructor(player: androidx.media3.exoplayer.ExoPlayer) : this({ player })
+
     private var saved: androidx.media3.common.PlaybackParameters? = null
 
     fun start(factor: Float) {
-        val base = saved ?: player.playbackParameters.also { saved = it }
-        player.playbackParameters = androidx.media3.common.PlaybackParameters(
-            (base.speed * factor).coerceIn(0.25f, 4f),
-            base.pitch,
-        )
+        val p = playerProvider()
+        val base = saved ?: p.playbackParameters.also { saved = it }
+        val targetSpeed = (base.speed * factor).coerceIn(0.5f, 2.0f)
+        p.playbackParameters = androidx.media3.common.PlaybackParameters(targetSpeed, base.pitch)
+        if (!p.isPlaying && p.playbackState == androidx.media3.common.Player.STATE_READY) {
+            p.play()
+        }
     }
 
     fun end() {
         val base = saved ?: return
         saved = null
-        player.playbackParameters = base
+        playerProvider().playbackParameters = base
     }
 }
 
@@ -120,7 +124,7 @@ fun PlayerTransportRow(
     val playerConnection = LocalPlayerConnection.current ?: return
     val transportState by playerConnection.uiState.transportState.collectAsState()
 
-    val holdSpeed = remember(playerConnection) { HoldSpeed(playerConnection.player) }
+    val holdSpeed = remember(playerConnection) { HoldSpeed { playerConnection.player } }
     // A hold that outlives the row (the player closed under the finger) still lets go.
     androidx.compose.runtime.DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
     val hold = remember(holdSpeed) {

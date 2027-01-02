@@ -347,7 +347,7 @@ fun PlaylistDetailScaffold(
     // there from the first frame, and keeping it means the cover never swaps mid-way
     val handedCover = remember(sharedElementKey) { containerTransformCover(sharedElementKey) }
     val coverUrl = handedCover ?: coverUrl
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.VINYL)
     val effectiveShowCover = showCover && (roundCapsule || playlistStyle == PlaylistStyle.CANVAS)
     val effectiveRoundCapsule = roundCapsule || (showCover && playlistStyle == PlaylistStyle.STUDIO)
     val classicBackdrop = showCover && !roundCapsule && playlistStyle == PlaylistStyle.VINYL
@@ -1008,7 +1008,7 @@ fun PlaylistHeader(
     // sits at the far end of the button row, like the library pages' grid and list switch
     actionsEnd: (@Composable () -> Unit)? = null,
 ) {
-    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.CANVAS)
+    val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.VINYL)
     val framedCover = LocalPlaylistFramedCover.current
     val side = LocalPlaylistSideHeader.current
     val isLightBg = MaterialTheme.colorScheme.background.luminance() > 0.5f

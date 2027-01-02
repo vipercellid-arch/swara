@@ -1,4 +1,4 @@
-// SwaraRoutinesScreen.kt — Swara v2.7.2 Fitur Baru: Rutinitas Musik (Jadwal & Pemicu Bluetooth/Headset)
+// SwaraRoutinesScreen.kt — Swara v2.7.3: Liquid Glass Rutinitas Musik (Playlist/Album Picker + Wheel Time Picker)
 
 package com.swara.music.ui.screens.settings
 
@@ -11,23 +11,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,13 +47,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.swara.music.LocalDatabase
 import com.swara.music.R
+import com.swara.music.constants.AlbumSortType
+import com.swara.music.constants.PlaylistSortType
 import com.swara.music.ui.component.AppSwitch
 import com.swara.music.ui.component.SubSettingsScaffold
 import com.swara.music.ui.component.TopToaster
+import com.swara.music.ui.player.menu.LocalMenuSheetClose
+import com.swara.music.ui.player.menu.MenuOnSurface
+import com.swara.music.ui.player.menu.MenuRowSurface
+import com.swara.music.ui.player.menu.MenuSheetSurface
 import com.swara.music.ui.theme.SwaraThemeState
 import com.swara.music.ui.theme.activeSwaraFontFamily
 import com.swara.music.ui.theme.rememberSwaraPalette
@@ -101,7 +115,7 @@ object SwaraRoutineStore {
         SwaraRoutine(
             id = "preset_morning",
             name = "Morning Mix",
-            playlistHint = "Mix Harian & Lagu Favorit",
+            playlistHint = "Mix Harian",
             trigger = SwaraRoutineTrigger.TIME_SCHEDULE,
             hour = 7,
             minute = 0,
@@ -114,7 +128,7 @@ object SwaraRoutineStore {
         SwaraRoutine(
             id = "preset_sleep",
             name = "Sleep Playlist",
-            playlistHint = "Lagu Santai & Akustik",
+            playlistHint = "Lagu yang Disukai",
             trigger = SwaraRoutineTrigger.TIME_SCHEDULE,
             hour = 22,
             minute = 30,
@@ -234,7 +248,6 @@ fun SwaraRoutinesScreen(navController: NavController) {
         title = "Rutinitas Musik",
         onBack = { navController.navigateUp() },
     ) {
-        // Intro Glass Banner
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -252,7 +265,7 @@ fun SwaraRoutinesScreen(navController: NavController) {
                 color = pal.textPrimary,
             )
             Text(
-                text = "Atur jadwal putar musik otomatis berdasarkan waktu & hari, atau saat Bluetooth/Headset tersambung, lengkap dengan volume, acak, dan pengatur waktu tidur.",
+                text = "Atur jadwal putar musik otomatis berdasarkan waktu & hari, atau saat Bluetooth/Headset tersambung, lengkap dengan pilihan Playlist/Album, volume, acak, dan pengatur waktu tidur.",
                 fontFamily = font,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -351,17 +364,9 @@ fun SwaraRoutinesScreen(navController: NavController) {
                         }
                         AppSwitch(
                             checked = routine.enabled,
-                            onCheckedChange = { on ->
-                                SwaraRoutineStore.toggle(context, routine.id, on)
-                                TopToaster.show(
-                                    text = if (on) "Rutinitas \"${routine.name}\" aktif" else "Rutinitas \"${routine.name}\" dimatikan",
-                                    iconRes = R.drawable.ic_mochy_mark,
-                                )
-                            },
+                            onCheckedChange = { on -> SwaraRoutineStore.toggle(context, routine.id, on) },
                         )
                     }
-
-                    // Chips summary: playlist, volume, shuffle, sleep timer
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -381,7 +386,7 @@ fun SwaraRoutinesScreen(navController: NavController) {
     }
 
     editingRoutine?.let { initial ->
-        RoutineEditorDialog(
+        RoutineEditorGlassSheet(
             initial = initial,
             isNew = isCreatingNew,
             onDismiss = { editingRoutine = null },
@@ -414,138 +419,500 @@ private fun RoutineChip(text: String, bg: Color, fg: Color) {
 }
 
 @Composable
-private fun RoutineEditorDialog(
+private fun RoutineEditorGlassSheet(
     initial: SwaraRoutine,
     isNew: Boolean,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)?,
     onSave: (SwaraRoutine) -> Unit,
 ) {
+    val database = LocalDatabase.current
+    val playlists by remember(database) { database.playlists(PlaylistSortType.CREATE_DATE, true) }.collectAsState(initial = emptyList())
+    val albums by remember(database) { database.albums(AlbumSortType.CREATE_DATE, true) }.collectAsState(initial = emptyList())
+
     var name by remember(initial.id) { mutableStateOf(initial.name) }
     var playlistHint by remember(initial.id) { mutableStateOf(initial.playlistHint) }
     var trigger by remember(initial.id) { mutableStateOf(initial.trigger) }
     var hour by remember(initial.id) { mutableIntStateOf(initial.hour) }
     var minute by remember(initial.id) { mutableIntStateOf(initial.minute) }
+    var daysMask by remember(initial.id) { mutableIntStateOf(initial.daysMask) }
     var volume by remember(initial.id) { mutableFloatStateOf(initial.volumePercent.toFloat()) }
     var shuffle by remember(initial.id) { mutableStateOf(initial.shuffle) }
     var sleepMins by remember(initial.id) { mutableIntStateOf(initial.sleepTimerMinutes) }
-    val pal = rememberSwaraPalette()
+    var showTargetPicker by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = pal.card,
-        title = {
+    val font = activeSwaraFontFamily()
+    val isLight = SwaraThemeState.isLight
+
+    MenuSheetSurface(onDismiss = onDismiss, halfDetent = 0.86f, fullDetent = 0.94f) { _ ->
+        val close = LocalMenuSheetClose.current
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 22.dp)
+                .navigationBarsPadding(),
+        ) {
             Text(
                 text = if (isNew) "Buat Rutinitas Musik" else "Ubah Rutinitas",
+                fontFamily = font,
                 fontWeight = FontWeight.Bold,
-                color = pal.textPrimary,
+                fontSize = 20.sp,
+                color = MenuOnSurface,
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nama Rutinitas") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Nama Rutinitas") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // Swara v2.7.3: Glass Picker Row for Playlist / Album / Mix Target (replaces manual text field)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Target Pemutaran (Playlist / Album / Mix)",
+                    fontFamily = font,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MenuOnSurface.copy(alpha = 0.72f),
                 )
-                OutlinedTextField(
-                    value = playlistHint,
-                    onValueChange = { playlistHint = it },
-                    label = { Text("Playlist / Mix Target") },
-                    singleLine = true,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MenuRowSurface)
+                        .border(1.dp, MenuOnSurface.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+                        .clickable { showTargetPicker = true }
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = playlistHint.ifBlank { "Mix Harian" },
+                            fontFamily = font,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            color = MenuOnSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "Ketuk untuk memilih Playlist, Album, atau Mix",
+                            fontFamily = font,
+                            fontSize = 11.5.sp,
+                            color = MenuOnSurface.copy(alpha = 0.60f),
+                        )
+                    }
+                    Text(
+                        text = "Pilih ›",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MenuOnSurface.copy(alpha = 0.80f),
+                    )
+                }
+            }
+
+            // Trigger Selector
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                SwaraRoutineTrigger.entries.forEach { t ->
+                    val sel = trigger == t
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (sel) MenuOnSurface else MenuRowSurface)
+                            .clickable { trigger = t }
+                            .padding(horizontal = 10.dp, vertical = 11.dp),
+                    ) {
+                        Text(
+                            text = if (t == SwaraRoutineTrigger.TIME_SCHEDULE) "Jadwal Waktu" else "Bluetooth / Headset",
+                            fontFamily = font,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            color = if (sel) (if (isLight) Color.White else Color.Black) else MenuOnSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            // Swara v2.7.3: Modern Wheel Time Picker + Days Picker (replaces +1 Jam / +15m buttons)
+            if (trigger == SwaraRoutineTrigger.TIME_SCHEDULE) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MenuRowSurface)
+                        .border(1.dp, MenuOnSurface.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                        .padding(14.dp),
+                ) {
+                    Text(
+                        text = "Waktu Mulai · %02d:%02d".format(hour, minute),
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = MenuOnSurface,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        RoutineNumberWheel(
+                            range = (0..23).toList(),
+                            selected = hour,
+                            onSelect = { hour = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = ":",
+                            fontFamily = font,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 26.sp,
+                            color = MenuOnSurface,
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                        )
+                        RoutineNumberWheel(
+                            range = (0..59).toList(),
+                            selected = minute,
+                            onSelect = { minute = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    // Day-of-week selector pills
+                    val dayLabels = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        dayLabels.forEachIndexed { idx, lbl ->
+                            val bit = 1 shl idx
+                            val active = (daysMask and bit) != 0
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) MenuOnSurface else MenuOnSurface.copy(alpha = 0.08f))
+                                    .clickable {
+                                        daysMask = if (active) daysMask and bit.inv() else daysMask or bit
+                                    }
+                                    .padding(vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    fontFamily = font,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = if (active) (if (isLight) Color.White else Color.Black) else MenuOnSurface.copy(alpha = 0.72f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Volume & Shuffle
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Volume Target", fontFamily = font, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MenuOnSurface)
+                    Text("${volume.toInt()}%", fontFamily = font, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = MenuOnSurface)
+                }
+                Slider(
+                    value = volume,
+                    onValueChange = { volume = it },
+                    valueRange = 10f..100f,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SwaraRoutineTrigger.entries.forEach { t ->
-                        val sel = trigger == t
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MenuRowSurface)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                Text("Putar Acak (Shuffle)", fontFamily = font, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MenuOnSurface)
+                AppSwitch(checked = shuffle, onCheckedChange = { shuffle = it })
+            }
+
+            // Sleep Timer pills
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Pengatur Waktu Tidur", fontFamily = font, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MenuOnSurface.copy(alpha = 0.75f))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(0 to "Mati", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, lbl) ->
+                        val sel = sleepMins == mins
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (sel) pal.textPrimary else pal.cardElevated)
-                                .clickable { trigger = t }
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
+                                .background(if (sel) MenuOnSurface else MenuRowSurface)
+                                .clickable { sleepMins = mins }
+                                .padding(vertical = 9.dp),
                         ) {
                             Text(
-                                text = if (t == SwaraRoutineTrigger.TIME_SCHEDULE) "Jadwal Jam" else "Bluetooth",
-                                color = if (sel) pal.bg else pal.textPrimary,
-                                fontSize = 12.sp,
+                                text = lbl,
+                                fontFamily = font,
                                 fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.5.sp,
+                                color = if (sel) (if (isLight) Color.White else Color.Black) else MenuOnSurface,
                             )
                         }
                     }
                 }
-                if (trigger == SwaraRoutineTrigger.TIME_SCHEDULE) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Jam Putar: %02d:%02d".format(hour, minute), color = pal.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(onClick = { hour = (hour + 1) % 24 }) { Text("+1 Jam") }
-                            TextButton(onClick = { minute = (minute + 15) % 60 }) { Text("+15m") }
-                        }
-                    }
-                }
-                Column {
-                    Text("Volume Target: ${volume.toInt()}%", color = pal.textPrimary, fontSize = 12.5.sp)
-                    Slider(value = volume, onValueChange = { volume = it }, valueRange = 10f..100f)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("Mode Acak (Shuffle)", color = pal.textPrimary, fontSize = 13.sp)
-                    AppSwitch(checked = shuffle, onCheckedChange = { shuffle = it })
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("Sleep Timer: ${if (sleepMins == 0) "Mati" else "${sleepMins} menit"}", color = pal.textPrimary, fontSize = 13.sp)
-                    TextButton(onClick = {
-                        val steps = listOf(0, 15, 30, 45, 60)
-                        val idx = steps.indexOf(sleepMins)
-                        sleepMins = steps[(idx + 1) % steps.size]
-                    }) { Text("Ubah") }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(
-                    initial.copy(
-                        name = name.trim().ifBlank { "Rutinitas Musik" },
-                        playlistHint = playlistHint.trim().ifBlank { "Mix Harian" },
-                        trigger = trigger,
-                        hour = hour,
-                        minute = minute,
-                        volumePercent = volume.toInt(),
-                        shuffle = shuffle,
-                        sleepTimerMinutes = sleepMins,
-                    )
-                )
-            }) {
-                Text("Simpan", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            Row {
+
+            // Action Buttons
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            ) {
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text("Hapus", color = Color(0xFFEF4444))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFEF4444).copy(alpha = 0.16f))
+                            .clickable {
+                                onDelete()
+                                close()
+                            }
+                            .padding(horizontal = 18.dp, vertical = 13.dp),
+                    ) {
+                        Text("Hapus", fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFEF4444))
                     }
                 }
-                TextButton(onClick = onDismiss) {
-                    Text("Batal")
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MenuOnSurface)
+                        .clickable {
+                            onSave(
+                                initial.copy(
+                                    name = name.trim().ifBlank { "Rutinitas Musik" },
+                                    playlistHint = playlistHint.trim().ifBlank { "Mix Harian" },
+                                    trigger = trigger,
+                                    hour = hour,
+                                    minute = minute,
+                                    daysMask = daysMask,
+                                    volumePercent = volume.toInt(),
+                                    shuffle = shuffle,
+                                    sleepTimerMinutes = sleepMins,
+                                )
+                            )
+                            close()
+                        }
+                        .padding(vertical = 13.dp),
+                ) {
+                    Text(
+                        text = "Simpan Rutinitas",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.5.sp,
+                        color = if (isLight) Color.White else Color.Black,
+                    )
                 }
             }
-        },
-    )
+        }
+    }
+
+    if (showTargetPicker) {
+        MenuSheetSurface(onDismiss = { showTargetPicker = false }, halfDetent = 0.68f, fullDetent = 0.88f) { _ ->
+            val closePicker = LocalMenuSheetClose.current
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp, bottom = 22.dp)
+                    .navigationBarsPadding(),
+            ) {
+                Text(
+                    text = "Pilih Playlist, Album, atau Mix",
+                    fontFamily = font,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MenuOnSurface,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                val quickMixes = listOf(
+                    "Mix Harian" to "Campuran personal otomatis setiap hari",
+                    "Lagu yang Disukai" to "Daftar lagu favorit yang kamu sukai",
+                    "Lanjutkan lagu terakhir" to "Langsung sambung dari posisi terakhir",
+                )
+                quickMixes.forEach { (title, sub) ->
+                    RoutineTargetRow(
+                        title = title,
+                        subtitle = sub,
+                        selected = playlistHint == title,
+                        onClick = {
+                            playlistHint = title
+                            closePicker()
+                        },
+                    )
+                }
+                if (playlists.isNotEmpty()) {
+                    Text(
+                        text = "Playlist Kamu",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MenuOnSurface.copy(alpha = 0.65f),
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    playlists.forEach { pl ->
+                        RoutineTargetRow(
+                            title = pl.playlist.name,
+                            subtitle = "${pl.songCount} lagu · Playlist",
+                            selected = playlistHint == pl.playlist.name,
+                            onClick = {
+                                playlistHint = pl.playlist.name
+                                closePicker()
+                            },
+                        )
+                    }
+                }
+                if (albums.isNotEmpty()) {
+                    Text(
+                        text = "Album Tersimpan",
+                        fontFamily = font,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MenuOnSurface.copy(alpha = 0.65f),
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    albums.take(12).forEach { alb ->
+                        RoutineTargetRow(
+                            title = alb.album.title,
+                            subtitle = "${alb.artists.joinToString { it.name }.ifBlank { "Album" }} · Album",
+                            selected = playlistHint == alb.album.title,
+                            onClick = {
+                                playlistHint = alb.album.title
+                                closePicker()
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutineTargetRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val font = activeSwaraFontFamily()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) MenuOnSurface.copy(alpha = 0.14f) else MenuRowSurface)
+            .border(
+                width = if (selected) 1.2.dp else 0.8.dp,
+                color = if (selected) MenuOnSurface.copy(alpha = 0.45f) else MenuOnSurface.copy(alpha = 0.10f),
+                shape = RoundedCornerShape(14.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = font,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = MenuOnSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = font,
+                fontSize = 11.5.sp,
+                color = MenuOnSurface.copy(alpha = 0.62f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (selected) {
+            Text("✓", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MenuOnSurface)
+        }
+    }
+}
+
+@Composable
+private fun RoutineNumberWheel(
+    range: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val font = activeSwaraFontFamily()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 1).coerceAtLeast(0))
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(116.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MenuOnSurface.copy(alpha = 0.06f)),
+    ) {
+        // Center selection band
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .height(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MenuOnSurface.copy(alpha = 0.11f)),
+        )
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(vertical = 38.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            itemsIndexed(range) { _, num ->
+                val isSel = num == selected
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                        .clickable { onSelect(num) },
+                ) {
+                    Text(
+                        text = "%02d".format(num),
+                        fontFamily = font,
+                        fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
+                        fontSize = if (isSel) 22.sp else 16.sp,
+                        color = if (isSel) MenuOnSurface else MenuOnSurface.copy(alpha = 0.45f),
+                    )
+                }
+            }
+        }
+    }
 }

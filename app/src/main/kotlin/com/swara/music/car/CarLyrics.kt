@@ -24,6 +24,39 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/** Live clock bridge so Notification Lyrics & Floating Lyrics stay in sync locally AND during Cast. */
+object SwaraLivePlaybackBridge {
+    @Volatile var castPositionMs: Long = -1L
+    @Volatile var castPlaying: Boolean = false
+    @Volatile var castUpdatedAtMs: Long = 0L
+
+    fun report(positionMs: Long, isPlaying: Boolean, isRemote: Boolean) {
+        if (isRemote) {
+            castPositionMs = positionMs
+            castPlaying = isPlaying
+            castUpdatedAtMs = android.os.SystemClock.elapsedRealtime()
+        } else {
+            castPositionMs = -1L
+            castPlaying = false
+        }
+    }
+
+    fun effectivePosition(local: Player): Long {
+        val freshCast = castPositionMs >= 0L && (android.os.SystemClock.elapsedRealtime() - castUpdatedAtMs) < 6_000L
+        if (freshCast && !local.isPlaying) {
+            val delta = if (castPlaying) (android.os.SystemClock.elapsedRealtime() - castUpdatedAtMs).coerceAtLeast(0L) else 0L
+            return castPositionMs + delta
+        }
+        return local.currentPosition
+    }
+
+    fun effectiveIsPlaying(local: Player): Boolean {
+        val freshCast = castPositionMs >= 0L && (android.os.SystemClock.elapsedRealtime() - castUpdatedAtMs) < 6_000L
+        if (freshCast && !local.isPlaying) return castPlaying
+        return local.isPlaying
+    }
+}
+
 // lyrics on android auto's own player: while a car is connected the song and its artist share the title and the line being sung takes the artist's place
 @UnstableApi
 class CarLyrics(
@@ -99,11 +132,11 @@ class CarLyrics(
         var shownLine = Int.MIN_VALUE
         while (true) {
             val current = player()
-            val position = current.currentPosition
+            val position = SwaraLivePlaybackBridge.effectivePosition(current)
+            val playingNow = SwaraLivePlaybackBridge.effectiveIsPlaying(current)
             val index = lyrics.lineAt(position)
-            // In notification mode, restore normal title/artist when paused; long breaks also restore normal metadata
-            val line = if (notificationMode && !current.isPlaying) null else lyrics.lines.getOrNull(index)?.takeIf {
-                it.text.isNotBlank() && current.currentMediaItem?.mediaId == song.id && !lyrics.isBreak(index, position)
+            val line = if (notificationMode && !playingNow) null else lyrics.lines.getOrNull(index)?.takeIf {
+                it.text.isNotBlank() && (current.currentMediaItem?.mediaId == song.id || SwaraLivePlaybackBridge.castPositionMs >= 0L) && !lyrics.isBreak(index, position)
             }
             if (line == null) {
                 if (shownLine != Int.MIN_VALUE) show(null)

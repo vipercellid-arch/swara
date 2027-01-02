@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -1294,10 +1295,12 @@ fun MorphingCover(
                 songArtist = trackInfo.artist,
                 onClick = { showMiniPetSanctuary = true },
                 modifier = Modifier
-                    .offset(x = endpoints.miniArtX + 8.dp, y = endpoints.miniArtY - 22.dp)
+                    .zIndex(14f)
+                    .offset(x = endpoints.miniArtX + 6.dp, y = (endpoints.miniArtY - 14.dp).coerceAtLeast((-10).dp))
                     .graphicsLayer {
+                        clip = false
                         val p = progressProvider().coerceIn(0f, 1f)
-                        alpha = (1f - p * 7f).coerceIn(0f, 1f)
+                        alpha = (1f - p * 6f).coerceIn(0f, 1f)
                     },
             )
             if (showMiniPetSanctuary) {
@@ -2103,7 +2106,11 @@ private fun CoverCanvasLayer(
     DisposableEffect(Unit) { onDispose { PlayerCanvasPlayback.report(sizeOwner, 0) } }
     val playerConnection = LocalPlayerConnection.current
     var canvasArtwork by remember(trackInfo.mediaId) { mutableStateOf<CanvasArtwork?>(null) }
-    val canvasEnabled = rememberPreference(CanvasThumbnailAnimationKey, defaultValue = true).value && !alternateStyle
+    val globalCanvasEnabled = rememberPreference(CanvasThumbnailAnimationKey, defaultValue = true).value && !alternateStyle
+    val perSongCanvasMap by com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.overrides.collectAsState()
+    val inlineVideoActive by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+    val canvasEnabled = globalCanvasEnabled && !inlineVideoActive &&
+        (perSongCanvasMap[trackInfo.mediaId] ?: com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.getOverride(context, trackInfo.mediaId)) != "off"
     val canvasWifiOnly by rememberPreference(CanvasWifiOnlyKey, defaultValue = true)
     LaunchedEffect(trackInfo.mediaId, trackInfo.title, trackInfo.artist, canvasEnabled, canvasWifiOnly) {
         val mediaId = trackInfo.mediaId

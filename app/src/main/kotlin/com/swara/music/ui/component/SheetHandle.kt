@@ -47,7 +47,8 @@ private val ArrowDepth = 10.dp
 // tall enough for the arrow's point and caps, so nothing of it is cut when the box is clipped
 private val GrabberHeight = 16.dp
 
-private val GrabberColor = Color.White.copy(alpha = 0.7f)
+private val GrabberColor: Color
+    get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF141824).copy(alpha = 0.42f) else Color.White.copy(alpha = 0.7f)
 
 // the same bend the player's handle does, a quick spring with no wobble
 private val BendSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)

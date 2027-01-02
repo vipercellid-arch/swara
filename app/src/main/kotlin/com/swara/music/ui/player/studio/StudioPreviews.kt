@@ -276,7 +276,7 @@ internal fun FlagshipPreview(
                     if (flagship) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 26.dp, vertical = 4.dp),
@@ -286,25 +286,16 @@ internal fun FlagshipPreview(
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.16f))
                                     .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
                             ) {
                                 Text(
-                                    text = "+ Bagian Terbaik",
+                                    text = "✦ Bagian Terbaik",
                                     color = Color.White,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                 )
                             }
-                            Text(
-                                text = "♫ Melodi mengalun lembut di malam ini...",
-                                color = Color.White.copy(alpha = 0.80f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
                         }
                     }
                     Spacer(Modifier.height(if (flagship) 8.dp else 20.dp))

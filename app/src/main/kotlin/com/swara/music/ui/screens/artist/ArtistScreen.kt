@@ -949,7 +949,7 @@ private fun ArtistAbout(name: String, bio: String, modifier: Modifier = Modifier
         Text(
             text = stringResource(R.string.artist_about, name),
             style = AboutTitleStyle,
-            color = Color.White,
+            color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF101218) else Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

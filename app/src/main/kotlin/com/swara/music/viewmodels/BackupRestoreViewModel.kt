@@ -85,12 +85,9 @@ class BackupRestoreViewModel @Inject constructor(
                         Timber.tag("RESTORE").i("Found zip entry: ${entry.name}")
                         when (entry.name) {
                             SETTINGS_FILENAME -> {
-                                Timber.tag("RESTORE").i("Restoring settings to datastore")
+                                // Swara v2.7.3: Smart Cloud Restore excludes local device UI/theme settings
+                                Timber.tag("RESTORE").i("Skipping settings.preferences_pb to preserve local device UI/theme")
                                 foundAny = true
-                                (context.filesDir / "datastore" / SETTINGS_FILENAME).outputStream()
-                                    .use { outputStream ->
-                                        inputStream.copyTo(outputStream)
-                                    }
                             }
                             InternalDatabase.DB_NAME -> {
                                 Timber.tag("RESTORE").i("Restoring DB (entry = ${entry.name})")

@@ -1606,14 +1606,26 @@ fun HomeScreen(
                                     )
                                 }
                                 homeItem("most_played_list", revealSeen, "trackGrid") {
-                                    HomeTrackGrid(
-                                        items = mostPlayed,
-                                        state = quickPicksLazyGridState,
-                                        rowSpacing = 6.dp,
-                                        columnWidth = trackColumnWidth,
-                                        key = { _, song -> song.id },
-                                        content = rankedTrackRow,
-                                    )
+                                    if (homeStyle == HomeStyle.PULSE) {
+                                        HomeTrackGrid(
+                                            items = mostPlayed,
+                                            state = quickPicksLazyGridState,
+                                            rowSpacing = 6.dp,
+                                            columnWidth = trackColumnWidth,
+                                            key = { _, song -> song.id },
+                                            content = rankedTrackRow,
+                                        )
+                                    } else {
+                                        com.swara.music.ui.component.SwaraStyleQuickPicksCatalog(
+                                            isShowcase = homeStyle == HomeStyle.SHOWCASE,
+                                            songs = mostPlayed,
+                                            onPlaySong = { song ->
+                                                playerConnection.playQueue(
+                                                    YouTubeQueue.radio(song.toMediaMetadata())
+                                                )
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -2049,36 +2061,47 @@ fun HomeScreen(
                                 // Santa hat removed in Swara v2.3.2
                             }
 
-                            // Holiday WRAP '26 > quick pill
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(
-                                        if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114).copy(alpha = 0.09f)
-                                        else Color.White.copy(alpha = 0.16f)
+                            // Swara v2.7.3: Monthly Auto-Trigger Wrap badge (days 25-31 only, abbreviated month e.g. "WRAP JAN")
+                            val wrapBadgeLabel = remember {
+                                val cal = java.util.Calendar.getInstance()
+                                val day = cal.get(java.util.Calendar.DAY_OF_MONTH)
+                                if (day in 25..31) {
+                                    val monthsShort = listOf("JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES")
+                                    val m = cal.get(java.util.Calendar.MONTH).coerceIn(0, 11)
+                                    "WRAP ${monthsShort[m]}"
+                                } else null
+                            }
+                            if (wrapBadgeLabel != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114).copy(alpha = 0.09f)
+                                            else Color.White.copy(alpha = 0.16f)
+                                        )
+                                        .clickable {
+                                            holidayHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
+                                            navController.navigate("recap")
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                ) {
+                                    Text(
+                                        text = wrapBadgeLabel,
+                                        color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White,
+                                        fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.6.sp,
                                     )
-                                    .clickable {
-                                        holidayHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                        navController.navigate("recap")
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = "WRAP '26",
-                                    color = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White,
-                                    fontFamily = com.swara.music.ui.theme.activeSwaraFontFamily(),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.6.sp,
-                                )
-                                Text(
-                                    text = "›",
-                                    color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White).copy(alpha = 0.72f),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                )
+                                    Text(
+                                        text = "›",
+                                        color = (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF111114) else Color.White).copy(alpha = 0.72f),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                    )
+                                }
                             }
                         }
 

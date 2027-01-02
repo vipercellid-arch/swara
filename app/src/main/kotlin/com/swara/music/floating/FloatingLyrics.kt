@@ -253,11 +253,16 @@ class FloatingLyrics(
                     state.seekTick++
                 }
             }
-            state.playing = current.isPlaying
+            state.playing = com.swara.music.car.SwaraLivePlaybackBridge.effectiveIsPlaying(current)
             state.seekTick++
             current.addListener(listener)
             try {
-                awaitCancellation()
+                while (true) {
+                    kotlinx.coroutines.delay(450L)
+                    val effPlaying = com.swara.music.car.SwaraLivePlaybackBridge.effectiveIsPlaying(current)
+                    if (state.playing != effPlaying) state.playing = effPlaying
+                    if (effPlaying) state.seekTick++
+                }
             } finally {
                 current.removeListener(listener)
             }

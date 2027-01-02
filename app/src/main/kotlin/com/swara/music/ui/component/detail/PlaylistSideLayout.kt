@@ -145,7 +145,7 @@ internal fun PlaylistSideBySide(
             ) {
                 val playlistStyleSide by com.swara.music.utils.rememberEnumPreference(
                     com.swara.music.constants.PlaylistStyleKey,
-                    defaultValue = com.swara.music.constants.PlaylistStyle.CANVAS,
+                    defaultValue = com.swara.music.constants.PlaylistStyle.VINYL,
                 )
                 Box(modifier = Modifier.width(coverWidth).fillMaxHeight()) {
                     if (playlistStyleSide != com.swara.music.constants.PlaylistStyle.STUDIO) {

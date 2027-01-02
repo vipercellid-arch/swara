@@ -706,9 +706,9 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 val depth = frames.depthAbove(index)
                 translationY = frames.restingTopOf(index, metrics) - metrics.layoutTop(frame.heightPx) +
                     frame.offset * metrics.travel(size.height)
-                val scale = 1f - (1f - RecedeScale) * depth.coerceAtMost(2f)
-                scaleX = scale
-                scaleY = scale
+                // Swara v2.7.3: Zero zoom-out on covered sheets
+                scaleX = 1f
+                scaleY = 1f
                 val exitFade = if (frame.closing) (1f - frame.offset * 1.15f).coerceIn(0f, 1f) else 1f
                 alpha = (1f - (depth - 1f).coerceIn(0f, 1f)) * exitFade
                 transformOrigin = TransformOrigin(0.5f, 0f)

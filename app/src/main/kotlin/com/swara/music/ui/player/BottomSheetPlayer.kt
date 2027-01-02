@@ -959,10 +959,8 @@ private fun PlayerSheet(
         Spacer(
             modifier = Modifier
                 .fillMaxSize()
-                // behind the player while it's shrunk into a card or a box, skipping draw when idle
                 .drawBehind {
-                    val alpha = if (studio.engaged) 1f else menuReveal.floatValue
-                    if (alpha > 0.001f) drawRect(Color.Black, alpha = alpha)
+                    if (studio.engaged) drawRect(Color.Black, alpha = 1f)
                 }
         )
 
@@ -970,18 +968,6 @@ private fun PlayerSheet(
             state = state,
 
             modifier = modifier
-                .graphicsLayer {
-
-                    val r = menuReveal.floatValue
-                    if (r > 0.001f) {
-                        val scale = 1f - 0.08f * r
-                        scaleX = scale
-                        scaleY = scale
-                        menuRevealShape.radius = 28.dp * r
-                        shape = menuRevealShape
-                        clip = true
-                    }
-                }
                 .then(Modifier.studioSheetLayer(studio))
                 .then(Modifier.studioCaptureSource(studioCapture)),
             // holding anywhere on the open flagship opens the studio, not just the cover and card.
@@ -1571,9 +1557,19 @@ private fun PlayerSheet(
                                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                                 val bestPartProgress by playerConnection.progressState.collectAsState()
                                 val bestPartLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+                                val bestPartAnalysis by SwaraBestPartEngine.currentAnalysis.collectAsState()
                                 val durationMs = bestPartProgress.duration.takeIf { it > 0L }
                                     ?: playerConnection.player.duration.takeIf { it > 0L }
                                     ?: 0L
+                                LaunchedEffect(trackInfo.mediaId, bestPartLyrics?.lyrics, durationMs) {
+                                    if (trackInfo.mediaId.isNotBlank() && durationMs > 45_000L) {
+                                        SwaraBestPartEngine.analyze(
+                                            mediaId = trackInfo.mediaId,
+                                            lrcRaw = bestPartLyrics?.lyrics,
+                                            durationMs = durationMs,
+                                        )
+                                    }
+                                }
                                 val canJumpBest = studioEngaged || durationMs > 45_000L
                                 if (canJumpBest) {
                                     Row(
@@ -1581,7 +1577,7 @@ private fun PlayerSheet(
                                             .fillMaxWidth()
                                             .padding(horizontal = PlayerHorizontalPadding)
                                             .padding(bottom = 10.dp),
-                                        horizontalArrangement = if (studioEngaged) Arrangement.spacedBy(8.dp) else Arrangement.Center,
+                                        horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Row(
@@ -1593,49 +1589,30 @@ private fun PlayerSheet(
                                                 .clickable(enabled = !studioEngaged && durationMs > 45_000L) {
                                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                                     swaraPlayerHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                                    val bestMs = computeBestPartMs(bestPartLyrics?.lyrics, durationMs)
-                                                    playerConnection.seekTo(bestMs)
+                                                    val analysis = bestPartAnalysis?.takeIf { it.mediaId == trackInfo.mediaId }
+                                                    val (targetMs, segLabel) = if (analysis != null && analysis.segments.isNotEmpty()) {
+                                                        SwaraBestPartEngine.nextJumpTarget(analysis, bestPartProgress.position, durationMs)
+                                                    } else {
+                                                        computeBestPartMs(bestPartLyrics?.lyrics, durationMs) to "Bagian Terbaik"
+                                                    }
+                                                    playerConnection.seekTo(targetMs)
                                                     if (!playerConnection.player.playWhenReady) playerConnection.player.play()
+                                                    com.swara.music.ui.component.TopToaster.show("Lompat ke $segLabel")
                                                 }
-                                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                                                .padding(horizontal = 12.dp, vertical = 5.dp),
                                         ) {
                                             androidx.compose.material3.Icon(
                                                 painter = androidx.compose.ui.res.painterResource(R.drawable.ic_ph_sparkle_fill),
                                                 contentDescription = null,
-                                                tint = Color.White.copy(alpha = 0.92f),
+                                                tint = Color(0xFFFDE047),
                                                 modifier = Modifier.size(12.dp),
                                             )
                                             androidx.compose.material3.Text(
-                                                text = if (studioEngaged) "+ Bagian Terbaik" else "Bagian Terbaik",
+                                                text = "Bagian Terbaik",
                                                 color = Color.White.copy(alpha = 0.94f),
                                                 fontSize = 11.5.sp,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                                 letterSpacing = (-0.1).sp,
-                                            )
-                                        }
-                                        if (studioEngaged) {
-                                            val liveLyricPreview = remember(bestPartLyrics?.lyrics, bestPartProgress.position) {
-                                                val raw = bestPartLyrics?.lyrics.orEmpty()
-                                                if (raw.isBlank()) {
-                                                    "♫ ${trackInfo.title.ifBlank { "Lirik sinkron real-time" }}"
-                                                } else {
-                                                    val parsed = com.swara.music.lyrics.LyricsUtils.parseLyrics(raw)
-                                                    val posMs = bestPartProgress.position
-                                                    val active = parsed.lastOrNull { it.time <= posMs && it.text.isNotBlank() }
-                                                        ?: parsed.firstOrNull { it.text.isNotBlank() }
-                                                    active?.text?.let { "♫ $it" }
-                                                        ?: raw.lineSequence().firstOrNull { it.isNotBlank() }?.let { "♫ $it" }
-                                                        ?: "♫ ${trackInfo.title}"
-                                                }
-                                            }
-                                            androidx.compose.material3.Text(
-                                                text = liveLyricPreview,
-                                                color = Color.White.copy(alpha = 0.86f),
-                                                fontSize = 11.sp,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }

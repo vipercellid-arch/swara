@@ -328,34 +328,37 @@ private fun personaForHour(hour: Int, isId: Boolean): HourPersona {
 }
 
 private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
-    // Swara v2.6.1: Reserve Top Song #1 strictly for TOP_SONG slide; all other slides use distinct non-#1 tracks
+    // Swara v2.7.3: Deterministic zero-duplicate track assignment across all Wrap slides
     val heroSongId = data.heroSong?.id?.takeIf { it.isNotBlank() }
     val pool = buildList {
         data.songs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
         data.artists.forEach { a -> a.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) } }
-        data.stats.newSongs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
+        data.stats.newSongs.forEach { if (it.id.isNotBlank() && it !in this) add(it.id) }
         data.stats.repeat?.song?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
         data.heroArtist?.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
         heroSongId?.let { if (it !in this) add(it) }
     }
     if (pool.isEmpty()) return null
-    val otherPool = pool.filter { it != heroSongId }.ifEmpty { pool }
-    fun other(offset: Int): String = otherPool[offset.mod(otherPool.size)]
-    return when (slide) {
-        ReplaySlide.TOP_SONG -> heroSongId ?: other(0)
-        ReplaySlide.INTRO -> other(0)
-        ReplaySlide.MINUTES -> other(1)
-        ReplaySlide.BIGGEST_DAY -> data.stats.repeat?.song?.id?.takeIf { it != heroSongId && it != other(1) } ?: other(2)
-        ReplaySlide.PEAK_HOUR -> other(3)
-        ReplaySlide.TOP_GENRES -> other(4)
-        ReplaySlide.TOP_ARTIST -> data.heroArtist?.topSong?.id?.takeIf { it != heroSongId && it != other(4) } ?: other(5)
-        ReplaySlide.TOP5_ARTISTS -> data.artists.getOrNull(1)?.topSong?.id?.takeIf { it != heroSongId } ?: other(6)
-        ReplaySlide.TOP5_SONGS -> data.songs.getOrNull(1)?.id?.takeIf { it != heroSongId } ?: other(7)
-        ReplaySlide.TOP5_ALBUMS -> other(8)
-        ReplaySlide.EXPLORED -> data.stats.newSongs.firstOrNull { it.id != heroSongId }?.id ?: other(9)
-        ReplaySlide.SUMMARY -> other(10)
-        ReplaySlide.OUTRO -> other(11)
+    val assigned = LinkedHashMap<ReplaySlide, String>()
+    val used = HashSet<String>()
+    fun claim(s: ReplaySlide, preferred: String?) {
+        val pick = preferred?.takeIf { it.isNotBlank() && it !in used }
+            ?: pool.firstOrNull { it !in used && (s == ReplaySlide.TOP_SONG || it != heroSongId) }
+            ?: pool.firstOrNull { it !in used }
+            ?: pool[s.ordinal.mod(pool.size)]
+        assigned[s] = pick
+        used.add(pick)
     }
+    claim(ReplaySlide.TOP_SONG, heroSongId)
+    claim(ReplaySlide.TOP_ARTIST, data.heroArtist?.topSong?.id?.takeIf { it != heroSongId })
+    claim(ReplaySlide.BIGGEST_DAY, data.stats.repeat?.song?.id?.takeIf { it != heroSongId })
+    claim(ReplaySlide.EXPLORED, data.stats.newSongs.firstOrNull { it.id != heroSongId }?.id)
+    claim(ReplaySlide.TOP5_ARTISTS, data.artists.getOrNull(1)?.topSong?.id?.takeIf { it != heroSongId })
+    claim(ReplaySlide.TOP5_SONGS, data.songs.getOrNull(1)?.id?.takeIf { it != heroSongId })
+    for (s in ReplaySlide.entries) {
+        if (s !in assigned) claim(s, null)
+    }
+    return assigned[slide]
 }
 
 private fun fallbackShareKindFor(slide: ReplaySlide): WrapShareCardKind = when (slide) {
@@ -2657,14 +2660,12 @@ private fun SummarySlide(
     val nf = remember(isId) { NumberFormat.getIntegerInstance(activeLocale(isId)) }
     val heroArtUrl = data.heroArtist?.thumbnailUrl ?: data.heroSong?.thumbnailUrl
 
+    // Swara v2.7.3: Full-canvas edge-to-edge Wrap summary poster (zero purple outer margin)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 2.dp, bottom = 52.dp)
             .replayEnter(delayMs = 100, durationMs = 500)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Color(0xFF0A121C))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(28.dp)),
+            .background(Color(0xFF0A121C)),
     ) {
         // Full-bleed #1 Artist Hero Banner at top (zero dead gap)
         Box(

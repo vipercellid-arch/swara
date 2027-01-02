@@ -17,6 +17,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -485,10 +488,22 @@ fun SwaraPetAvatar(
             .size(size)
             .then(
                 if (interactive) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { petBurstCount++ }
+                    Modifier
+                        .pointerInput(Unit) {
+                            var acc = 0f
+                            detectDragGestures { change, dragAmount ->
+                                change.consume()
+                                acc += dragAmount.getDistance()
+                                if (acc >= 26f) {
+                                    acc = 0f
+                                    petBurstCount++
+                                }
+                            }
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { petBurstCount++ }
                 } else Modifier
             ),
     ) {
@@ -1216,21 +1231,144 @@ fun SwaraPetCareDialog(
                     }
                 }
 
-                // Pet Stage Hero
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                // Swara Pets 4.0: Multi-Room Swipeable Sanctuary (Ruang Tamu, Kamar Tidur, Taman)
+                val sanctuaryRooms = listOf("Ruang Tamu", "Kamar Tidur", "Taman")
+                var activeRoom by remember { mutableIntStateOf(0) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    sanctuaryRooms.forEachIndexed { idx, roomLabel ->
+                        val sel = activeRoom == idx
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (sel) profile.species.glowColor.copy(alpha = if (isLight) 0.20f else 0.28f)
+                                    else cardBg,
+                                )
+                                .border(
+                                    1.dp,
+                                    if (sel) profile.species.glowColor else cardBorder,
+                                    RoundedCornerShape(50),
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    activeRoom = idx
+                                }
+                                .padding(vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = roomLabel,
+                                fontFamily = InterFontFamily,
+                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = if (sel) textPrimary else textSecondary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                // Pet Stage Hero with custom illustrated room backdrop & swipe gesture
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                0f to profile.species.primaryColor.copy(alpha = if (isLight) 0.18f else 0.22f),
-                                1f to cardBg,
-                            ),
-                        )
                         .border(1.dp, cardBorder, RoundedCornerShape(28.dp))
-                        .padding(20.dp),
+                        .pointerInput(Unit) {
+                            var swipeAcc = 0f
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (swipeAcc < -60f) activeRoom = (activeRoom + 1) % sanctuaryRooms.size
+                                    else if (swipeAcc > 60f) activeRoom = (activeRoom + sanctuaryRooms.size - 1) % sanctuaryRooms.size
+                                    swipeAcc = 0f
+                                },
+                                onHorizontalDrag = { _, dragAmount -> swipeAcc += dragAmount },
+                            )
+                        },
                 ) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        when (activeRoom) {
+                            0 -> { // Ruang Tamu
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0f to if (isLight) Color(0xFFFFF7ED) else Color(0xFF1B1926),
+                                        0.68f to if (isLight) Color(0xFFFEF3C7) else Color(0xFF14131E),
+                                        1f to if (isLight) Color(0xFFE7D3B8) else Color(0xFF1E1A18),
+                                    ),
+                                )
+                                drawOval(
+                                    color = profile.species.primaryColor.copy(alpha = 0.22f),
+                                    topLeft = Offset(size.width * 0.14f, size.height * 0.72f),
+                                    size = Size(size.width * 0.72f, size.height * 0.22f),
+                                )
+                                drawRoundRect(
+                                    color = (if (isLight) Color.White else Color(0xFFFDE68A)).copy(alpha = 0.22f),
+                                    topLeft = Offset(size.width * 0.72f, size.height * 0.12f),
+                                    size = Size(size.width * 0.18f, size.height * 0.28f),
+                                    cornerRadius = CornerRadius(14f, 14f),
+                                )
+                            }
+                            1 -> { // Kamar Tidur
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0f to if (isLight) Color(0xFFEEF2FF) else Color(0xFF0F1329),
+                                        0.70f to if (isLight) Color(0xFFE0E7FF) else Color(0xFF151936),
+                                        1f to if (isLight) Color(0xFFC7D2FE) else Color(0xFF1B2042),
+                                    ),
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFDE68A).copy(alpha = if (isLight) 0.55f else 0.78f),
+                                    radius = size.minDimension * 0.08f,
+                                    center = Offset(size.width * 0.82f, size.height * 0.18f),
+                                )
+                                drawRoundRect(
+                                    color = profile.species.glowColor.copy(alpha = 0.24f),
+                                    topLeft = Offset(size.width * 0.16f, size.height * 0.74f),
+                                    size = Size(size.width * 0.68f, size.height * 0.18f),
+                                    cornerRadius = CornerRadius(40f, 40f),
+                                )
+                            }
+                            else -> { // Taman
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        0f to if (isLight) Color(0xFFBAE6FD) else Color(0xFF0C2336),
+                                        0.62f to if (isLight) Color(0xFFE0F2FE) else Color(0xFF10314A),
+                                        1f to if (isLight) Color(0xFFBBF7D0) else Color(0xFF0D2E22),
+                                    ),
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFDE047).copy(alpha = if (isLight) 0.75f else 0.55f),
+                                    radius = size.minDimension * 0.09f,
+                                    center = Offset(size.width * 0.18f, size.height * 0.16f),
+                                )
+                                drawOval(
+                                    color = (if (isLight) Color(0xFF4ADE80) else Color(0xFF15803D)).copy(alpha = 0.45f),
+                                    topLeft = Offset(-size.width * 0.1f, size.height * 0.66f),
+                                    size = Size(size.width * 0.75f, size.height * 0.45f),
+                                )
+                                drawOval(
+                                    color = (if (isLight) Color(0xFF22C55E) else Color(0xFF166534)).copy(alpha = 0.52f),
+                                    topLeft = Offset(size.width * 0.35f, size.height * 0.70f),
+                                    size = Size(size.width * 0.80f, size.height * 0.45f),
+                                )
+                                drawCircle(
+                                    color = (if (isLight) Color(0xFF16A34A) else Color(0xFF14532D)).copy(alpha = 0.55f),
+                                    radius = size.minDimension * 0.13f,
+                                    center = Offset(size.width * 0.86f, size.height * 0.54f),
+                                )
+                            }
+                        }
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                    ) {
                     if (editingName) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BasicTextField(
@@ -1294,6 +1432,7 @@ fun SwaraPetCareDialog(
                             isHappy = happyPulse,
                             isChilly = profile.isChilly,
                             outfit = profile.outfit,
+                            interactive = true,
                             size = 136.dp,
                         )
                     }
@@ -1337,6 +1476,7 @@ fun SwaraPetCareDialog(
                                 )
                             }
                         }
+                    }
                     }
                 }
 
@@ -1412,12 +1552,35 @@ fun SwaraPetCareDialog(
                                     }
                                     .padding(vertical = 10.dp, horizontal = 6.dp),
                             ) {
-                                Icon(
-                                    imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
-                                    contentDescription = null,
-                                    tint = if (equipped) profile.species.glowColor else textSecondary,
-                                    modifier = Modifier.size(18.dp),
-                                )
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp)) {
+                                    SwaraPetAvatar(
+                                        species = profile.species,
+                                        stage = profile.stage,
+                                        growthScale = 0.85f,
+                                        isPlaying = false,
+                                        isChilly = false,
+                                        outfit = outfit,
+                                        interactive = false,
+                                        size = 44.dp,
+                                    )
+                                    if (!unlocked) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .size(18.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isLight) Color.White else Color(0xFF141620)),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Lock,
+                                                contentDescription = null,
+                                                tint = textSecondary,
+                                                modifier = Modifier.size(12.dp),
+                                            )
+                                        }
+                                    }
+                                }
                                 Spacer(Modifier.height(4.dp))
                                 Text(outfit.label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = if (unlocked) textPrimary else textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(if (unlocked) (if (equipped) "Dipakai" else "Pakai") else "Lv.${outfit.unlockLevel}", fontFamily = InterFontFamily, fontSize = 10.sp, color = textSecondary)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ fun ThinSlider(
     var dragValue by remember { mutableFloatStateOf(value) }
     val shown = if (dragging) dragValue else value.coerceIn(0f, 1f)
 
+    val bestPartAnalysis by com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.collectAsState()
     val barHeight by animateDpAsState(
         targetValue = if (dragging) 12.dp else 7.dp,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
@@ -94,6 +96,20 @@ fun ThinSlider(
                 size = size,
                 cornerRadius = radius,
             )
+            bestPartAnalysis?.takeIf { it.durationMs > 0L && it.segments.isNotEmpty() }?.let { analysis ->
+                analysis.segments.forEach { seg ->
+                    val sFrac = (seg.startMs.toFloat() / analysis.durationMs).coerceIn(0f, 1f)
+                    val eFrac = (seg.endMs.toFloat() / analysis.durationMs).coerceIn(sFrac, 1f)
+                    val x0 = size.width * sFrac
+                    val w = (size.width * (eFrac - sFrac)).coerceAtLeast(6.dp.toPx())
+                    drawRoundRect(
+                        color = Color(0xFFFDE047).copy(alpha = 0.72f),
+                        topLeft = Offset(x0, 0f),
+                        size = Size(w, size.height),
+                        cornerRadius = radius,
+                    )
+                }
+            }
             val fillWidth = (size.width * shown.coerceIn(0f, 1f)).coerceAtLeast(0f)
             if (fillWidth > 0f) {
                 drawRoundRect(

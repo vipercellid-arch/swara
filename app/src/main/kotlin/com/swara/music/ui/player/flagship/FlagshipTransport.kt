@@ -101,7 +101,7 @@ fun FlagshipTransportRow(
     val transportState by playerConnection.uiState.transportState.collectAsState()
     val shapes = rememberTransportShapes(small = layout != FlagshipTransportLayout.THREE)
 
-    val holdSpeed = remember(playerConnection) { HoldSpeed(playerConnection.player) }
+    val holdSpeed = remember(playerConnection) { HoldSpeed { playerConnection.player } }
     // a hold that outlives the row (the player closed under the finger) still lets go
     DisposableEffect(holdSpeed) { onDispose { holdSpeed.end() } }
 

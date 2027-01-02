@@ -74,7 +74,8 @@ constructor(
     val songs = database.songs(SongSortType.CREATE_DATE, true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val artists = database.artists(ArtistSortType.CREATE_DATE, true)
+    // Swara v2.7.3: Pustaka -> Tab Artis menampilkan artis yang diikuti saja
+    val artists = database.artistsBookmarked(ArtistSortType.CREATE_DATE, true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // saved albums first, newest on top, then the ones your added songs come from, liked ones too when the old way is on

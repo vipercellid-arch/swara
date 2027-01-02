@@ -12,9 +12,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -86,16 +88,19 @@ fun AppSwitch(
 
     val pillShape = RoundedCornerShape(50)
 
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(TrackWidth, TrackHeight)
+            .clip(pillShape)
             .toggleable(
                 value = checked,
                 enabled = enabled && onCheckedChange != null,
                 role = Role.Switch,
+                interactionSource = interactionSource,
+                indication = null,
                 onValueChange = { onCheckedChange?.invoke(it) },
             )
-            .clip(pillShape)
             .background(
                 Brush.verticalGradient(
                     0f to trackStart,
@@ -124,10 +129,11 @@ fun AppSwitch(
                 .offset(x = thumbOffset)
                 .size(ThumbSize)
                 .shadow(
-                    elevation = if (enabled) 4.dp else 0.dp,
+                    elevation = if (enabled) (if (isLight) 2.dp else 4.dp) else 0.dp,
                     shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.28f),
-                    spotColor = Color.Black.copy(alpha = 0.28f),
+                    clip = true,
+                    ambientColor = Color.Black.copy(alpha = if (isLight) 0.16f else 0.28f),
+                    spotColor = Color.Black.copy(alpha = if (isLight) 0.16f else 0.28f),
                 )
                 .clip(CircleShape)
                 .background(

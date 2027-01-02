@@ -66,9 +66,14 @@ object YouTubeVideoUrlCache {
 }
 
 suspend fun findOfficialMusicVideo(title: String, artist: String): OfficialMusicVideo? {
-    val videoId = findOfficialMusicVideoId(title, artist) ?: return null
-    val streams = YTPlayerUtils.resolveVideoStreams(videoId).getOrNull() ?: return null
-    return OfficialMusicVideo(videoId = videoId, streams = streams)
+    val candidates = findOfficialMusicVideoCandidates(title, artist)
+    for (videoId in candidates.take(3)) {
+        val streams = YTPlayerUtils.resolveVideoStreams(videoId).getOrNull()
+        if (streams != null) {
+            return OfficialMusicVideo(videoId = videoId, streams = streams)
+        }
+    }
+    return null
 }
 
 // a track that is a video itself plays its own stream, which lines up with the audio exactly
@@ -96,24 +101,29 @@ private fun scoreOfficialVideoCandidate(candidate: SongItem): Int {
 }
 
 suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
-    if (title.isBlank() || artist.isBlank()) return null
-    val key = "$title|$artist"
-    if (OfficialVideoIdCache.contains(key)) return OfficialVideoIdCache.get(key)
+    return findOfficialMusicVideoCandidates(title, artist).firstOrNull()
+}
 
-    // Swara v2.7.2: Strip "(with ...)", "(feat. ...)", "[Remix]" etc. and split primary artist
-    // so Official Music Videos like "Jamie Miller - Here's Your Perfect (Official Music Video)" always match.
+suspend fun findOfficialMusicVideoCandidates(title: String, artist: String): List<String> {
+    if (title.isBlank() || artist.isBlank()) return emptyList()
+    val key = "$title|$artist"
+    if (OfficialVideoIdCache.contains(key)) {
+        return listOfNotNull(OfficialVideoIdCache.get(key))
+    }
+
     val cleanTitle = title
         .replace(Regex("\\s*[\\(\\[](?:feat\\.?|ft\\.?|with|remix|version|live|official)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "")
         .trim()
         .ifBlank { title }
-    val primaryArtist = artist
+    val allArtists = artist
         .split(",", "&", "feat.", "ft.", " x ", " X ", " and ", " with ")
-        .firstOrNull { it.isNotBlank() }
-        ?.trim()
-        ?: artist
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .ifEmpty { listOf(artist.trim()) }
+    val primaryArtist = allArtists.first()
 
     val normalizedTitle = normalizeCanvasSongTitle(cleanTitle)
-    val normalizedArtist = normalizeCanvasArtistName(primaryArtist)
+    val normalizedArtists = allArtists.map { normalizeCanvasArtistName(it) }.filter { it.length >= 2 }
     val rawTitleLower = title.lowercase()
 
     fun isCleanCandidate(candidate: SongItem): Boolean {
@@ -126,47 +136,44 @@ suspend fun findOfficialMusicVideoId(title: String, artist: String): String? {
         val titleMatches = candidateTitle.contains(normalizedTitle, ignoreCase = true) ||
             normalizedTitle.contains(candidateTitle, ignoreCase = true) ||
             rawCandLower.contains(cleanTitle.lowercase())
-        val artistMatches = candidateArtist.contains(normalizedArtist, ignoreCase = true) ||
-            normalizedArtist.contains(candidateArtist, ignoreCase = true) ||
-            rawCandLower.contains(primaryArtist.lowercase())
-        return titleMatches && artistMatches
+        val artistMatches = normalizedArtists.any { normArt ->
+            candidateArtist.contains(normArt, ignoreCase = true) ||
+                normArt.contains(candidateArtist, ignoreCase = true)
+        } || allArtists.any { rawArt ->
+            rawArt.length >= 2 && rawCandLower.contains(rawArt.lowercase())
+        }
+        return titleMatches && (artistMatches || candidate.musicVideoType == MUSIC_VIDEO_TYPE_OMV)
     }
 
-    // Pass 1: Explicit Official Music Video query with clean title & primary artist
     val officialQueryResults = YouTube.search(
         query = "$cleanTitle $primaryArtist Official Music Video",
         filter = YouTube.SearchFilter.FILTER_VIDEO,
     ).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
 
-    var match = officialQueryResults
+    val rankedPass1 = officialQueryResults
         .filter(::isCleanCandidate)
-        .filter { it.musicVideoType == MUSIC_VIDEO_TYPE_OMV || scoreOfficialVideoCandidate(it) >= 5 }
-        .maxByOrNull(::scoreOfficialVideoCandidate)
+        .sortedByDescending(::scoreOfficialVideoCandidate)
 
-    // Pass 2: Standard video search with full title + primary artist
-    if (match == null) {
+    val combined = LinkedHashSet<String>()
+    rankedPass1.forEach { combined.add(it.id) }
+
+    if (combined.size < 2) {
         val primaryResults = YouTube.search(
             query = "$cleanTitle $primaryArtist",
             filter = YouTube.SearchFilter.FILTER_VIDEO,
         ).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>()
 
-        match = primaryResults
+        primaryResults
             .filter(::isCleanCandidate)
-            .filter {
-                val rawLower = it.title.lowercase()
-                it.musicVideoType == MUSIC_VIDEO_TYPE_OMV ||
-                    rawLower.contains("official") ||
-                    rawLower.contains("mv") ||
-                    rawLower.contains("music video") ||
-                    rawLower.contains("live") ||
-                    scoreOfficialVideoCandidate(it) >= 0
-            }
-            .maxByOrNull(::scoreOfficialVideoCandidate)
-            ?: officialQueryResults.firstOrNull { isCleanCandidate(it) }
+            .sortedByDescending(::scoreOfficialVideoCandidate)
+            .forEach { combined.add(it.id) }
     }
 
-    OfficialVideoIdCache.put(key, match?.id)
-    return match?.id
+    val result = combined.toList()
+    if (result.isNotEmpty()) {
+        OfficialVideoIdCache.put(key, result.first())
+    }
+    return result
 }
 
 private object OfficialVideoIdCache {

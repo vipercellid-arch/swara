@@ -445,9 +445,15 @@ internal fun FlagshipLandscape(
                             .background(Color.White.copy(alpha = 0.16f))
                             .clickable {
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                val bestMs = com.swara.music.ui.player.computeBestPartMs(lyricsEntity?.lyrics, durationMs)
-                                connection.seekTo(bestMs)
-                                                if (!connection.player.playWhenReady) connection.player.play()
+                                val analysis = com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
+                                val (targetMs, segLabel) = if (analysis != null && analysis.segments.isNotEmpty()) {
+                                    com.swara.music.ui.player.SwaraBestPartEngine.nextJumpTarget(analysis, bestPartProgress.position, durationMs)
+                                } else {
+                                    com.swara.music.ui.player.computeBestPartMs(lyricsEntity?.lyrics, durationMs) to "Bagian Terbaik"
+                                }
+                                connection.seekTo(targetMs)
+                                if (!connection.player.playWhenReady) connection.player.play()
+                                com.swara.music.ui.component.TopToaster.show("Lompat ke $segLabel")
                             }
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     ) {
@@ -500,9 +506,15 @@ internal fun FlagshipLandscape(
                             .background(Color.White.copy(alpha = 0.16f))
                             .clickable {
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                val bestMs = com.swara.music.ui.player.computeBestPartMs(compactLyrics?.lyrics, compactDurationMs)
-                                connection.seekTo(bestMs)
-                                                if (!connection.player.playWhenReady) connection.player.play()
+                                val analysis = com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
+                                val (targetMs, segLabel) = if (analysis != null && analysis.segments.isNotEmpty()) {
+                                    com.swara.music.ui.player.SwaraBestPartEngine.nextJumpTarget(analysis, compactProgress.position, compactDurationMs)
+                                } else {
+                                    com.swara.music.ui.player.computeBestPartMs(compactLyrics?.lyrics, compactDurationMs) to "Bagian Terbaik"
+                                }
+                                connection.seekTo(targetMs)
+                                if (!connection.player.playWhenReady) connection.player.play()
+                                com.swara.music.ui.component.TopToaster.show("Lompat ke $segLabel")
                             }
                             .padding(horizontal = 12.dp, vertical = 5.dp),
                     ) {
@@ -682,14 +694,16 @@ internal fun FlagshipLandscape(
                                 .then(if (studioAnchors != null) Modifier.studioAnchor(studioAnchors) { it.songInfo } else Modifier)
                                 .then(Modifier.studioMiddleLayer(studioParts) { it.songInfo }),
                         ) {
-                            com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
-                                isPlaying = transportState.isPlaying,
-                                songTitle = track.title,
-                                songArtist = track.artist,
-                                alignment = Alignment.Start,
-                                modifier = Modifier.padding(bottom = 2.dp),
-                            )
-                            SongTitles(title = track.title, artist = track.artist, onClick = onSongInfo)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                com.swara.music.ui.component.SwaraPlayerMiniPetOverlay(
+                                    isPlaying = transportState.isPlaying,
+                                    songTitle = track.title,
+                                    songArtist = track.artist,
+                                    alignment = Alignment.Start,
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                )
+                                SongTitles(title = track.title, artist = track.artist, onClick = onSongInfo)
+                            }
                         }
                         Spacer(Modifier.height(10.dp))
                         // Live 1-line synced lyric snippet above seek bar + Translate toggle on right (matches BitChord reference)
@@ -1162,7 +1176,12 @@ private fun BoxScope.PhoneSquareCover(
         val ctx = LocalContext.current
         val trackInfo by connection?.uiState?.trackInfo?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(null) }
         val isPlayingNow by connection?.isPlaying?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(false) }
-        val canvasEnabled by com.swara.music.utils.rememberPreference(com.swara.music.constants.CanvasThumbnailAnimationKey, defaultValue = true)
+        val globalCanvasEnabled by com.swara.music.utils.rememberPreference(com.swara.music.constants.CanvasThumbnailAnimationKey, defaultValue = true)
+        val perSongCanvasMap by com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.overrides.collectAsState()
+        val inlineVideoActive by com.swara.music.ui.player.video.SwaraInlineVideoState.hasActiveFrame.collectAsState()
+        val currentMediaId = trackInfo?.mediaId.orEmpty()
+        val canvasEnabled = globalCanvasEnabled && !inlineVideoActive &&
+            (perSongCanvasMap[currentMediaId] ?: com.swara.music.ui.player.menu.SwaraCanvasPerSongStore.getOverride(ctx, currentMediaId)) != "off"
         val canvasWifiOnly by com.swara.music.utils.rememberPreference(com.swara.music.constants.CanvasWifiOnlyKey, defaultValue = true)
         var landscapeCanvas by remember(trackInfo?.mediaId) { androidx.compose.runtime.mutableStateOf<com.swara.music.canvas.CanvasArtwork?>(null) }
 
