@@ -418,10 +418,11 @@ internal fun FlagshipLandscape(
             val durationMs = bestPartProgress.duration.takeIf { it > 0L }
                 ?: connection.player.duration.takeIf { it > 0L }
                 ?: 0L
-            androidx.compose.runtime.LaunchedEffect(trackInfo.mediaId, lyricsEntity?.lyrics, durationMs) {
-                if (trackInfo.mediaId.isNotBlank() && durationMs > 45_000L) {
+            val activeMediaId = connection.player.currentMediaItem?.mediaId.orEmpty()
+            androidx.compose.runtime.LaunchedEffect(activeMediaId, lyricsEntity?.lyrics, durationMs) {
+                if (activeMediaId.isNotBlank() && durationMs > 45_000L) {
                     com.swara.music.ui.player.SwaraBestPartEngine.analyze(
-                        mediaId = trackInfo.mediaId,
+                        mediaId = activeMediaId,
                         lrcRaw = lyricsEntity?.lyrics,
                         durationMs = durationMs,
                     )
@@ -455,7 +456,7 @@ internal fun FlagshipLandscape(
                             .background(Color.White.copy(alpha = 0.16f))
                             .clickable {
                                 swaraHaptics.play(com.swara.music.ui.haptics.SwaraHaptic.Select)
-                                val analysis = bestPartAnalysis?.takeIf { it.mediaId == trackInfo.mediaId } ?: com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
+                                val analysis = bestPartAnalysis?.takeIf { it.mediaId == activeMediaId } ?: com.swara.music.ui.player.SwaraBestPartEngine.currentAnalysis.value
                                 val (targetMs, segLabel) = if (analysis != null && analysis.segments.isNotEmpty()) {
                                     com.swara.music.ui.player.SwaraBestPartEngine.nextJumpTarget(analysis, bestPartProgress.position, durationMs)
                                 } else {

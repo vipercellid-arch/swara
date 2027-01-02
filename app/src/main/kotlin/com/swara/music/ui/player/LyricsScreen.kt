@@ -1119,15 +1119,16 @@ private fun SwaraLyricsActionToolbar(
 
 @Composable
 private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
+    val pc = com.swara.music.LocalPlayerConnection.current
+    val petMeta = pc?.mediaMetadata?.collectAsState()?.value
+    val petPlaying = pc?.isPlaying?.collectAsState()?.value ?: false
     com.swara.music.ui.component.SwaraLyricsBouncingPet(
-                isPlaying = isPlaying,
-                songTitle = mediaMetadata?.title,
-                songArtist = mediaMetadata?.artists?.joinToString { it.name },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, end = 16.dp),
-            )
-            val karaokeEnabled by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
+        isPlaying = petPlaying,
+        songTitle = petMeta?.title,
+        songArtist = petMeta?.artists?.joinToString { it.name },
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+    val karaokeEnabled by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
     val vocalLevel by com.swara.music.playback.audio.SwaraKaraokeState.vocalLevel.collectAsState()
     val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()
     var sliderExpanded by remember { mutableStateOf(false) }

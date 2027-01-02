@@ -93,10 +93,7 @@ internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "• Playlist, lagu disukai & antrean pustaka
-• Statistik dengar & Kilas Balik (Wrap)
-• Swara Pet, streak & rutinitas
-• Pengaturan audio (font kustom tetap aman di perangkat ini)",
+                            text = "• Playlist, lagu disukai & antrean pustaka\n• Statistik dengar & Kilas Balik (Wrap)\n• Swara Pet, streak & rutinitas\n• Pengaturan audio (font kustom tetap aman di perangkat ini)",
                             color = SearchColors.Secondary,
                             fontSize = 12.5.sp,
                             lineHeight = 19.sp,

@@ -50,21 +50,17 @@ internal class PillState(private val player: () -> Player?) {
     // where the lyrics are for the frame on screen, with the shift
     val lyricsClock = PlaybackClock(
         player = player,
-        shiftMs = { offsetMs.toLong() },
+        offsetMs = { offsetMs.toLong() },
         remotePosition = {
-            if (com.swara.music.car.SwaraLivePlaybackBridge.isRemoteCastActive()) {
-                player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectivePositionMs(it) }
-            } else null
+            player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectivePosition(it) } ?: 0L
         },
         remotePlaying = {
-            if (com.swara.music.car.SwaraLivePlaybackBridge.isRemoteCastActive()) {
-                player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectiveIsPlaying(it) } ?: false
-            } else false
+            player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectiveIsPlaying(it) } ?: false
         },
     )
 
     // where the song itself is, for the ring and the times
-    fun songPositionMs(): Long = player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectivePositionMs(it) }?.coerceAtLeast(0L) ?: 0L
+    fun songPositionMs(): Long = player()?.let { com.swara.music.car.SwaraLivePlaybackBridge.effectivePosition(it) }?.coerceAtLeast(0L) ?: 0L
 
     fun durationMs(): Long {
         val known = player()?.duration ?: C.TIME_UNSET
