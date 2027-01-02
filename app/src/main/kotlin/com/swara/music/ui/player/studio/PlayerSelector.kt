@@ -434,7 +434,7 @@ fun PlayerSelectorOverlay(
             if (lockScreenMode) {
                 LockScreenStylePickerOverlay(
                     onClose = { lockScreenMode = false; studio.back() },
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.94f)),
+                    modifier = Modifier.fillMaxSize().background(Color(0xFF060709)),
                 )
             }
 
@@ -527,7 +527,7 @@ fun PlayerSelectorOverlay(
                 }
                 Spacer(Modifier.height(18.dp))
                 val style = styles.getOrNull(focused)
-                Row(
+                if (!lockScreenMode) Row(
                     modifier = Modifier
                         // on its side they keep to about the card's width instead of stretching across the screen
                         .then(if (w > h) Modifier.widthIn(max = 440.dp) else Modifier)

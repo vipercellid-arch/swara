@@ -730,9 +730,9 @@ fun HomeScreen(
         val onboarded = runCatching {
             java.io.File(adoptCheckContext.noBackupFilesDir, "setup_wizard_completed").exists()
         }.getOrDefault(false)
-        if (setupCompletedForPet && onboarded && !swaraPetProfile.adopted && !hideSwaraPetPref) {
-            kotlinx.coroutines.delay(1_100)
-            showPetAdoptionDialog = true
+        // Swara v2.7.6: Never auto-popup adoption after onboarding; user taps the Home card to adopt.
+        if (false && setupCompletedForPet && onboarded && !swaraPetProfile.adopted && !hideSwaraPetPref) {
+            showPetAdoptionDialog = false
         }
     }
     val petTickContext = LocalContext.current

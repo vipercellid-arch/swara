@@ -63,11 +63,13 @@ import com.swara.music.ui.component.pressBounce
 import com.swara.music.ui.theme.InterFontFamily
 import kotlin.math.roundToInt
 import com.swara.music.ui.component.RemoteFocus
+import com.swara.music.ui.component.rememberSwaraGlassTokens
+import com.swara.music.ui.component.swaraLiquidGlass
 
 internal val StorageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xCCFFFFFF) else Color(0xB8181B24)
 internal val StorageTrack: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE2E5EE) else Color(0xFF2E3038)
-internal val StorageMuted = Color(0xFF8E8E93)
-internal val StorageDanger = Color(0xFFF07A70)
+internal val StorageMuted: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF525866) else Color(0xFFA0A5B2)
+internal val StorageDanger: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFDC2626) else Color(0xFFFF7A70)
 
 internal val MochyGreen = Color(0xFF86EF7F)
 internal val OthersGrey = Color(0xFF6E6E73)
@@ -102,17 +104,10 @@ internal fun formatSize(bytes: Long): String {
 
 @Composable
 internal fun StorageCardColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(StorageCard)
-            .border(
-                1.dp,
-                if (isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f),
-                RoundedCornerShape(24.dp),
-            )
+            .swaraLiquidGlass(shape = RoundedCornerShape(26.dp), elevation = 2)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         content = content,
     )
@@ -247,17 +242,21 @@ internal fun StepSlider(
                 // never thinner than a circle, so even "no cache" leaves a round end to grab
                 val fill = pillPx + fraction * (size.width - pillPx)
                 val gripX = fill - pillPx / 2f
+                val isLightMode = com.swara.music.ui.theme.SwaraThemeState.isLight
+                val activeFill = if (isLightMode) Color(0xFF11131A) else Color.White
+                val dotColor = if (isLightMode) Color(0xFF11131A).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.38f)
+                val gripColor = if (isLightMode) Color.White.copy(alpha = 0.85f) else Color(0xFF14161D).copy(alpha = 0.72f)
                 drawRoundRect(StorageTrack, Offset(0f, top), Size(size.width, height), round)
-                drawRoundRect(Color.White, Offset(0f, top), Size(fill, height), round)
+                drawRoundRect(activeFill, Offset(0f, top), Size(fill, height), round)
                 // dots on the empty part only, so the stops read without cluttering the fill
                 for (i in steps.indices) {
                     val x = pillPx / 2f + i / last * (size.width - pillPx)
-                    if (x > gripX + pillPx * 0.5f) drawCircle(Color.White.copy(alpha = 0.35f), radius = 2.dp.toPx(), center = Offset(x, centerY))
+                    if (x > gripX + pillPx * 0.5f) drawCircle(dotColor, radius = 2.dp.toPx(), center = Offset(x, centerY))
                 }
                 val gripWidth = 3.dp.toPx()
                 val gripHeight = height * 0.42f
                 drawRoundRect(
-                    color = StorageCard.copy(alpha = 0.6f),
+                    color = gripColor,
                     topLeft = Offset(gripX - gripWidth / 2f, centerY - gripHeight / 2f),
                     size = Size(gripWidth, gripHeight),
                     cornerRadius = CornerRadius(gripWidth / 2f),
@@ -277,18 +276,22 @@ internal fun StorageActionButton(
     enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val glass = rememberSwaraGlassTokens()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .pressBounce(interaction, pressedScale = 0.97f)
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 52.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .clip(CircleShape)
-            .background(StorageCard)
+            .swaraLiquidGlass(
+                shape = CircleShape,
+                elevation = 2,
+                tintOverride = if (danger) StorageDanger.copy(alpha = if (glass.isLight) 0.08f else 0.12f) else null,
+            )
             .clickable(interactionSource = interaction, indication = RemoteFocus, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 9.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Text(
             label,

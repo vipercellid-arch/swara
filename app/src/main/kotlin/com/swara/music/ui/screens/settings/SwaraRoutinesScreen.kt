@@ -60,7 +60,13 @@ import com.swara.music.constants.AlbumSortType
 import com.swara.music.constants.PlaylistSortType
 import com.swara.music.ui.component.AppSwitch
 import com.swara.music.ui.component.SubSettingsScaffold
+import android.bluetooth.BluetoothManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import com.swara.music.ui.component.TopToaster
+import com.swara.music.ui.component.isSwaraIndonesian
+import com.swara.music.ui.component.swaraLiquidGlass
 import com.swara.music.ui.player.menu.LocalMenuSheetClose
 import com.swara.music.ui.player.menu.MenuOnSurface
 import com.swara.music.ui.player.menu.MenuRowSurface
@@ -96,6 +102,8 @@ data class SwaraRoutine(
     val shuffle: Boolean = true,
     val sleepTimerMinutes: Int = 0,
     val enabled: Boolean = true,
+    val bluetoothDeviceName: String = "",
+    val outputTarget: String = "AUTO",
 ) {
     fun formattedTime(): String = "%02d:%02d".format(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
 
@@ -107,6 +115,37 @@ data class SwaraRoutine(
         val active = labels.filterIndexed { i, _ -> (daysMask and (1 shl i)) != 0 }
         return if (active.isEmpty()) "Sekali" else active.joinToString(", ")
     }
+}
+
+
+private fun queryPairedAndConnectedAudioDevices(context: Context): List<String> {
+    val found = LinkedHashSet<String>()
+    runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.forEach { dev ->
+            val t = dev.type
+            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+                t == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                t == AudioDeviceInfo.TYPE_USB_HEADSET
+            ) {
+                val product = dev.productName?.toString()?.trim().orEmpty()
+                if (product.isNotBlank() && !product.equals(Build.MODEL, ignoreCase = true)) {
+                    found.add(product)
+                }
+            }
+        }
+    }
+    runCatching {
+        val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        bm?.adapter?.bondedDevices?.forEach { dev ->
+            val n = runCatching { dev.name }.getOrNull()?.trim().orEmpty()
+            if (n.isNotBlank()) found.add(n)
+        }
+    }
+    return found.toList()
 }
 
 object SwaraRoutineStore {
@@ -179,6 +218,8 @@ object SwaraRoutineStore {
                         shuffle = o.optBoolean("shuffle", true),
                         sleepTimerMinutes = o.optInt("sleepTimerMinutes", 0),
                         enabled = o.optBoolean("enabled", false),
+                        bluetoothDeviceName = o.optString("bluetoothDeviceName", ""),
+                        outputTarget = o.optString("outputTarget", "AUTO"),
                     )
                 }
             }.getOrElse { defaultRoutines() }
@@ -203,6 +244,8 @@ object SwaraRoutineStore {
                     .put("shuffle", r.shuffle)
                     .put("sleepTimerMinutes", r.sleepTimerMinutes)
                     .put("enabled", r.enabled)
+                    .put("bluetoothDeviceName", r.bluetoothDeviceName)
+                    .put("outputTarget", r.outputTarget)
             )
         }
         context.applicationContext
@@ -308,9 +351,7 @@ fun SwaraRoutinesScreen(navController: NavController) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(pal.card)
-                        .border(1.dp, pal.cardBorder, RoundedCornerShape(22.dp))
+                        .swaraLiquidGlass(shape = RoundedCornerShape(22.dp), elevation = 2)
                         .clickable {
                             isCreatingNew = false
                             editingRoutine = routine
@@ -357,7 +398,11 @@ fun SwaraRoutinesScreen(navController: NavController) {
                                     text = if (routine.trigger == SwaraRoutineTrigger.TIME_SCHEDULE) {
                                         "${routine.formattedTime()} · ${routine.daysSummary()}"
                                     } else {
-                                        "Pemicu: Bluetooth / Headset"
+                                        if (routine.bluetoothDeviceName.isNotBlank()) {
+                                            "Bluetooth: ${routine.bluetoothDeviceName}"
+                                        } else {
+                                            if (isSwaraIndonesian()) "Pemicu: Semua Bluetooth / Headset" else "Trigger: Any Bluetooth / Headset"
+                                        }
                                     },
                                     fontFamily = font,
                                     fontSize = 12.5.sp,
@@ -379,6 +424,15 @@ fun SwaraRoutinesScreen(navController: NavController) {
                         if (routine.shuffle) RoutineChip("Acak", pal.cardElevated, pal.textSecondary)
                         if (routine.sleepTimerMinutes > 0) {
                             RoutineChip("Tidur ${routine.sleepTimerMinutes}m", pal.cardElevated, pal.textSecondary)
+                        }
+                        if (routine.trigger == SwaraRoutineTrigger.TIME_SCHEDULE && routine.outputTarget != "AUTO") {
+                            val outLbl = when (routine.outputTarget) {
+                                "SPEAKER" -> "Speaker"
+                                "BLUETOOTH" -> "Bluetooth"
+                                "HEADSET" -> "Headset"
+                                else -> routine.outputTarget
+                            }
+                            RoutineChip("Output: $outLbl", pal.cardElevated, pal.textSecondary)
                         }
                     }
                 }
@@ -441,7 +495,13 @@ private fun RoutineEditorGlassSheet(
     var daysMask by remember(initial.id) { mutableIntStateOf(initial.daysMask) }
     var volume by remember(initial.id) { mutableFloatStateOf(initial.volumePercent.toFloat()) }
     var shuffle by remember(initial.id) { mutableStateOf(initial.shuffle) }
+    val ctx = LocalContext.current
+    val isId = isSwaraIndonesian()
     var sleepMins by remember(initial.id) { mutableIntStateOf(initial.sleepTimerMinutes) }
+    var bluetoothDeviceName by remember(initial.id) { mutableStateOf(initial.bluetoothDeviceName) }
+    var outputTarget by remember(initial.id) { mutableStateOf(initial.outputTarget) }
+    var btScanTick by remember { mutableIntStateOf(0) }
+    val pairedBtDevices = remember(btScanTick) { queryPairedAndConnectedAudioDevices(ctx) }
     var showTargetPicker by remember { mutableStateOf(false) }
 
     val font = activeSwaraFontFamily()
@@ -629,6 +689,121 @@ private fun RoutineEditorGlassSheet(
                             }
                         }
                     }
+
+                    // Swara v2.7.6: Target Output Perangkat untuk Jadwal Waktu
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (isId) "Target Output Audio" else "Target Audio Output",
+                        fontFamily = font,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = MenuOnSurface.copy(alpha = 0.78f),
+                    )
+                    val outputOptions = listOf(
+                        "AUTO" to (if (isId) "Otomatis" else "Auto"),
+                        "SPEAKER" to "Speaker",
+                        "BLUETOOTH" to "Bluetooth",
+                        "HEADSET" to "Headset",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        outputOptions.forEach { (code, lbl) ->
+                            val selOut = outputTarget == code
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selOut) MenuOnSurface else MenuOnSurface.copy(alpha = 0.08f))
+                                    .clickable { outputTarget = code }
+                                    .padding(vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    fontFamily = font,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = if (selOut) (if (isLight) Color.White else Color.Black) else MenuOnSurface.copy(alpha = 0.78f),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Swara v2.7.6: Pilih Perangkat Bluetooth Terpasang langsung di tab Bluetooth / Headset
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MenuRowSurface)
+                        .border(1.dp, MenuOnSurface.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
+                        .padding(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isId) "Pilih Perangkat Bluetooth Terpasang" else "Select Paired Bluetooth Device",
+                                fontFamily = font,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MenuOnSurface,
+                            )
+                            Text(
+                                text = if (isId) "Putar otomatis saat TWS, speaker mobil, atau headset ini tersambung." else "Auto-play when this TWS, car stereo, or headset connects.",
+                                fontFamily = font,
+                                fontSize = 11.5.sp,
+                                color = MenuOnSurface.copy(alpha = 0.65f),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(MenuOnSurface.copy(alpha = 0.10f))
+                                .clickable { btScanTick++ }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = if (isId) "Pindai" else "Scan",
+                                fontFamily = font,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                color = MenuOnSurface,
+                            )
+                        }
+                    }
+
+                    // Option: Any Bluetooth / Headset
+                    RoutineTargetRow(
+                        title = if (isId) "Semua Perangkat Bluetooth / Headset" else "Any Bluetooth / Headset Device",
+                        subtitle = if (isId) "Aktif untuk perangkat audio apa pun yang terhubung" else "Trigger on any connected audio device",
+                        selected = bluetoothDeviceName.isBlank(),
+                        onClick = { bluetoothDeviceName = "" },
+                    )
+
+                    if (pairedBtDevices.isEmpty()) {
+                        Text(
+                            text = if (isId) "Belum ada perangkat Bluetooth terpasang terdeteksi. Hubungkan TWS/Bluetooth di Pengaturan HP lalu ketuk Pindai." else "No paired Bluetooth devices detected. Pair a device in Android Settings then tap Scan.",
+                            fontFamily = font,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = MenuOnSurface.copy(alpha = 0.60f),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        )
+                    } else {
+                        pairedBtDevices.forEach { devName ->
+                            RoutineTargetRow(
+                                title = devName,
+                                subtitle = if (isId) "Perangkat Bluetooth / Audio Terpasang" else "Paired Bluetooth / Audio Device",
+                                selected = bluetoothDeviceName == devName,
+                                onClick = { bluetoothDeviceName = devName },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -726,6 +901,8 @@ private fun RoutineEditorGlassSheet(
                                     volumePercent = volume.toInt(),
                                     shuffle = shuffle,
                                     sleepTimerMinutes = sleepMins,
+                                    bluetoothDeviceName = if (trigger == SwaraRoutineTrigger.BLUETOOTH_HEADSET) bluetoothDeviceName else "",
+                                    outputTarget = if (trigger == SwaraRoutineTrigger.TIME_SCHEDULE) outputTarget else "BLUETOOTH",
                                 )
                             )
                             close()

@@ -72,6 +72,9 @@ import com.swara.music.ui.screens.search.rememberScrollCollapseProgress
 import com.swara.music.ui.screens.search.searchTopBarHeight
 import com.swara.music.ui.theme.InterFontFamily
 import com.swara.music.utils.rememberPreference
+import com.swara.music.ui.screens.donate.showDonateSheet
+import com.swara.music.ui.screens.update.showAboutSheet
+import com.swara.music.ui.screens.update.showCreatorProfileSheet
 
 private data class SettingsEntry(
     val title: String,
@@ -158,7 +161,7 @@ private val SettingsIndex = listOf(
     SettingsEntry("Cover rounding", "Customisation", "customisation_settings", "square rounded corner radius px thumbnail art"),
     SettingsEntry("Playlist styles", "Customisation", "customisation_settings", "flow classic minimal header layout"),
     SettingsEntry("Player styles", "Customisation", "customisation_settings", "flagship turntable ipod poster timeline lyrics studio customize player cover"),
-    SettingsEntry("Home styles", "Customisation", "customisation_settings", "mochyy listen now hop in hero layout grid"),
+    SettingsEntry("Home styles", "Customisation", "customisation_settings", "swara listen now hop in hero layout grid"),
     SettingsEntry("Blur", "Customisation", "customisation_settings", "blur glass frosted performance lag"),
     SettingsEntry("Progressive blur", "Customisation", "customisation_settings", "gradient fade top bar hairline flat"),
     SettingsEntry("Blur quality", "Customisation", "customisation_settings", "low high glass performance"),
@@ -539,12 +542,41 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                             onClick = { open(IntegrationsRoute) },
                         )
 
+                        val isIdSettings = com.swara.music.ui.component.isSwaraIndonesian()
                         CategoryBubble(
-                            title = "Hubungkan ke Swara TV",
+                            title = if (isIdSettings) "Hubungkan ke Swara TV" else "Connect to Swara TV",
                             iconRes = R.drawable.cast_connected,
-                            statusLabel = "Kode TV",
+                            statusLabel = if (isIdSettings) "Kode TV" else "TV Code",
                             selected = false,
                             onClick = { open(com.swara.music.ui.screens.devices.DeviceIntegrationRoute) },
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        SettingsGroupTitle("INFO")
+
+                        val infoSheetHost = com.swara.music.LocalPopupSheet.current
+                        CategoryBubble(
+                            title = if (isIdSettings) "Versi & tentang aplikasi" else "Version & about app",
+                            iconRes = R.drawable.info,
+                            statusLabel = "v${com.swara.music.BuildConfig.VERSION_NAME}",
+                            selected = false,
+                            onClick = { infoSheetHost.showAboutSheet(onOpenDevSpace = { open("dev_space") }) },
+                        )
+
+                        CategoryBubble(
+                            title = if (isIdSettings) "Dukung Swara (Donasi QRIS)" else "Support Swara (QRIS Donate)",
+                            iconRes = R.drawable.favorite,
+                            statusLabel = "QRIS",
+                            selected = false,
+                            onClick = { infoSheetHost.showDonateSheet() },
+                        )
+
+                        CategoryBubble(
+                            title = if (isIdSettings) "Dibuat oleh Xelvyn (@xelvny)" else "Created by Xelvyn (@xelvny)",
+                            iconRes = R.drawable.creator_teves,
+                            statusLabel = "IG",
+                            selected = false,
+                            onClick = { infoSheetHost.showCreatorProfileSheet() },
                         )
                     }
                 }

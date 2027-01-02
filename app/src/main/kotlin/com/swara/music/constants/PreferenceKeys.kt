@@ -810,7 +810,7 @@ val BedsideLockScreenKey = booleanPreferencesKey("bedsideLockScreen")
 // "not now" on the bedside's lock screen prompt, so it asks once and then leaves it to the sheet
 val BedsideLockPromptDismissedKey = booleanPreferencesKey("bedsideLockPromptDismissed")
 // v2.7.5: Custom Lock Screen Player (Flagship with Synced Lyrics, Turntable, or Off)
-enum class LockScreenPlayerStyle(val label: String) { FLAGSHIP("Flagship"), TURNTABLE("Turntable"), OFF("Off") }
+enum class LockScreenPlayerStyle(val label: String) { FLAGSHIP("Full Cover + Lirik"), TURNTABLE("Turntable Vinyl"), POSTER("Poster"), BEDSIDE("Bedside"), OFF("Off") }
 val LockScreenPlayerStyleKey = stringPreferencesKey("lockScreenPlayerStyle")
 val LockScreenAlwaysOnKey = booleanPreferencesKey("lockScreenAlwaysOn")
 val LockScreenSyncedLyricsKey = booleanPreferencesKey("lockScreenSyncedLyrics")

@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import com.swara.music.LocalGlassState
 
@@ -313,6 +314,17 @@ fun AppNavigationBar(
                     )
                 }
             }
+        }
+
+        // Swara v2.7.6: Unclipped Mini-Pet perched gently on the 3-pill floating nav bar
+        if (!obscured()) {
+            SwaraMiniPlayerPetBadge(
+                isPlaying = true,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 36.dp)
+                    .offset(y = (-12).dp),
+            )
         }
     }
 }

@@ -122,7 +122,7 @@ fun HistoryScreen(
         onShuffleClick = { playFrom(null, shuffled = true) },
         query = query,
         onQueryChange = { query = it },
-        searchPlaceholder = "Find something you played",
+        searchPlaceholder = if (com.swara.music.ui.component.isSwaraIndonesian()) "Cari lagu yang pernah diputar" else "Find something you played",
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },
     ) {

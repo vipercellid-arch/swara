@@ -65,6 +65,7 @@ import com.swara.music.ui.component.detail.SectionTitleStyle
 import com.swara.music.ui.component.detail.playlistCompactHeaderHeight
 import com.swara.music.ui.screens.search.SearchFieldHeight
 import com.swara.music.ui.component.RemoteFocus
+import com.swara.music.ui.component.swaraLiquidGlass
 import kotlinx.coroutines.launch
 
 /**
@@ -113,16 +114,25 @@ fun GeneratedPlaylistPage(
         overlay = overlay,
     ) {
         item(key = "generated_header", contentType = "header") {
+            val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.58f),
-                                Color.Black.copy(alpha = 0.28f),
-                                Color.Transparent,
-                            ),
+                            colors = if (isLight) {
+                                listOf(
+                                    Color(0xFFF6F7FB).copy(alpha = 0.92f),
+                                    Color(0xFFF6F7FB).copy(alpha = 0.55f),
+                                    Color.Transparent,
+                                )
+                            } else {
+                                listOf(
+                                    Color.Black.copy(alpha = 0.62f),
+                                    Color.Black.copy(alpha = 0.30f),
+                                    Color.Transparent,
+                                )
+                            },
                         ),
                     ),
             ) {
@@ -170,14 +180,15 @@ fun GeneratedSearchCapsule(
 ) {
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
+    val glass = com.swara.music.ui.component.rememberSwaraGlassTokens()
+    val shape = RoundedCornerShape(50)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = PlaylistInset - 10.dp)
             .height(SearchFieldHeight)
-            .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = if (focused) 0.16f else 0.1f))
+            .swaraLiquidGlass(shape = shape, elevation = if (focused) 3 else 2)
             .padding(horizontal = 16.dp),
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -185,7 +196,7 @@ fun GeneratedSearchCapsule(
                 Text(
                     text = placeholder,
                     style = TextStyle(fontSize = 15.sp),
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = glass.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -194,8 +205,8 @@ fun GeneratedSearchCapsule(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = glass.textPrimary, fontSize = 15.sp),
+                cursorBrush = SolidColor(glass.textPrimary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 modifier = Modifier
@@ -211,7 +222,7 @@ fun GeneratedSearchCapsule(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .background(glass.textPrimary.copy(alpha = 0.14f))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus) {
                         onQueryChange(TextFieldValue())
                     },

@@ -107,8 +107,8 @@ internal class RecapSnippetPlayer(
         }.getOrNull()
         val best = analyzed?.primaryStartMs()?.takeIf { it in 8_000L..(durMs - 10_000L).coerceAtLeast(8_000L) }
         val fallback = when {
-            durMs >= 120_000L -> (durMs * 0.32).toLong().coerceIn(42_000L, 75_000L)
-            durMs >= 30_000L -> (durMs * 0.25).toLong().coerceIn(10_000L, 38_000L)
+            durMs >= 120_000L -> (durMs * 0.38).toLong().coerceIn(46_000L, 84_000L)
+            durMs >= 30_000L -> (durMs * 0.34).toLong().coerceIn(12_000L, 42_000L)
             else -> 0L
         }
         return (best ?: fallback).also { if (it > 0L) chorusStartCache[songId] = it }
@@ -120,8 +120,8 @@ internal class RecapSnippetPlayer(
             resolveBestPartStartMs(songId, durMs)
         } else {
             when {
-                durMs >= 120_000L -> (durMs * 0.32).toLong().coerceIn(42_000L, 75_000L)
-                durMs >= 30_000L -> (durMs * 0.25).toLong().coerceIn(10_000L, 38_000L)
+                durMs >= 120_000L -> (durMs * 0.38).toLong().coerceIn(46_000L, 84_000L)
+                durMs >= 30_000L -> (durMs * 0.34).toLong().coerceIn(12_000L, 42_000L)
                 else -> 0L
             }
         }
@@ -205,7 +205,7 @@ internal class RecapSnippetPlayer(
     }
 
     /** Starts [songId] immediately from primed standby deck if ready, or resolves & crossfades smoothly. */
-    fun play(songId: String, fadeInMs: Long = 450L) {
+    fun play(songId: String, fadeInMs: Long = 650L) {
         if (released || songId.isBlank()) return
         val existing = activePlayer
         if (songId == playingId && existing != null &&

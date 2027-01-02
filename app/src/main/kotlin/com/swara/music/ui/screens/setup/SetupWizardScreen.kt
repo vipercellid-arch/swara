@@ -96,9 +96,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.swara.music.ui.component.backdropClick
 import com.swara.music.ui.component.SheetHandleRow
+import com.swara.music.ui.component.SwaraGlassBackButton
+import com.swara.music.ui.component.isSwaraIndonesian
+import com.swara.music.ui.component.swaraLiquidGlass
 
 private enum class Step {
-    Welcome, ImportAsk, ArtistPicker, ImportMode, Restoring, Providers, ProviderSetup, WhatToSync, SyncOptions,
+    Welcome, ImportAsk, StartFreshAccount, ArtistPicker, ImportMode, Restoring, Providers, ProviderSetup, WhatToSync, SyncOptions,
     Profile, BlurWarning, LastOne,
 }
 
@@ -393,7 +396,7 @@ fun SetupWizardScreen(
                                             .fillMaxWidth()
                                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                                             .background(Color.White)
-                                            .clickable { go(Step.Profile) }
+                                            .clickable { go(Step.StartFreshAccount) }
                                             .padding(vertical = 15.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -423,6 +426,105 @@ fun SetupWizardScreen(
                                     }
 
                                 }
+                            }
+                        }
+
+                        Step.StartFreshAccount -> {
+                            val isId = isSwaraIndonesian()
+                            Column(
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                            ) {
+                                SwaraGlassBackButton(onClick = ::back)
+
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = if (isId) "Pilih Cara Masuk" else "Choose How to Start",
+                                        color = Color.White,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        fontSize = 28.sp,
+                                    )
+                                    Text(
+                                        text = if (isId) {
+                                            "Masuk dengan Google agar pustaka, playlist, statistik, & Swara Pet tersinkron otomatis ke Cloud, atau lanjut sebagai Tamu."
+                                        } else {
+                                            "Sign in with Google to sync your library, playlists, stats, & Swara Pet to the cloud, or continue as a Guest."
+                                        },
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontSize = 14.sp,
+                                        lineHeight = 20.sp,
+                                    )
+
+                                    Spacer(Modifier.height(10.dp))
+
+                                    // Option 1: Buat Akun dengan Google
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .swaraLiquidGlass(
+                                                shape = RoundedCornerShape(24.dp),
+                                                elevation = 3,
+                                                tintOverride = Color(0xFF4F8CFF).copy(alpha = 0.16f),
+                                            )
+                                            .clickable { showDeviceTransfer = true }
+                                            .padding(18.dp),
+                                    ) {
+                                        Text(
+                                            text = if (isId) "Buat Akun dengan Google" else "Create Account with Google",
+                                            color = Color.White,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                            fontSize = 16.5.sp,
+                                        )
+                                        Text(
+                                            text = if (isId) {
+                                                "Sinkronisasi cloud Google Drive otomatis & pulihkan data esensial jika sudah pernah mencadangkan."
+                                            } else {
+                                                "Automatic Google Drive cloud sync & essential data restore if a backup exists."
+                                            },
+                                            color = Color.White.copy(alpha = 0.72f),
+                                            fontSize = 12.5.sp,
+                                            lineHeight = 17.sp,
+                                        )
+                                    }
+
+                                    // Option 2: Masuk sebagai Tamu
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .swaraLiquidGlass(
+                                                shape = RoundedCornerShape(24.dp),
+                                                elevation = 2,
+                                            )
+                                            .clickable { go(Step.Profile) }
+                                            .padding(18.dp),
+                                    ) {
+                                        Text(
+                                            text = if (isId) "Masuk sebagai Tamu" else "Continue as Guest",
+                                            color = Color.White,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                            fontSize = 16.5.sp,
+                                        )
+                                        Text(
+                                            text = if (isId) {
+                                                "Langsung mulai lokal tanpa akun Google. Kamu tetap bisa menghubungkan Google kapan saja di Pengaturan."
+                                            } else {
+                                                "Start locally right away without a Google account. You can connect Google anytime in Settings."
+                                            },
+                                            color = Color.White.copy(alpha = 0.68f),
+                                            fontSize = 12.5.sp,
+                                            lineHeight = 17.sp,
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.height(16.dp))
                             }
                         }
 

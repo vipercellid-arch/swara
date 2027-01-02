@@ -860,6 +860,19 @@ fun LyricsScreen(
 
             // Swara v2.2.2: Karaoke Mic (top) & Translate 文A (bottom) anchored at BottomStart,
             // horizontally aligned ("rata") with the Heart & Chevron stack at BottomEnd on both Phone Portrait & Tablet Landscape.
+            if (lines.isNotEmpty()) {
+                val petConn = com.swara.music.LocalPlayerConnection.current
+                val petMeta = petConn?.mediaMetadata?.collectAsState()?.value
+                val petPlaying = petConn?.isPlaying?.collectAsState()?.value ?: false
+                com.swara.music.ui.component.SwaraLyricsBouncingPet(
+                    isPlaying = petPlaying,
+                    songTitle = petMeta?.title,
+                    songArtist = petMeta?.artists?.joinToString { it.name },
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = (-72).dp),
+                )
+            }
             if (immersion < 0.99f) {
                 SwaraLyricsActionToolbar(
                     hasLyrics = lines.isNotEmpty(),
@@ -1120,14 +1133,7 @@ private fun SwaraLyricsActionToolbar(
 @Composable
 private fun SwaraLyricsKaraokeOverlay(modifier: Modifier = Modifier) {
     val pc = com.swara.music.LocalPlayerConnection.current
-    val petMeta = pc?.mediaMetadata?.collectAsState()?.value
-    val petPlaying = pc?.isPlaying?.collectAsState()?.value ?: false
-    com.swara.music.ui.component.SwaraLyricsBouncingPet(
-        isPlaying = petPlaying,
-        songTitle = petMeta?.title,
-        songArtist = petMeta?.artists?.joinToString { it.name },
-        modifier = Modifier.padding(bottom = 4.dp),
-    )
+    // Swara v2.7.6: Lyrics Pet moved to active lyric band
     val karaokeEnabled by com.swara.music.playback.audio.SwaraKaraokeState.enabled.collectAsState()
     val vocalLevel by com.swara.music.playback.audio.SwaraKaraokeState.vocalLevel.collectAsState()
     val haptics = com.swara.music.ui.haptics.rememberSwaraHaptics()

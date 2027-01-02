@@ -57,6 +57,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.swara.music.backup.CloudBackupStep
 import com.swara.music.backup.GoogleDriveAuth
 import com.swara.music.backup.GoogleDriveAuthResult
+import com.swara.music.ui.component.isSwaraIndonesian
+import com.swara.music.ui.component.swaraLiquidGlass
 import com.swara.music.ui.screens.settings.storage.formatSize
 import com.swara.music.ui.theme.activeSwaraFontFamily
 import com.swara.music.ui.theme.rememberSwaraPalette
@@ -356,33 +358,68 @@ fun OnboardingCloudRestoreSheet(
                     }
                 }
                 if (autoRestoreTriggered && !isRestoring && backups is CloudBackupList.Found) {
+                    val isId = isSwaraIndonesian()
+                    val displayName = account?.name?.ifBlank { if (isId) "Sobat Swara" else "Swara Friend" } ?: if (isId) "Sobat Swara" else "Swara Friend"
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(pal.cardElevated)
-                            .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
-                            .padding(20.dp),
+                            .swaraLiquidGlass(
+                                shape = RoundedCornerShape(28.dp),
+                                elevation = 3,
+                                tintOverride = Color(0xFF5BD68A).copy(alpha = 0.10f),
+                            )
+                            .padding(22.dp),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = Color(0xFF5BD68A), modifier = Modifier.size(34.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF5BD68A).copy(alpha = 0.18f)),
+                            ) {
+                                Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = Color(0xFF5BD68A), modifier = Modifier.size(30.dp))
+                            }
                             Text(
-                                text = "Selamat Datang Kembali, ${account?.name?.ifBlank { "Sobat Swara" } ?: "Sobat Swara"}!",
+                                text = if (isId) "Selamat Datang Kembali, $displayName!" else "Welcome Back, $displayName!",
                                 fontFamily = font,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
+                                fontSize = 19.sp,
                                 color = pal.textPrimary,
                             )
                             Text(
-                                text = "Pustaka musik, playlist, statistik, & Swara Pet otomatis dipulihkan (pengaturan UI tetap aman).",
+                                text = if (isId) {
+                                    "Data esensial (pustaka lagu, playlist, statistik, & Swara Pet) berhasil dipulihkan otomatis. Pengaturan UI & tema tetap aman."
+                                } else {
+                                    "Essential data (music library, playlists, stats, & Swara Pet) was restored automatically. UI & theme settings stay untouched."
+                                },
                                 fontFamily = font,
                                 fontSize = 12.5.sp,
+                                lineHeight = 18.sp,
                                 color = pal.textSecondary,
                             )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(pal.accentBg)
+                                    .clickable(onClick = onDismiss)
+                                    .padding(vertical = 12.dp),
+                            ) {
+                                Text(
+                                    text = if (isId) "Lanjut ke Swara" else "Continue to Swara",
+                                    fontFamily = font,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = pal.accentText,
+                                )
+                            }
                         }
                     }
                 }

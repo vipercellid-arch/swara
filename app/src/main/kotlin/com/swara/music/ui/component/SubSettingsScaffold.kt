@@ -213,22 +213,11 @@ fun SubSettingsScaffold(
                 .align(Alignment.TopCenter)
                 .padding(top = statusBarTop, start = PagePadding, end = PagePadding)
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = HeaderTopPadding)
-                    .size(BackButtonSize)
-                    .clip(CircleShape)
-                    .background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFFE5E7EB) else Color(0xFF2C2C2E))
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.arrow_back_ios),
-                    contentDescription = stringResource(R.string.back_content_desc),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            SwaraGlassBackButton(
+                onClick = onBack,
+                size = BackButtonSize,
+                modifier = Modifier.padding(top = HeaderTopPadding),
+            )
 
             if (backLabel != null) {
                 // gives way to the title, which slides into this spot as the page collapses
@@ -313,11 +302,10 @@ fun SubSettingsScaffold(
                             )
                         }
                     }
-                    .graphicsLayer {
-                        shape = RoundedCornerShape(lerpDp(26.dp, BackButtonSize / 2, collapse.value))
-                        clip = true
-                    }
-                    .background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFFE5E7EB) else Color(0xFF2C2C2E))
+                    .swaraLiquidGlass(
+                        shape = RoundedCornerShape(lerpDp(26.dp, BackButtonSize / 2, collapse.value)),
+                        elevation = 2,
+                    )
             ) {
                 if (!iconTappable && !searchOverlayVisible) {
                     Box(

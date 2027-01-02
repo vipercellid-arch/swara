@@ -18,7 +18,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -372,6 +371,11 @@ object SwaraPetStore {
     fun changeSpecies(context: Context, species: SwaraPetSpecies): SwaraPetProfile {
         val cur = load(context)
         return persist(context, cur.copy(species = species))
+    }
+
+    fun grantBonusXp(context: Context, xp: Int = 5): SwaraPetProfile {
+        val cur = load(context)
+        return persist(context, cur.copy(totalXp = (cur.totalXp + xp).coerceAtLeast(0)))
     }
 
     @Composable
@@ -1146,6 +1150,12 @@ fun SwaraPetCareDialog(
     var draftName by remember(profile.name) { mutableStateOf(profile.name) }
     var showMenu by remember { mutableStateOf(false) }
     var showVisualShareDialog by remember { mutableStateOf(false) }
+    if (showVisualShareDialog) {
+        SwaraPetVisualShareDialog(
+            profile = profile,
+            onDismiss = { showVisualShareDialog = false },
+        )
+    }
     val (showOnPlayer, setShowOnPlayer) = rememberPreference(ShowPetOnPlayerKey, defaultValue = true)
     val (_, setHidePet) = rememberPreference(HideSwaraPetKey, defaultValue = false)
 
@@ -1585,96 +1595,19 @@ fun SwaraPetCareDialog(
                     }
                     Text("Level ${profile.level} • ${profile.stage.label}", fontFamily = InterFontFamily, fontSize = 13.sp, color = textSecondary)
                     Spacer(Modifier.height(10.dp))
-                    var isCrying by remember { mutableStateOf(false) }
-                    var heartBurstTick by remember { mutableIntStateOf(0) }
-                    val heartRise = remember { Animatable(0f) }
-                    LaunchedEffect(heartBurstTick) {
-                        if (heartBurstTick > 0) {
-                            heartRise.snapTo(0f)
-                            heartRise.animateTo(1f, tween(durationMillis = 850))
-                        }
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(154.dp)
-                            .pointerInput("petTapCry") {
-                                detectTapGestures(
-                                    onTap = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        happyPulse = false
-                                        isCrying = true
-                                        scope.launch {
-                                            delay(1400)
-                                            isCrying = false
-                                        }
-                                    },
-                                )
-                            }
-                            .pointerInput("petRubHappy") {
-                                var rubAcc = 0f
-                                detectDragGestures(
-                                    onDragEnd = { rubAcc = 0f },
-                                    onDragCancel = { rubAcc = 0f },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        rubAcc += kotlin.math.hypot(dragAmount.x, dragAmount.y)
-                                        if (rubAcc >= 22f) {
-                                            rubAcc = 0f
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            isCrying = false
-                                            happyPulse = true
-                                            heartBurstTick += 1
-                                            scope.launch {
-                                                delay(900)
-                                                happyPulse = false
-                                            }
-                                        }
-                                    },
-                                )
-                            },
-                    ) {
-                        if (activeRoom == 3) {
-                            SwaraPetStageSpotlights(modifier = Modifier.matchParentSize())
-                        }
-                        SwaraPetAvatar(
-                            species = profile.species,
-                            stage = profile.stage,
-                            growthScale = profile.growthScale,
-                            isPlaying = isPlaying,
-                            isHappy = happyPulse,
-                            isChilly = profile.isChilly,
-                            outfit = profile.outfit,
-                            mood = if (isCrying) SwaraPetMood.SAD else if (isPlaying) SwaraPetMood.UPBEAT else SwaraPetMood.CALM,
-                            interactive = true,
-                            size = 136.dp,
-                        )
-                        if (isCrying) {
-                            SwaraPetAnimatedTearsOverlay(
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                        }
-                        if (heartBurstTick > 0 && heartRise.value < 0.98f) {
-                            val p = heartRise.value
-                            val a = (1f - p).coerceIn(0f, 1f)
-                            Text(
-                                text = "♥",
-                                fontSize = 20.sp,
-                                color = Color(0xFFFF4D8D).copy(alpha = a),
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .offset(x = (-18).dp, y = (18f - p * 38f).dp),
-                            )
-                            Text(
-                                text = "♥",
-                                fontSize = 16.sp,
-                                color = Color(0xFFFB7185).copy(alpha = a),
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .offset(x = 20.dp, y = (24f - p * 44f).dp),
-                            )
-                        }
-                    }
+                    SwaraPetSanctuary25DGame(
+                        profile = profile,
+                        activeRoom = activeRoom,
+                        isPlaying = isPlaying,
+                        mood = if (isPlaying) SwaraPetMood.UPBEAT else SwaraPetMood.CALM,
+                        onActionPlay = { SwaraPetStore.grantBonusXp(context, 5) },
+                        onActionFeed = { SwaraPetStore.grantBonusXp(context, 5) },
+                        onOpenAccessories = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        },
+                        onOpenShare = { showVisualShareDialog = true },
+                    )
+                    Spacer(Modifier.height(6.dp))
                     if (profile.isChilly && !isPlaying) {
                         Box(
                             modifier = Modifier
@@ -2006,18 +1939,43 @@ fun SwaraLyricsBouncingPet(
     val mood = remember(songTitle, songArtist, isPlaying) {
         inferSwaraPetMood(songTitle, songArtist, isPlaying)
     }
+    val infinite = rememberInfiniteTransition(label = "lyricsPetHop")
+    val hopPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (isPlaying) 2800 else 5600, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "lyricsPetX",
+    )
+    val hopArc by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (isPlaying) 680 else 1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "lyricsPetY",
+    )
+    val xShiftDp = ((hopPhase - 0.5f) * 140f).dp
+    val yHopDp = (-kotlin.math.abs(sin(hopArc)) * (if (isPlaying) 14f else 4f)).dp
+
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp),
     ) {
         SwaraPetAvatar(
             species = profile.species,
             stage = profile.stage,
-            growthScale = 0.92f,
+            growthScale = 0.94f,
             isPlaying = isPlaying,
             outfit = profile.outfit,
             mood = mood,
-            size = 38.dp,
+            size = 40.dp,
+            modifier = Modifier.offset(x = xShiftDp, y = yHopDp),
         )
     }
 }

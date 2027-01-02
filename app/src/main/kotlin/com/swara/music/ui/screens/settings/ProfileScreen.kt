@@ -10,6 +10,7 @@ package com.swara.music.ui.screens.settings
 import androidx.compose.material3.MaterialTheme
 import com.swara.music.ui.component.BlurEffectCache
 import com.swara.music.ui.component.rememberDeviceTilt
+import com.swara.music.ui.screens.profile.showEditProfileSheet
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -58,6 +59,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -307,7 +309,7 @@ fun ProfileScreen(navController: NavController) {
                         .clip(CircleShape)
                         .background(if (isLight) Color(0xFFECEEF4) else Color(0xFF23242D))
                         .border(1.5.dp, primaryText.copy(alpha = 0.14f), CircleShape)
-                        .clickable { profile.open() },
+                        .clickable { zoomOutState.showEditProfileSheet(currentName = displayName, currentPhoto = photo) },
                 ) {
                     if (photo != null) {
                         coil3.compose.AsyncImage(
@@ -470,10 +472,19 @@ fun ProfileScreen(navController: NavController) {
                         onDismiss = { showPetDialog = false },
                     )
                 }
+                val isId = com.swara.music.ui.component.isSwaraIndonesian()
+                val topArtistsList by profileViewModel.topArtists.collectAsState()
+                val userPlaylists by profileViewModel.playlists.collectAsState()
+                val recentPlayed by profileViewModel.recentSongs.collectAsState()
+                val totalMin = (totalListeningMs / 60_000L).coerceAtLeast(0L)
+                val totalH = totalMin / 60L
+                val remM = totalMin % 60L
+                val timeDisplay = if (isId) "${totalH}j ${remM}m" else "${totalH}h ${remM}m"
+
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     heroProfileCard()
 
-                    // Kartu Hari Ini (Menit hari ini + streak + target)
+                    // Swara v2.7.6: Merged Total Listening Time + Live Burning Streak Pet Badge (NO Hari Ini card!)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -485,18 +496,14 @@ fun ProfileScreen(navController: NavController) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                text = "Hari Ini",
-                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = secondaryText),
+                                text = timeDisplay,
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = primaryText),
                             )
                             Text(
-                                text = "${petProfile.todayMinutes} menit didengar",
-                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText),
-                            )
-                            Text(
-                                text = "Runtunan ${petProfile.streakDays} hari · ${petProfile.todaySongsCount} lagu hari ini",
-                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.Normal, color = secondaryText),
+                                text = if (isId) "Total Waktu Mendengarkan" else "Total Listening Time",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = secondaryText),
                             )
                         }
                         com.swara.music.ui.component.SwaraPetLivingFlameStreakBadge(
@@ -505,47 +512,196 @@ fun ProfileScreen(navController: NavController) {
                         )
                     }
 
-                    // Kartu Pola Dengar & Total Waktu Mendengarkan
-                    ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
+                    // Sedang Mendengarkan / Baru Diputar
+                    val latestSong = recentPlayed?.firstOrNull()
+                    if (latestSong != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(surfaceCardBg)
+                                .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
+                                .clickable { navController.navigate("history") }
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = if (isId) "Sedang Mendengarkan" else "Recently Listening",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                coil3.compose.AsyncImage(
+                                    model = latestSong.song.thumbnailUrl,
+                                    contentDescription = latestSong.song.title,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(primaryText.copy(alpha = 0.08f)),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = latestSong.song.title,
+                                        style = PageTitle.copy(fontFamily = activeFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = primaryText),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = latestSong.artists.joinToString { it.name }.ifBlank { "Swara" },
+                                        style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.Normal, color = secondaryText),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                    // Baris Navigasi Terpisah: Riwayat, Statistik, Kilas Balik (Swara Wrap)
+                    // Artis Teratas (Merged directly into Profil tab)
+                    if (!topArtistsList.isNullOrEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(surfaceCardBg)
+                                .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = if (isId) "Artis Teratas" else "Top Artists",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                topArtistsList!!.take(8).forEach { artist ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .width(68.dp)
+                                            .clickable { navController.navigate("artist/${artist.id}") },
+                                    ) {
+                                        coil3.compose.AsyncImage(
+                                            model = artist.artist.thumbnailUrl,
+                                            contentDescription = artist.artist.name,
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(58.dp)
+                                                .clip(CircleShape)
+                                                .background(primaryText.copy(alpha = 0.09f))
+                                                .border(1.dp, cardBorder, CircleShape),
+                                        )
+                                        Text(
+                                            text = artist.artist.name,
+                                            style = PageTitle.copy(fontFamily = activeFont, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = primaryText),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Playlist Kamu (Merged directly into Profil tab)
+                    if (!userPlaylists.isNullOrEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(surfaceCardBg)
+                                .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = if (isId) "Playlist Kamu" else "Your Playlists",
+                                style = PageTitle.copy(fontFamily = activeFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = primaryText),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                userPlaylists!!.take(8).forEach { pl ->
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .width(104.dp)
+                                            .clickable { navController.navigate("local_playlist/${pl.id}") },
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(104.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(primaryText.copy(alpha = 0.09f))
+                                                .border(1.dp, cardBorder, RoundedCornerShape(16.dp)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            val thumb = pl.thumbnails.firstOrNull()
+                                            if (!thumb.isNullOrBlank()) {
+                                                coil3.compose.AsyncImage(
+                                                    model = thumb,
+                                                    contentDescription = pl.playlist.name,
+                                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            } else {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.queue_music),
+                                                    contentDescription = null,
+                                                    tint = secondaryText,
+                                                    modifier = Modifier.size(28.dp),
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = pl.playlist.name,
+                                            style = PageTitle.copy(fontFamily = activeFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = primaryText),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Baris Navigasi Terpisah (Bilingual ID + EN)
                     SwaraProfileActionRow(
-                        title = "Riwayat",
-                        subtitle = "Lagu yang baru saja kamu putar",
+                        title = if (isId) "Riwayat" else "History",
+                        subtitle = if (isId) "Lagu yang baru saja kamu putar" else "Songs you recently played",
                         badgeText = "",
                         badgeColor = Color(0xFF1E293B),
                         iconRes = R.drawable.history,
                         onClick = { navController.navigate("history") },
                     )
                     SwaraProfileActionRow(
-                        title = "Statistik",
-                        subtitle = "Grafik dengar Hari, Pekan, Bulan & Tahun",
+                        title = if (isId) "Statistik" else "Stats",
+                        subtitle = if (isId) "Grafik dengar Hari, Pekan, Bulan & Tahun" else "Daily, weekly, monthly & yearly listening charts",
                         badgeText = "",
                         badgeColor = Color(0xFF1E293B),
                         iconRes = R.drawable.trending_up,
                         onClick = { navController.navigate("stats") },
                     )
                     SwaraProfileActionRow(
-                        title = "Kilas Balik",
-                        subtitle = "Ringkasan musik bulanan & tahunanmu",
+                        title = if (isId) "Kilas Balik" else "Flashback",
+                        subtitle = if (isId) "Ringkasan musik bulanan & tahunanmu" else "Your monthly & yearly music recap",
                         badgeText = "WRAP",
                         badgeColor = Color(0xFF0EA5E9),
                         iconRes = R.drawable.ic_mochy_mark,
                         onClick = { navController.navigate("recap") },
                     )
-
-                    VersionCard(
-                        updateHeadline = if (hasUpdate) UpdateHeadline else null,
-                        onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
-                        onPillClick = {
-                            if (hasUpdate) {
-                                zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace)
-                            } else {
-                                zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace)
-                            }
-                        },
-                    )
-                    supportAndCreatorCards()
                 }
 
                 Spacer(Modifier.height(230.dp))
