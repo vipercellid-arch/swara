@@ -18,7 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -895,15 +898,44 @@ fun SwaraPetHomeCard(
                 .clickable(onClick = onOpenCare)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
         ) {
-            SwaraPetAvatar(
-                species = profile.species,
-                stage = profile.stage,
-                growthScale = profile.growthScale,
-                isPlaying = isPlaying,
-                isChilly = profile.isChilly,
-                outfit = profile.outfit,
-                size = 54.dp,
-            )
+            val miniRoom = SwaraPetStore.activeRoomState.value
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(58.dp)
+                    .clip(CircleShape)
+                    .border(1.dp, tint.copy(alpha = 0.28f), CircleShape),
+            ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    when (miniRoom) {
+                        0 -> {
+                            drawRect(Brush.verticalGradient(0f to if (isLight) Color(0xFFFFF7ED) else Color(0xFF1D1A28), 1f to if (isLight) Color(0xFFE5C9A8) else Color(0xFF211B18)))
+                            drawOval(tint.copy(alpha = 0.28f), topLeft = Offset(size.width * 0.14f, size.height * 0.72f), size = Size(size.width * 0.72f, size.height * 0.22f))
+                        }
+                        1 -> {
+                            drawRect(Brush.verticalGradient(0f to if (isLight) Color(0xFFEEF2FF) else Color(0xFF0E122B), 1f to if (isLight) Color(0xFFC7D2FE) else Color(0xFF1D2246)))
+                            drawCircle(Color(0xFFFDE68A).copy(alpha = 0.85f), radius = size.minDimension * 0.11f, center = Offset(size.width * 0.74f, size.height * 0.26f))
+                        }
+                        2 -> {
+                            drawRect(Brush.verticalGradient(0f to if (isLight) Color(0xFFE0F2FE) else Color(0xFF0C1E2C), 0.65f to if (isLight) Color(0xFFDCFCE7) else Color(0xFF102A22), 1f to if (isLight) Color(0xFF86EFAC) else Color(0xFF143526)))
+                            drawCircle(Color(0xFFFACC15).copy(alpha = 0.72f), radius = size.minDimension * 0.12f, center = Offset(size.width * 0.26f, size.height * 0.24f))
+                        }
+                        else -> {
+                            drawRect(Brush.verticalGradient(0f to if (isLight) Color(0xFF311B4F) else Color(0xFF160B26), 1f to if (isLight) Color(0xFF1F1233) else Color(0xFF090512)))
+                            drawCircle(Color(0xFFEC4899).copy(alpha = 0.34f), radius = size.minDimension * 0.38f, center = Offset(size.width * 0.5f, size.height * 0.42f))
+                        }
+                    }
+                }
+                SwaraPetAvatar(
+                    species = profile.species,
+                    stage = profile.stage,
+                    growthScale = profile.growthScale,
+                    isPlaying = isPlaying,
+                    isChilly = profile.isChilly,
+                    outfit = profile.outfit,
+                    size = 50.dp,
+                )
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(profile.name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1556,20 +1588,53 @@ fun SwaraPetCareDialog(
                     }
                     Text("Level ${profile.level} • ${profile.stage.label}", fontFamily = InterFontFamily, fontSize = 13.sp, color = textSecondary)
                     Spacer(Modifier.height(10.dp))
+                    var isCrying by remember { mutableStateOf(false) }
+                    var heartBurstTick by remember { mutableIntStateOf(0) }
+                    val heartRise = remember { Animatable(0f) }
+                    LaunchedEffect(heartBurstTick) {
+                        if (heartBurstTick > 0) {
+                            heartRise.snapTo(0f)
+                            heartRise.animateTo(1f, tween(durationMillis = 850))
+                        }
+                    }
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(154.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                happyPulse = true
-                                scope.launch {
-                                    delay(500)
-                                    happyPulse = false
-                                }
+                            .pointerInput("petTapCry") {
+                                detectTapGestures(
+                                    onTap = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        happyPulse = false
+                                        isCrying = true
+                                        scope.launch {
+                                            delay(1400)
+                                            isCrying = false
+                                        }
+                                    },
+                                )
+                            }
+                            .pointerInput("petRubHappy") {
+                                var rubAcc = 0f
+                                detectDragGestures(
+                                    onDragEnd = { rubAcc = 0f },
+                                    onDragCancel = { rubAcc = 0f },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        rubAcc += kotlin.math.hypot(dragAmount.x, dragAmount.y)
+                                        if (rubAcc >= 22f) {
+                                            rubAcc = 0f
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            isCrying = false
+                                            happyPulse = true
+                                            heartBurstTick += 1
+                                            scope.launch {
+                                                delay(900)
+                                                happyPulse = false
+                                            }
+                                        }
+                                    },
+                                )
                             },
                     ) {
                         SwaraPetAvatar(
@@ -1580,9 +1645,39 @@ fun SwaraPetCareDialog(
                             isHappy = happyPulse,
                             isChilly = profile.isChilly,
                             outfit = profile.outfit,
+                            mood = if (isCrying) SwaraPetMood.SAD else if (isPlaying) SwaraPetMood.UPBEAT else SwaraPetMood.CALM,
                             interactive = true,
                             size = 136.dp,
                         )
+                        if (isCrying) {
+                            Text(
+                                text = "😢",
+                                fontSize = 24.sp,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 8.dp, end = 14.dp),
+                            )
+                        }
+                        if (heartBurstTick > 0 && heartRise.value < 0.98f) {
+                            val p = heartRise.value
+                            val a = (1f - p).coerceIn(0f, 1f)
+                            Text(
+                                text = "♥",
+                                fontSize = 20.sp,
+                                color = Color(0xFFFF4D8D).copy(alpha = a),
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset(x = (-18).dp, y = (18f - p * 38f).dp),
+                            )
+                            Text(
+                                text = "♥",
+                                fontSize = 16.sp,
+                                color = Color(0xFFFB7185).copy(alpha = a),
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset(x = 20.dp, y = (24f - p * 44f).dp),
+                            )
+                        }
                     }
                     if (profile.isChilly && !isPlaying) {
                         Box(

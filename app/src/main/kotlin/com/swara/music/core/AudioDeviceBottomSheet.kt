@@ -126,6 +126,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.swara.music.R
+import com.swara.music.ui.screens.devices.showDeviceIntegration
 import com.swara.music.LocalPlayerConnection
 import com.swara.music.constants.AudioQuality
 import com.swara.music.constants.AudioQualityKey
@@ -565,7 +566,47 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
 
                     AudioQualitySelector(context)
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    val tvSheets = com.swara.music.ui.component.LocalZoomOutOverlayState.current
+                    val tvLink = com.swara.music.ui.screens.devices.rememberDevicesLink()
+                    Surface(
+                        onClick = {
+                            onDismiss()
+                            tvSheets.showDeviceIntegration(tvLink)
+                        },
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_mochy_mark),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Hubungkan ke Swara TV",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "Cast & kendalikan pemutaran di Android TV / Google TV",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

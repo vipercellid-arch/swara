@@ -78,7 +78,8 @@ import kotlin.math.sin
 
 private val HubCard: Color
     get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFFFFFFF) else Color(0xFF222225)
-private val Sketch = Color(0xFF6A6A70)
+private val Sketch: Color
+    get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF3E3E48) else Color(0xFF6A6A70)
 
 @Composable
 fun AudioLabScreen(
@@ -351,7 +352,7 @@ private fun BoxScope.EqualizerSketch(eq: EqSettings) {
                 val bob = level.punch * 4.dp.toPx() * sin(t * 9f + i * 2f)
                 val y = (top + bottom) / 2 - (gain / 12f) * (bottom - top) / 2 + bob
                 drawCircle(HubCard, 11.dp.toPx(), Offset(x, y))
-                drawCircle(if (eq.enabled) Color(0xFF9A9AA0) else Sketch, 11.dp.toPx(), Offset(x, y), style = Stroke(4.dp.toPx()))
+                drawCircle(if (eq.enabled) (if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFF1E1E24) else Color(0xFF9A9AA0)) else Sketch, 11.dp.toPx(), Offset(x, y), style = Stroke(4.dp.toPx()))
             }
         }
     }

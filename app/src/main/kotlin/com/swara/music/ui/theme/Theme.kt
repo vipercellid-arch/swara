@@ -117,8 +117,8 @@ fun MochyTheme(
         val id = if (fontConfig.subHeading.fontId == FONT_SAME_AS_GLOBAL) fontConfig.global.fontId else fontConfig.subHeading.fontId
         if (id == FONT_INTER) null else resolveFontFamily(id, fontConfig.importedPath, resolvedGlobalFam ?: DefaultInterFamily)
     }
-    // Synchronous hydration so Tablet/Phone cold-start renders custom font on frame 1
-    val targetFam = resolvedGlobalFam ?: resolvedHeadingFam ?: resolvedSubFam
+    // Swara v2.7.4: Exact global font binding so switching back to Inter clears LookFont.family immediately
+    val targetFam = resolvedGlobalFam
     val targetHead = resolvedHeadingFam ?: resolvedGlobalFam
     val targetSub = resolvedSubFam ?: resolvedGlobalFam
     if (LookFont.family != targetFam) LookFont.family = targetFam

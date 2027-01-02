@@ -96,12 +96,34 @@ internal class RecapSnippetPlayer(
             }
     }
 
-    private fun seekToChorus(exo: ExoPlayer) {
-        val durMs = exo.duration.takeIf { it > 0L } ?: 0L
-        val reffMs = when {
+    private val chorusStartCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private suspend fun resolveBestPartStartMs(songId: String, durMs: Long): Long {
+        chorusStartCache[songId]?.let { return it }
+        val analyzed = runCatching {
+            withTimeoutOrNull(1_800L) {
+                com.swara.music.ui.player.SwaraBestPartEngine.analyze(songId, null, durMs)
+            }
+        }.getOrNull()
+        val best = analyzed?.primaryStartMs()?.takeIf { it in 8_000L..(durMs - 10_000L).coerceAtLeast(8_000L) }
+        val fallback = when {
             durMs >= 120_000L -> (durMs * 0.32).toLong().coerceIn(42_000L, 75_000L)
             durMs >= 30_000L -> (durMs * 0.25).toLong().coerceIn(10_000L, 38_000L)
             else -> 0L
+        }
+        return (best ?: fallback).also { if (it > 0L) chorusStartCache[songId] = it }
+    }
+
+    private suspend fun seekToChorus(exo: ExoPlayer, songId: String? = null) {
+        val durMs = exo.duration.takeIf { it > 0L } ?: 0L
+        val reffMs = if (!songId.isNullOrBlank() && durMs > 15_000L) {
+            resolveBestPartStartMs(songId, durMs)
+        } else {
+            when {
+                durMs >= 120_000L -> (durMs * 0.32).toLong().coerceIn(42_000L, 75_000L)
+                durMs >= 30_000L -> (durMs * 0.25).toLong().coerceIn(10_000L, 38_000L)
+                else -> 0L
+            }
         }
         if (reffMs > 0L) {
             exo.seekTo(reffMs)
@@ -144,7 +166,7 @@ internal class RecapSnippetPlayer(
                     delay(20L)
                 }
                 if (!released && exo.playbackState == Player.STATE_READY) {
-                    seekToChorus(exo)
+                    seekToChorus(exo, firstId)
                     // Wait for ExoPlayer to finish buffering at the chorus offset so Frame 1 is instant
                     delay(24L)
                     while (!released && exo.playbackState != Player.STATE_READY && exo.playbackState != Player.STATE_ENDED) {
@@ -177,7 +199,7 @@ internal class RecapSnippetPlayer(
                 exo.playbackState == Player.STATE_READY
             } ?: false
             if (ready && !released && primedPlayer === exo) {
-                seekToChorus(exo)
+                seekToChorus(exo, nextSongId)
             }
         }
     }
@@ -227,7 +249,7 @@ internal class RecapSnippetPlayer(
                     return@launch
                 }
                 if (standby.currentPosition < 500L) {
-                    seekToChorus(standby)
+                    seekToChorus(standby, songId)
                 }
                 standby.volume = 0f
                 standby.playWhenReady = !isHeld
@@ -258,7 +280,7 @@ internal class RecapSnippetPlayer(
                 if (activePlayer === exo) activePlayer = null
                 return@launch
             }
-            seekToChorus(exo)
+            seekToChorus(exo, songId)
             exo.playWhenReady = !isHeld
             withTimeoutOrNull(2_000L) {
                 while (!released && !isHeld && !exo.isPlaying) delay(24L)

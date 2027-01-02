@@ -245,6 +245,8 @@ fun ProfileScreen(navController: NavController) {
 
     val profile = rememberProfileMorphState()
     val profileViewModel: UserProfileViewModel = hiltViewModel()
+    val cloudBackupViewModel: com.swara.music.viewmodels.CloudBackupViewModel = hiltViewModel()
+    val cloudAccount by cloudBackupViewModel.account.collectAsState()
 
     var liveAccountName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(innerTubeCookie) {
@@ -368,7 +370,7 @@ fun ProfileScreen(navController: NavController) {
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = if (innerTubeCookie.isBlank() && localUsername.isBlank()) "Masuk Google" else "Setelan Akun",
+                                text = if (cloudAccount == null && innerTubeCookie.isBlank() && localUsername.isBlank()) "Masuk Google" else "Setelan Akun",
                                 style = PageTitle.copy(
                                     fontFamily = activeFont,
                                     fontSize = 12.sp,
@@ -493,17 +495,17 @@ fun ProfileScreen(navController: NavController) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(50.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                                .background(Color(0xFFF97316).copy(alpha = if (isLight) 0.15f else 0.22f))
+                                .border(1.dp, Color(0xFFF97316).copy(alpha = if (isLight) 0.42f else 0.55f), CircleShape)
+                                .padding(horizontal = 13.dp, vertical = 7.dp),
                         ) {
                             Text(
-                                text = "🔥 ${petProfile.streakDays.coerceAtLeast(1)}h",
+                                text = "🔥 ${petProfile.streakDays.coerceAtLeast(1)} Hari",
                                 fontFamily = activeFont,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 12.sp,
-                                color = primaryText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                                color = if (isLight) Color(0xFFC2410C) else Color(0xFFFDBA74),
                             )
                         }
                     }

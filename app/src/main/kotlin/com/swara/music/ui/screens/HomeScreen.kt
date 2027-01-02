@@ -720,11 +720,12 @@ fun HomeScreen(
     val swaraPetProfile = com.swara.music.ui.component.SwaraPetStore.rememberProfile()
     val (hideSwaraPetPref) = rememberPreference(com.swara.music.constants.HideSwaraPetKey, defaultValue = false)
     val adoptCheckContext = LocalContext.current
-    LaunchedEffect(swaraPetProfile.adopted, hideSwaraPetPref) {
+    val (setupCompletedForPet) = rememberPreference(com.swara.music.constants.SetupCompletedKey, defaultValue = false)
+    LaunchedEffect(swaraPetProfile.adopted, hideSwaraPetPref, setupCompletedForPet) {
         val onboarded = runCatching {
             java.io.File(adoptCheckContext.noBackupFilesDir, "setup_wizard_completed").exists()
-        }.getOrDefault(true)
-        if (onboarded && !swaraPetProfile.adopted && !hideSwaraPetPref) {
+        }.getOrDefault(false)
+        if (setupCompletedForPet && onboarded && !swaraPetProfile.adopted && !hideSwaraPetPref) {
             kotlinx.coroutines.delay(1_100)
             showPetAdoptionDialog = true
         }
@@ -1230,32 +1231,80 @@ fun HomeScreen(
                 sec.label == "Dari artis pilihanmu" || sec.label == "Album & rilisan" || sec.label == "Rekomendasi Swara"
             }
 
-            if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
-            if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
-            // Swara v2.7.0: Album & Rekomendasi di atas, Baru Saja Diputar dipindah ke bawah
-            personalizedTopSections.forEach { (index, section) ->
-                list.add(HomeSection.HomePageSection(index, section.title))
-            }
-            addCategories()
-            if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
-            addCategories()
-            if (liveRow?.isNotEmpty() == true) list.add(HomeSection.LiveShows)
-            addCategories()
-            if (artistListItems?.isNotEmpty() == true) list.add(HomeSection.ArtistList)
-            addCategories()
-            if (accountPlaylists?.isNotEmpty() == true || localPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
-            addCategories()
-            if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
-            addCategories()
-            if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
-            addCategories(categories.size)
+            when (homeStyle) {
+                HomeStyle.SHOWCASE -> {
+                    // Showcase: Editorial & visual discovery first (Artist spotlight, MV, Live, Personalized shelves)
+                    personalizedTopSections.forEach { (index, section) ->
+                        list.add(HomeSection.HomePageSection(index, section.title))
+                    }
+                    if (artistListItems?.isNotEmpty() == true) list.add(HomeSection.ArtistList)
+                    addCategories()
+                    if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
+                    if (liveRow?.isNotEmpty() == true) list.add(HomeSection.LiveShows)
+                    addCategories()
+                    if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+                    if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
+                    addCategories()
+                    if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
+                    if (accountPlaylists?.isNotEmpty() == true || localPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
+                    if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
+                    addCategories(categories.size)
+                    regularHomePageSections.forEach { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+                    if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
+                    if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
+                    if (recentlyPlayed.isNullOrEmpty() && recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
+                }
+                HomeStyle.PULSE -> {
+                    // Pulse: Fast-access listening rhythm (Recent/History, Most Played, Forgotten Favorites, Pinned first)
+                    if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
+                    if (recentlyPlayed.isNullOrEmpty() && recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
+                    if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+                    if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
+                    if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
+                    addCategories()
+                    personalizedTopSections.forEach { (index, section) ->
+                        list.add(HomeSection.HomePageSection(index, section.title))
+                    }
+                    if (accountPlaylists?.isNotEmpty() == true || localPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
+                    addCategories()
+                    if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
+                    if (artistListItems?.isNotEmpty() == true) list.add(HomeSection.ArtistList)
+                    addCategories()
+                    if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
+                    if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
+                    if (liveRow?.isNotEmpty() == true) list.add(HomeSection.LiveShows)
+                    addCategories(categories.size)
+                    regularHomePageSections.forEach { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+                }
+                else -> {
+                    // Bento (default): Balanced personalized showcase & community mix
+                    if (mostPlayedSongsForHome?.isNotEmpty() == true) list.add(HomeSection.MostPlayed)
+                    if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
+                    personalizedTopSections.forEach { (index, section) ->
+                        list.add(HomeSection.HomePageSection(index, section.title))
+                    }
+                    addCategories()
+                    if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
+                    addCategories()
+                    if (liveRow?.isNotEmpty() == true) list.add(HomeSection.LiveShows)
+                    addCategories()
+                    if (artistListItems?.isNotEmpty() == true) list.add(HomeSection.ArtistList)
+                    addCategories()
+                    if (accountPlaylists?.isNotEmpty() == true || localPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
+                    addCategories()
+                    if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
+                    addCategories()
+                    if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
+                    addCategories(categories.size)
 
-            regularHomePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
-            if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
-            if (recentlyPlayed.isNullOrEmpty() && recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
-            if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
-            regularHomePageSections.drop(1).forEach { (index, section) ->
-                list.add(HomeSection.HomePageSection(index, section.title))
+                    regularHomePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
+                    if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
+                    if (recentlyPlayed.isNullOrEmpty() && recentHistorySongs?.isNotEmpty() == true) list.add(HomeSection.History)
+                    if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
+                    regularHomePageSections.drop(1).forEach { (index, section) ->
+                        list.add(HomeSection.HomePageSection(index, section.title))
+                    }
+                }
             }
 
             list

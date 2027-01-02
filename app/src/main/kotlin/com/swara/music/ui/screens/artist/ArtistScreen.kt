@@ -214,7 +214,7 @@ fun ArtistScreen(
     val themeColor by rememberCoverThemeColor(appleStill ?: photo?.resize(544, 544))
     val isLightArtist = com.swara.music.ui.theme.SwaraThemeState.isLight
     val resolvedArtistBg = if (isLightArtist) {
-        themeColor?.let { androidx.compose.ui.graphics.lerp(Color(0xFFF3F4F8), it, 0.08f) } ?: Color(0xFFF3F4F8)
+        themeColor?.let { androidx.compose.ui.graphics.lerp(Color(0xFFF6F7FB), it, 0.12f) } ?: Color(0xFFF6F7FB)
     } else {
         themeColor ?: MaterialTheme.colorScheme.background
     }

@@ -1297,7 +1297,7 @@ fun MorphingCover(
                 onClick = { showMiniPetSanctuary = true },
                 modifier = Modifier
                     .zIndex(14f)
-                    .offset(x = endpoints.miniArtX + 6.dp, y = (endpoints.miniArtY - 14.dp).coerceAtLeast((-10).dp))
+                    .offset(x = endpoints.miniTextX + 2.dp, y = (endpoints.miniArtY - 16.dp).coerceAtLeast((-12).dp))
                     .graphicsLayer {
                         clip = false
                         val p = progressProvider().coerceIn(0f, 1f)

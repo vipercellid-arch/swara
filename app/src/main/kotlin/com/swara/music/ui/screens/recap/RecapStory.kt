@@ -619,9 +619,13 @@ internal fun RecapStoryHost(
                 Modifier.fillMaxSize()
             }
 
+            val isSummarySlide = currentSlide == ReplaySlide.SUMMARY
             Box(
                 modifier = frameModifier
-                    .background(Brush.verticalGradient(palette.gradient))
+                    .background(
+                        if (isSummarySlide) Brush.verticalGradient(listOf(Color(0xFF0A121C), Color(0xFF071320)))
+                        else Brush.verticalGradient(palette.gradient),
+                    )
                     .pointerInput(sharingSlide) {
                         if (sharingSlide != null) return@pointerInput
                         detectVerticalDragGestures(

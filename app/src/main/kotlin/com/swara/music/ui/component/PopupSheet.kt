@@ -754,7 +754,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                 val ambientOverlay = if (overExpandedPlayer) {
                     ambientTint.copy(alpha = if (isLightGlass) 0.14f else 0.28f)
                 } else {
-                    ambientTint.copy(alpha = if (isLightGlass) 0.06f else 0.12f)
+                    Color.Transparent
                 }
                 Box(
                     modifier = Modifier
@@ -773,7 +773,7 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
                     blurRadius = { 38f },
                     tint = baseGlassColor.copy(alpha = if (isLightGlass) 0.70f else 0.64f),
                     foundationColor = baseGlassColor.copy(alpha = if (isLightGlass) 0.36f else 0.32f),
-                    accentWash = { ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) },
+                    accentWash = { if (overExpandedPlayer) ambientTint.copy(alpha = if (isLightGlass) 0.08f else 0.14f) else Color.Transparent },
                     tileMode = android.graphics.Shader.TileMode.CLAMP,
                     bleed = true,
                     modifier = Modifier.matchParentSize(),

@@ -71,19 +71,54 @@ internal fun RestoreBackupContent(viewModel: CloudBackupViewModel) {
             }
             current is CloudBackupList.Found && current.backups.isEmpty() -> Notice(stringResource(R.string.backup_restore_empty))
             current is CloudBackupList.Found -> {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                ) {
-                    current.backups.forEach { backup ->
-                        BackupRow(backup, isPicked = picked == backup, onClick = { picked = backup })
+                val activeBackup = picked ?: current.backups.firstOrNull()
+                if (picked == null && activeBackup != null) {
+                    picked = activeBackup
+                }
+                if (activeBackup != null) {
+                    BackupRow(activeBackup, isPicked = true, onClick = { picked = activeBackup })
+                    Spacer(Modifier.height(12.dp))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RowShape)
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = "Ringkasan Data yang Dipulihkan",
+                            color = SearchColors.Primary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "• Playlist, lagu disukai & antrean pustaka
+• Statistik dengar & Kilas Balik (Wrap)
+• Swara Pet, streak & rutinitas
+• Pengaturan audio (font kustom tetap aman di perangkat ini)",
+                            color = SearchColors.Secondary,
+                            fontSize = 12.5.sp,
+                            lineHeight = 19.sp,
+                        )
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                if (current.backups.size > 1) {
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()),
+                    ) {
+                        current.backups.drop(1).forEach { backup ->
+                            BackupRow(backup, isPicked = picked == backup, onClick = { picked = backup })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
                 SheetPillButton(
-                    text = stringResource(R.string.backup_restore_this),
-                    onClick = { picked?.let(viewModel::restore) },
-                    enabled = picked != null,
+                    text = "Pulihkan Sekarang",
+                    onClick = { (picked ?: current.backups.firstOrNull())?.let(viewModel::restore) },
+                    enabled = (picked ?: current.backups.firstOrNull()) != null,
                 )
             }
         }

@@ -45,6 +45,7 @@ fun ArtistListCard(
     onItemClick: (YTItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     val tintCovers = remember(group) {
         listOfNotNull(group.artistThumbnailUrl) + group.items.take(2).mapNotNull { it.thumbnail }
     }
@@ -54,13 +55,27 @@ fun ArtistListCard(
             .width(276.dp)
             .height(344.dp)
             .clip(RoundedCornerShape(20.dp))
+            .then(
+                if (isLight) {
+                    Modifier.background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to Color(0xFFFFFFFF),
+                            1f to Color(0xFFEEF1F7),
+                        ),
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clickable(onClick = onClick)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .coverTintBackground(tintCovers, seed = group.artistName)
-        )
+        if (!isLight) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .coverTintBackground(tintCovers, seed = group.artistName)
+            )
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
 
@@ -97,7 +112,7 @@ fun ArtistListCard(
                         text = group.artistName,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         fontSize = 24.sp,
-                        color = Color.White,
+                        color = if (isLight) Color(0xFF101218) else Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

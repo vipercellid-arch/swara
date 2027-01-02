@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -63,8 +64,8 @@ import com.swara.music.ui.theme.InterFontFamily
 import kotlin.math.roundToInt
 import com.swara.music.ui.component.RemoteFocus
 
-internal val StorageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFF2F3F7) else Color(0xFF1C1C1E)
-internal val StorageTrack = Color(0xFF3A3A3C)
+internal val StorageCard: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xECFFFFFF) else Color(0xE0181A22)
+internal val StorageTrack: Color get() = if (com.swara.music.ui.theme.SwaraThemeState.isLight) Color(0xFFE2E5EE) else Color(0xFF2E3038)
 internal val StorageMuted = Color(0xFF8E8E93)
 internal val StorageDanger = Color(0xFFF07A70)
 
@@ -101,11 +102,17 @@ internal fun formatSize(bytes: Long): String {
 
 @Composable
 internal fun StorageCardColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val isLight = com.swara.music.ui.theme.SwaraThemeState.isLight
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(StorageCard)
+            .border(
+                1.dp,
+                if (isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f),
+                RoundedCornerShape(24.dp),
+            )
             .padding(horizontal = 20.dp, vertical = 18.dp),
         content = content,
     )

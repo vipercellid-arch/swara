@@ -30,6 +30,8 @@ import androidx.compose.animation.slideOutHorizontally
 import com.swara.music.ui.component.LocalSharedTransitionScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -647,18 +649,7 @@ class MainActivity : ComponentActivity() {
                 com.swara.music.ui.theme.SwaraThemeState.glassMode = swaraGlassMode
                 com.swara.music.ui.theme.SwaraThemeState.glassClarity = swaraGlassClarity
             }
-            // Swara v2.4.0: Auto-sync Google Drive single-file backup on launch if another device uploaded a newer copy
-            LaunchedEffect(Unit) {
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        val mgr = dagger.hilt.android.EntryPointAccessors.fromApplication(
-                            applicationContext,
-                            com.swara.music.di.CloudBackupEntryPoint::class.java,
-                        ).cloudBackupManager()
-                        mgr.syncIfRemoteNewer(forceIfPresent = false)
-                    }
-                }
-            }
+            // Swara v2.7.4: Silent startup auto-pull disabled — restore is strictly user-confirmed from Setelan Akun
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1001,11 +992,13 @@ class MainActivity : ComponentActivity() {
                             navController.navigate("developer_space?person=$personIndex")
                         },
                     )
+                        var welcomeModalName by remember { mutableStateOf<String?>(null) }
                         SetupWizardContainer(
                             isVisible = !setupCompleted || !onboardedHere || forceShowSetup,
                             onSetupCompleted = { username, uri ->
                                 markOnboardedOnThisInstall(context)
                                 onboardedHere = true
+                                welcomeModalName = username.trim().ifBlank { "Sahabat Swara" }
                                 coroutineScope.launch(Dispatchers.IO) {
                                     val savedUriStr = uri?.let { com.swara.music.ui.screens.profile.ProfileStore.copyPhoto(context, it) }.orEmpty()
 
@@ -1022,8 +1015,66 @@ class MainActivity : ComponentActivity() {
                                 forceShowSetup = false
                             }
                         ) {
+                            welcomeModalName?.let { welcomed ->
+                                val isLightWelcome = com.swara.music.ui.theme.SwaraThemeState.isLight
+                                androidx.compose.ui.window.Dialog(
+                                    onDismissRequest = { welcomeModalName = null },
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(28.dp))
+                                            .background(if (isLightWelcome) Color(0xF0FFFFFF) else Color(0xEB151822))
+                                            .border(
+                                                1.dp,
+                                                if (isLightWelcome) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.16f),
+                                                RoundedCornerShape(28.dp),
+                                            )
+                                            .padding(horizontal = 24.dp, vertical = 26.dp),
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_mochy_mark),
+                                            contentDescription = null,
+                                            tint = if (isLightWelcome) Color(0xFF111114) else Color.White,
+                                            modifier = Modifier.size(34.dp),
+                                        )
+                                        Text(
+                                            text = "Selamat Datang, $welcomed",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 20.sp,
+                                            color = if (isLightWelcome) Color(0xFF111114) else Color.White,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = "Semua ruang musik, lirik, dan pengalaman Swara sudah siap untukmu.",
+                                            fontSize = 13.5.sp,
+                                            color = (if (isLightWelcome) Color(0xFF111114) else Color.White).copy(alpha = 0.70f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(CircleShape)
+                                                .background(if (isLightWelcome) Color(0xFF111114) else Color.White)
+                                                .clickable { welcomeModalName = null }
+                                                .padding(vertical = 12.dp),
+                                        ) {
+                                            Text(
+                                                text = "Mulai Mendengarkan",
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp,
+                                                color = if (isLightWelcome) Color.White else Color(0xFF111114),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             val scrollCollapseTarget = remember { mutableFloatStateOf(0f) }
-                        LaunchedEffect(selectedTabRoute) {
+                        LaunchedEffect(selectedTabRoute, currentRoute) {
                             scrollCollapseTarget.floatValue = 0f
                         }
                         val navScrollCollapse by animateFloatAsState(
@@ -1035,11 +1086,13 @@ class MainActivity : ComponentActivity() {
                             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                                 private var dragAcc = 0f
 
-                                override fun onPreScroll(
+                                override fun onPostScroll(
+                                    consumed: androidx.compose.ui.geometry.Offset,
                                     available: androidx.compose.ui.geometry.Offset,
                                     source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
                                 ): androidx.compose.ui.geometry.Offset {
-                                    val dy = available.y
+                                    val dy = consumed.y
+                                    if (dy == 0f) return androidx.compose.ui.geometry.Offset.Zero
                                     if ((dy < 0f && dragAcc > 0f) || (dy > 0f && dragAcc < 0f)) {
                                         dragAcc = 0f
                                     }

@@ -80,7 +80,7 @@ class CloudBackupViewModel @Inject constructor(
         _deviceName.value = manager.customDeviceLabel
     }
 
-    fun connectGoogleDrive(email: String, accessToken: String, autoRestoreIfFound: Boolean = true) {
+    fun connectGoogleDrive(email: String, accessToken: String, autoRestoreIfFound: Boolean = false) {
         viewModelScope.launch {
             manager.connectGoogleDrive(email, accessToken)
             if (autoRestoreIfFound) {

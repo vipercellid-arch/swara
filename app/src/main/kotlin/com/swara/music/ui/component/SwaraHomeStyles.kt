@@ -408,7 +408,7 @@ fun SwaraShowcaseHomeTop(
                 .height(236.dp)
                 .shadow(if (isLight) 10.dp else 0.dp, RoundedCornerShape(26.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
                 .clip(RoundedCornerShape(26.dp))
-                .background(if (isLight) Color(0xFF1E2230) else Color(0xFF14151C))
+                .background(if (isLight) Color(0xFFE6E9F2) else Color(0xFF14151C))
                 .clickable(enabled = featuredSong != null) {
                     featuredSong?.let(onPlayFeatured)
                 },
@@ -622,18 +622,25 @@ fun SwaraPulseHomeTop(
     var tasteIndex by remember { mutableStateOf(0) }
     val tasteLabels = listOf("Akrab", "Campur", "Baru")
 
-    val curatedSongs = remember(startSongs, tasteIndex) {
+    val hourlySeed = remember { System.currentTimeMillis() / 3_600_000L }
+    val curatedSongs = remember(startSongs, tasteIndex, hourlySeed) {
         when (tasteIndex) {
-            1 -> startSongs.shuffled(kotlin.random.Random(42))
-            2 -> startSongs.reversed()
-            else -> startSongs
+            1 -> startSongs.shuffled(kotlin.random.Random(hourlySeed * 31L + 42L))
+            2 -> startSongs.reversed().shuffled(kotlin.random.Random(hourlySeed * 17L + 99L))
+            else -> if (startSongs.size > 4) {
+                val shift = (hourlySeed % startSongs.size).toInt()
+                startSongs.drop(shift) + startSongs.take(shift)
+            } else startSongs
         }
     }
-    val mosaicItems = remember(quickItems, tasteIndex) {
+    val mosaicItems = remember(quickItems, tasteIndex, hourlySeed) {
         val list = when (tasteIndex) {
-            1 -> quickItems.shuffled(kotlin.random.Random(77))
-            2 -> quickItems.reversed()
-            else -> quickItems
+            1 -> quickItems.shuffled(kotlin.random.Random(hourlySeed * 29L + 77L))
+            2 -> quickItems.reversed().shuffled(kotlin.random.Random(hourlySeed * 13L + 53L))
+            else -> if (quickItems.size > 4) {
+                val shift = (hourlySeed % quickItems.size).toInt()
+                quickItems.drop(shift) + quickItems.take(shift)
+            } else quickItems
         }
         list.take(4)
     }
@@ -735,7 +742,7 @@ fun SwaraPulseHomeTop(
                                         spotColor = Color.Black.copy(alpha = 0.08f),
                                     )
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(if (isLight) Color(0xFF1E2230) else Color(0xFF171923))
+                                    .background(if (isLight) Color(0xFFE6E9F2) else Color(0xFF171923))
                                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
                                     .clickable { onQuickItemClick(item) },
                             ) {

@@ -604,7 +604,11 @@ fun MenuSheetSurface(
                         )
                         .border(
                             width = 1.dp,
-                            color = Color.White.copy(alpha = if (isLightGlass) 0.55f else 0.12f),
+                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                0f to Color(0xFFE0F2FE).copy(alpha = if (isLightGlass) 0.72f else 0.24f),
+                                0.45f to Color.White.copy(alpha = if (isLightGlass) 0.62f else 0.16f),
+                                1f to Color(0xFFE9D5FF).copy(alpha = if (isLightGlass) 0.48f else 0.12f),
+                            ),
                             shape = sheetShape,
                         ),
                 )

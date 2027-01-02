@@ -889,6 +889,19 @@ fun StatsScreen(navController: NavController) {
                                     }
                                 }
                             }
+                            if (s.topAlbums.size > 3) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = if (expandTopAlbums) "Tampilkan lebih sedikit" else "Lihat selengkapnya",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = pal.textPrimary,
+                                    modifier = Modifier
+                                        .clickable { expandTopAlbums = !expandTopAlbums }
+                                        .padding(vertical = 4.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -908,12 +921,14 @@ fun StatsScreen(navController: NavController) {
                 // 8. Genre Teratas (Chip)
                 if (genres.isNotEmpty()) {
                     item(key = "topGenres") {
+                        var expandTopGenres by remember { mutableStateOf(false) }
+                        val shownGenres = if (expandTopGenres) genres else genres.take(3)
                         StatsSectionCard(pal = pal, title = "Genre Teratas") {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                genres.forEach { genre ->
+                                shownGenres.forEach { genre ->
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
@@ -930,6 +945,19 @@ fun StatsScreen(navController: NavController) {
                                         )
                                     }
                                 }
+                            }
+                            if (genres.size > 3) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = if (expandTopGenres) "Tampilkan lebih sedikit" else "Lihat selengkapnya",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = pal.textPrimary,
+                                    modifier = Modifier
+                                        .clickable { expandTopGenres = !expandTopGenres }
+                                        .padding(vertical = 4.dp),
+                                )
                             }
                         }
                     }
