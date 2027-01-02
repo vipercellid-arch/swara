@@ -489,7 +489,7 @@ fun PlayerSelectorOverlay(
                 }
                 StylesModeSegmentedPill(
                     lockScreenMode = lockScreenMode,
-                    onSelect = { lockScreenMode = it },
+                    onSelectLockScreen = { lockScreenMode = it },
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }

@@ -554,7 +554,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                         Spacer(modifier = Modifier.height(6.dp))
                         SettingsGroupTitle("INFO")
 
-                        val infoSheetHost = com.swara.music.LocalPopupSheet.current
+                        val infoSheetHost = com.swara.music.ui.component.LocalZoomOutOverlayState.current
                         CategoryBubble(
                             title = if (isIdSettings) "Versi & tentang aplikasi" else "Version & about app",
                             iconRes = R.drawable.info,

@@ -870,7 +870,7 @@ fun LyricsScreen(
                     songArtist = petMeta?.artists?.joinToString { it.name },
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .offset(y = (-72).dp),
+                        .graphicsLayer { translationY = -72.dp.toPx() },
                 )
             }
             if (immersion < 0.99f) {

@@ -75,7 +75,11 @@ data class SwaraGlassTokens(
     val inkMuted: Color,
     val divider: Color,
     val shadowColor: Color,
-)
+) {
+    val textPrimary: Color get() = inkPrimary
+    val textSecondary: Color get() = inkSecondary
+    val textMuted: Color get() = inkMuted
+}
 
 @Composable
 fun rememberSwaraGlassTokens(): SwaraGlassTokens {
@@ -127,6 +131,19 @@ fun rememberSwaraGlassTokens(): SwaraGlassTokens {
  * Applies luxury Liquid Glass surface: translucent fill, top-down specular sheen,
  * and diagonal hairline glass rim border (1dp) with subtle elevation shadow.
  */
+
+fun Modifier.swaraLiquidGlass(
+    shape: Shape = RoundedCornerShape(22.dp),
+    elevation: Int,
+    tintOverride: Color? = null,
+    borderWidth: Dp = 1.dp,
+): Modifier = swaraLiquidGlass(
+    shape = shape,
+    elevated = elevation >= 2,
+    accentTint = tintOverride,
+    borderWidth = borderWidth,
+)
+
 fun Modifier.swaraLiquidGlass(
     shape: Shape = RoundedCornerShape(22.dp),
     elevated: Boolean = false,
