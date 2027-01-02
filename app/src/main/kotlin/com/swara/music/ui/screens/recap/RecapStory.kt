@@ -330,7 +330,7 @@ private fun personaForHour(hour: Int, isId: Boolean): HourPersona {
 private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
     // Swara v2.7.3: Deterministic zero-duplicate track assignment across all Wrap slides
     val heroSongId = data.heroSong?.id?.takeIf { it.isNotBlank() }
-    val pool = buildList {
+    val pool = buildList<String> {
         data.songs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
         data.artists.forEach { a -> a.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) } }
         data.stats.newSongs.forEach { if (it.id.isNotBlank() && it !in this) add(it.id) }
