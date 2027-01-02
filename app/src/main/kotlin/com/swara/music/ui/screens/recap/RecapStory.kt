@@ -330,14 +330,17 @@ private fun personaForHour(hour: Int, isId: Boolean): HourPersona {
 private fun songForSlide(slide: ReplaySlide, data: RecapStoryData): String? {
     // Swara v2.7.3: Deterministic zero-duplicate track assignment across all Wrap slides
     val heroSongId = data.heroSong?.id?.takeIf { it.isNotBlank() }
-    val pool = buildList<String> {
-        data.songs.forEach { if (it.id.isNotBlank() && it.id !in this) add(it.id) }
-        data.artists.forEach { a -> a.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) } }
-        data.stats.newSongs.forEach { if (it.id.isNotBlank() && it !in this) add(it.id) }
-        data.stats.repeat?.song?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
-        data.heroArtist?.topSong?.id?.let { if (it.isNotBlank() && it !in this) add(it) }
-        heroSongId?.let { if (it !in this) add(it) }
+    val poolSet = LinkedHashSet<String>()
+    fun addPool(id: String?) {
+        if (!id.isNullOrBlank()) poolSet.add(id)
     }
+    data.songs.forEach { addPool(it.id) }
+    data.artists.forEach { addPool(it.topSong?.id) }
+    data.stats.newSongs.forEach { addPool(it.id) }
+    addPool(data.stats.repeat?.song?.id)
+    addPool(data.heroArtist?.topSong?.id)
+    addPool(heroSongId)
+    val pool: List<String> = poolSet.toList()
     if (pool.isEmpty()) return null
     val assigned = LinkedHashMap<ReplaySlide, String>()
     val used = HashSet<String>()
